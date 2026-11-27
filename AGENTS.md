@@ -258,8 +258,9 @@ docs/*-card-*.md 各轮执行卡（现役 = plasma-mobile-cellular-card-20261119
   AHAL AudioVoice vsid 11c05000/11dc5000 + 42 行 mixer 差分 + WCD939x RCV 路径
   （一加 Ace5 判词「modem 通≠有声」的 stock 对照全档在案）；中件，需真实通话窗。
   ~~双击亮屏轮（ⓐ）~~ **✅ 11-27 用户实测收官改判**——**plasma 原生双击亮屏开关
-  已找到且实测有用**（用户验收：灭屏双击点亮 ✓）→「DE 无关层小守护」架构判词作废
-  = 无需开发；机制落点（开关在 plasma 何配置键/内核手势链是否已在跑）下会话顺手
+  已找到且实测有用**（用户验收：灭屏双击点亮 ✓；开关路径 = **设置 → Shell →
+  Double Tap to Wakeup**）→「DE 无关层小守护」架构判词作废
+  = 无需开发；机制落点（该开关落哪个配置键/内核手势链是否已在跑）下会话顺手
   补录；Flyme 取证全链配方（gesture 0x270=624/固件手势模式编排）留档备查（深睡态
   手势 wake 若有缺口再翻）。stock 参照 = keyguard RaiseFlipperController。
   ~~★Flyme 取证窗口轮~~ ✅ 收官（11-27 五探针+四插单全收官；归档私有区；战果
