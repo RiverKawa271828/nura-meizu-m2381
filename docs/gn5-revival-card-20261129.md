@@ -1,5 +1,15 @@
 # GN5 复活轮 · 执行卡（2026-11-28 立；下会话主件 = 用户 11-28 验收后排定）
 
+> ✅ **已执行收官（2026-11-29，一百三十五）**：主件达成 = **GN5 ACK 实锤**（-110 真因 = 挂错总线：
+> stock cam-sensor0 父节点 cam_cci0 + cam-name C0_M1 ⇒ cci0 m1 gpio112/113，r146 误挂 cci1 m1 AON；
+> r150 上机原生 boot probe `try 0 ret=0 val=0x8e5` ×2 验证）。T1 = titan 开仍 -110（错总线，判读作废）；
+> T2 固化 = 不需要（cci power-domain + xfer runtime PM 原生覆盖）；拼车 = sy7808 第三 sink 破案
+> （m2391 stock 源码：0x05 bit7 使能 + 0x05[6:0] LED3 flash 电流码；torch 0x06/07/08 已对）→ r150 落地；
+> 新墙 = csiphy CPHY 时钟推导（link_freq/4=DPHY 数学 → -22，r151 修 = CPHY 恒 400M）→ 管线干净上电；
+> **T3 残墙 = MIPI 零包**（csid0 IRQ +1/流边界 ×2，GD2 同类深墙）→ 下会话差分 = stock ACQUIRE→
+> START_DEV 345ms 时间线逐项（材料在案，禁猜参数）。在机 = #152 + r151 + v105 + mu-r150-deff56b1。
+> 详录 = experiment-log（一百三十五）。
+
 > **目标**：GN5 主摄在 nura 上 probe 复活（-110 → ACK 0x8e5@0x7a），进阶到出帧眼判。
 > **判决背景**：134 窗 Flyme 终审 = stock 同机 ACK+满帧（`CAM_START_DEV Success for s5kgn5sp`）
 > → **-110 硬件死亡判词作废，我方缺件成立**。头号嫌疑 = titan gdsc/cam_clk-supply 处理序。
