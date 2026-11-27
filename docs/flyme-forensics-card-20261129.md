@@ -3,7 +3,12 @@
 > **触发条件**：用户已自行切回 Flyme（slot a）并通知「开工」。
 > **总目标**：①GN5 硬件判决终审 ②闪光灯灯组驱动全图（stock 侧互证 + 2/5 轴判决
 > + stock 电流真值）③查漏补缺快扫。**预计 15-25 分钟用户配合**；回切 = set_active b。
-> 探针脚本族 = tools/flyme-forensics/（11-27 加固版，可直接复用）。
+> 探针脚本族 = tools/flyme-forensics/（11-27 加固版 + **本轮新预写三支**）：
+> `05-gn5-verdict.sh <TAG>`（GN5 终审：dmesg 段+genpd+camcc+**camx dump 内容校验重试**）/
+> `11-chromatix-archive.sh`（vendor camera cfg 整包+完整性自检+电流速查）/
+> `12-gap-sweep.sh`（ⓑ判决+TD-13+deep 参照+NFC+trigger 拓扑）；复用 `10-torch-probe.sh <A|B|C>`
+> 状态快照 + `99-collect.sh` 收包。**11-27 翻案：camxdump = 0 字节空文件**（采集器只录了
+> 11KB 路径清单）→ 本轮 camx dump 必须相机会话活跃时读 + 逐文件大小校验（05 脚本已内置）。
 
 ## 0 · 通道与准备
 
@@ -21,6 +26,7 @@
    - `dmesg | grep -iE "s5kgn5|CAM_START_DEV|CAM_ACQUIRE_DEV"` 全段落盘
    - `/d/pm_genpd/pm_genpd_summary` 抓 titan_top_gdsc 态（相机运行中 vs 待机）
    - START_PHYDEV 段（Datarate/Settletime/lane）+ csiphy3 上电段全截
+   - ★执行 = `sh 05-gn5-verdict.sh gn5-live`（预览中）+ `... gn5-idle`（待机对照）两态
 3. **判读矩阵**：
    - `CAM_START_DEV Success for s5kgn5sp` → **硬件活** → 我方缺件成立 → 转 W-1b：
      截 stock GN5 会话**完整 power sequence**（acquire→power→probe→start 全时间线）
@@ -45,8 +51,8 @@
    （**直接回答「电流用多大」**）；③FDT 声明对照（torch max 300mA/flash max
    1000mA per chip）→ 实际值落在哪
 5. **chromatix 全量归档**（A 件发灰调参的 stock 参照 = 金矿）：
-   `tar cf - /vendor/etc/camera 2>/dev/null | gzip > /data/local/tmp/forensics/vendor-camera-cfg.tar.gz`
-   （chromatix/tuning XML = 四摄 AWB/AEC 调参真值 + flash 电流配置同源）→ devpull 回私有区
+   ★执行 = `sh 11-chromatix-archive.sh`（整包 tar.gz + tar -t 完整性自检 + 电流速查
+   grep 内置）→ `adb pull /data/local/tmp/forensics/vendor-camera-cfg.tar.gz` 回私有区
 6. **led trigger 接线**：`cat /sys/class/leds/*/trigger` = stock 触发器拓扑
 7. **logcat 参照**：闪光发射时 `logcat -d | grep -iE "flash|torch|lights"` =
    HAL 侧路径（哪个服务驱动）
