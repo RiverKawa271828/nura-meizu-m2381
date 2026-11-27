@@ -45,12 +45,12 @@ PKG_FIRMWARE="firmware-meizu-meizu20"
 APK_DIR="${NURA_APK_DIR:-$PMB_WORK/packages/edge/aarch64}"   # 随 PMB_WORK 推导（CI 重定向 /mnt 时自动跟随）
 
 # ---- 现役版本（随每个发布轮更新）----
-REL_LINUX_PKGREL="146"     # r146 = GN5 主摄轮（11-28，fork b81e0caf59a1：s5kgn5sp.c 50MP 主摄驱动[bin g1/g15 verbatim + CPHY 3-lane + link_freq 2830848000] + camss CPHY 分支移植[marble 2.1.3 hwreg，lane 0x200/0x600/0xA00 + lane_enable BIT(2n+1) + 0x1014 LANE_ENABLE last + cphy_settle_cnt=36] + DT GN5 节点 cci1_m1@3d/MCLK2 tlmm102/RESET tlmm118/pm8008i l5l2l7/csiphy3 endpoint + cam-shot-rear.sh；config CONFIG_VIDEO_S5KGN5SP=m pmaports 33f5129；r145 = F 轮·EN 线修复件留档[fork 1bd1f91b0eaf]；r143 = F 轮驱动首件留档[leds-sy7808.c + DT 双节点]；r141 = GD2 复燃轮·DT 修复件留档[06cb84e636f9]）
+REL_LINUX_PKGREL="149"     # r149 = GN5 上机窗连打三连（11-28）：r146 = GN5 驱动+CPHY+DT 首件[fork b81e0caf59a1]；r147 = GN5 power-on settle 修复（r109 GD2 -110 前科）+ keep_power/no_probe 仪装[fork 1e9cf5bd4e30]；r148 = GN5 vaf 轨判别件[fork 6163116dfcf5，DT vdda2]；r149 = sy7808 torch 修复（模式位 0xC + 电流除数）[fork 17dd840af7e2]；r145 = F 轮 EN 件留档；r143 = F 轮驱动首件留档；r141 = GD2 复燃 DT 修复留档
 REL_DEVICE_PKGREL="89"     # r89 = 机上直装件收编（11-27 取证轮回程镜像前置：koko/gwenview/kalk/qrca + gnss-share 两件 + ofono + megapixels + i2c-tools/v4l-utils/strace + libcamera/libcamera-ipa 显式化；world 差分法，详见 APKBUILD r89 注记；注：MP 收尾轮原计划占 r89，顺延为 r90+）；r88 = +xwayland depends（11-27 图标挂死全案根修）；r87 = dma_heap udev 规则 + touch retrigger glob 化；r86/r85 留档
 REL_FW_PKGREL="4"          # r4 = 11-19 蜂窝复燃轮上机（+modem_pr mcfg/so 158 件，pmaports f2885ef；已随 r131 发布）
-REL_MU_IMG="$NURA_ROOT/artifacts/mu-r146-ed2754e4.img"     # mu-r146 = GN5 主摄件（FdtBlob 与 r146 apk 同源 70bdb6bd）；mu-r145-9054b49b = F 轮 EN 件留档
-REL_ESP_IMG="$NURA_ROOT/artifacts/esp-recovery-v101.img.gz"  # v101 = r146 ESP（裸 cf012c0a…/gz 9977080f…）；v100 = r145 件留档（裸 4860e950/gz a17d9e09）；⚠构建坑：build-esp 必须等 build-kernel 单元真完 + 定版三写在 verify 前
-REL_KERNEL_VER="#147"      # 期望值（#N = pkgrel+1；上机后 uname -v 实测回填）
+REL_MU_IMG="$NURA_ROOT/artifacts/mu-r148-95f9c7d2.img"     # mu-r148 = GN5 vaf DT 件（在机 boot_b，FdtBlob 与 r148 apk 同源）；mu-r146-ed2754e4 = GN5 首件留档；mu-r145-9054b49b = F 轮 EN 件留档
+REL_ESP_IMG="$NURA_ROOT/artifacts/esp-recovery-v103.img.gz"  # v103 = r149 ESP（裸 72d10f69…/gz 6447fe94…）；v102 = r148 件（在机 recovery_a，裸 74b42dac/gz e3f3e518）；v101 = r146 件留档（裸 cf012c0a）；⚠构建坑：build-esp 必须等 build-kernel 单元真完 + 定版三写在 verify 前
+REL_KERNEL_VER="#150"      # 期望值（#N = pkgrel+1；r149 ESP 腿上机后实测回填；在机现 = #149 = r148 内核 + r149 模块混态[无害，模块目录无 pkgrel]）
 
 # ---- 回滚锚 ----
 # 已删（2026-10-13 用户拍板：T 时代旧版 bug 多，不再回滚）；rollback.sh 一并删除。
