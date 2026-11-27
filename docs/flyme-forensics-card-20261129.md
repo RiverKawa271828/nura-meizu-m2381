@@ -44,7 +44,13 @@
    ②`/vendor/etc/camera/` 下 chromatix/flash config grep torch/flash current
    （**直接回答「电流用多大」**）；③FDT 声明对照（torch max 300mA/flash max
    1000mA per chip）→ 实际值落在哪
-5. **2/5 轴判决矩阵**：
+5. **chromatix 全量归档**（A 件发灰调参的 stock 参照 = 金矿）：
+   `tar cf - /vendor/etc/camera 2>/dev/null | gzip > /data/local/tmp/forensics/vendor-camera-cfg.tar.gz`
+   （chromatix/tuning XML = 四摄 AWB/AEC 调参真值 + flash 电流配置同源）→ devpull 回私有区
+6. **led trigger 接线**：`cat /sys/class/leds/*/trigger` = stock 触发器拓扑
+7. **logcat 参照**：闪光发射时 `logcat -d | grep -iE "flash|torch|lights"` =
+   HAL 侧路径（哪个服务驱动）
+8. **2/5 轴判决矩阵**：
    - stock 分节点能点亮 2/5 → 我方驱动缺通道映射（比对 stock 节点行为差分）
    - stock 相机全闪亮 6 灯但分节点只有 4 → HAL 编排层差异（多芯片协同路径）
    - stock 怎么打都不亮 2/5 → **2/5 硬件死亡**（与 GN5 同窗判决，模块级损伤
@@ -53,12 +59,29 @@
 
 ## 3 · W-3 查漏补缺快扫（~5 分钟，机会主义）
 
-- **NFC 身份**：`dmesg | grep -iE "nfc|nq"` + /sys 域 → nura NFC 候补池的前置情报
-  （芯片型号/总线）
-- **双击亮屏机制落点**（ⓐ 残面顺手补录）：stock settings DB / 传感器手势链
-  是否在跑（`dumpsys sensor` 抽样 + getprop 抽 relevant）
-- 其余候选（通话音频/GNSS/编码器/传感器矩阵）= 11-27 窗已全量归档，**勿重做**
+- **ⓑ 抬起亮屏判决**（一句命令）：`dumpsys sensorservice | grep -iE "raise|65539|meizu"`
+  = ADSP 传感器表 → meizu 私有传感器（type 65539）存在与否 = ⓑ 是否立项定谳
+- **TD-13 充电阈值参考**：`ls /sys/class/power_supply/battery/`（stock 充电保护
+  接口：charge_limit/charging_enabled 类节点）+ `dumpsys battery` + Flyme 设置里
+  「充电保护」页存在性 → stock 怎么写充电上限 = TD-13 的 firmware 域参照
+- **deep 睡眠参照**：`cat /sys/power/mem_sleep /sys/power/suspend_stats/success
+  /sys/power/wake_lock`（stock 用 s2idle 还是 deep + 统计）→ deep 档未测案的
+  stock 对照
+- **NFC 身份**：`dmesg | grep -iE "nfc|nq"` + /sys 域 → nura NFC 候补池前置情报
+  （芯片型号/总线/固件名）
+- 其余候补池（通话音频/GNSS/编码器/传感器矩阵/SWR 麦域/多档刷新率）= 11-27 窗
+  已全量归档，**勿重做**
 - 有意外新发现只记档不深挖（窗口纪律）
+
+## 3.5 · 宿主侧作业（开窗前/后，零设备）
+
+- **GD2 复燃门廉价再入**：复检 11-27 归档 `camxdump_sys_kernel_debug_camera*`
+  （~/work/meizu20-m1/flyme-forensics-20261127/）——GD2 前摄流态的 csiphy/寄存器
+  dump 是否已含「FW 交互面」真值（T3 墙的 stock 对照可能已在手上，勿重复取证）
+- **ⓒ haptics RAM 映射升级（另案作业）**：数据源 = stock 内核镜像（OTA 备份
+  meizu20_linux 资产离线解包 aw8697 驱动 RAM 表），非本窗任务
+- **GN5 eeprom（GT24P128 AF/AWB 校准）**：stock 无 i2c-dev 不可取；正路 =
+  GN5 复活后走 nura i2c-dev 自读（挂起）
 
 ## 4 · W-4 回切（收尾必做）
 
