@@ -40,6 +40,70 @@
 
 **产出 = 差异字节清单**（stock 真值 vs 3P9 模板逐项），即阶段 1 修改单。
 
+### 0.7 · 差异字节清单 ✅（2026-11-28 阶段 0 收官，全宿主侧零设备）
+
+**stock 四件套实录**（camera-rear/dmesg 会话1 @1870.7-1871.0）：
+res index **1** = 4080×3060 2PD@30（0xff0×0xbf4）；csiphy3 **CPHY** acquire；
+lane_assign **0x210** + lane_enable **0x2a**（reg 0x1014）；START_PHYDEV
+Datarate **5661696000** / Settletime **7200000000**（settle_cnt 公式 /2e8 → **36**）；
+IFE[2] 12pix 3pd 2rdi。时序 acquire→start ≈ 330ms。
+
+**bin 复核**（s5kgn5sp-groups.txt，38 组 0 未解）：
+- g1 = res-1 模式组 **775 条纯直写**（**零 FIFO 窗/零 patch**，比 GD2 简单一档）；
+  页选 = **0xfcfc** 家族（非 3P9 的 0x6028）；窗口/VTS 0x16d0(5840)/HTS 0x2ac0(10944)。
+- g15 = initSettings **1213 条**（含 id-lock 0x0000←0x0015 + FW patch 块 0xdcxx +
+  两处 delay：0x6018 1ms / 0x6014 20ms → 分段数组实现）。
+- g10/g11 = 流开关 0x0100←**0x0103**/0x0000（delay 5ms）；g12/g13 = 组保持（不用）。
+- 10 档 res 全枚举：g0 8128×6120 / **g1 4080×3060** / g3 4080×2296 / g4 2240×1260 /
+  g5 2040×1148 / g8 3520×2640 …；全档 0x0114=0x0301 0x0112=0x0a0a(RAW10)。
+- **Datarate 语义钉死**（3P9 标定法）：camx Datarate = 每 lane 线速率
+  （3P9: 1471.94M ≈ payload×1.0525/4 实证）；GN5 CPHY = 2477 MSpS/lane×16/7
+  （marble 表 2.5GSpS 档 bandwidth 5700M ≥ 5661.7M 首个命中档）。
+  **link_freq = Datarate/2 = 2830848000 Hz**（V4L2 DDR 半率约定平移，文档注明 CPHY
+  物理语义 = per-trio payload rate/2）；pixel_rate = link_freq×2×3lane/10bpp
+  = 1698508800（fps 换算 ≈26.6 vs 30 nominal = VTS margin，非墙）。
+
+**stock FDT GN5 节点**：cci1 **m1**（AON，GD2 同总线）/ MCLK2=tlmm**102**（cam2_default
+主线现成）/ RESET=tlmm**118** / csiphy-sd-index **3** / 19.2M；轨 = **VIO pm8008i_l5 /
+VDIG pm8008i_l2 / VANA pm8008i_l7**（VAF pm8008j_l7 = AF/OIS 独立轨，先跳）；
+flash-src = camera-flash0（sy7808_0）；AF/OIS/OTP 三子件挂 cci1 m1（先跳）；
+position yaw 180×roll 90 → rotation=<270>（rear 家族同 3P9）。
+stock csiphy3 @acea000 = csiphy-v2.1.2 + shared-clks <1 0 0 0>（与 csiphy2/4 同款
+= 无需 AON 特判，GD2 csiphy4 先例）。
+
+**★CPHY 支持面钉死（头号技术点）**：
+- fork 3ph 驱动 = 纯 DPHY（settle 公式 + gen2 lane 表），**CPHY 需自移植**。
+- 移植源 = marble 2.1.3 hwreg（kalama 族）；**可信度验证命中**：其 DPHY lane0
+  序列与 fork 在役 lane_regs_sm8550 逐值全等（0x8E/0xFE/0x01/0x0F/0x0A/0x60/
+  0xB8/0x0C/0x52）⇒ 同代硅，3ph CPHY 表可信。
+- lane 基址图：DPHY 0x000/0x400/0x800/0xC00 + CLK 0xE00；**CPHY 0x200/0x600/0xA00**
+  （stride 0x400 同族交错）；lane_enable 位序 = DPHY BIT(2n) + CLK BIT(7)，
+  **CPHY BIT(2n+1)**（0x2a = CPHY lanes 0/1/2 ✓）。
+- 寄存器模型：0x1000=SW reset（enter 0x01 / exit 0x02→0x00→0x0E+3ms）；
+  **0x1014 = LANE_ENABLE**（= fork CTRL5 同址 ✓）；0x1018←0x01（=fork CTRL6 ✓）；
+  0x101C←**0x7A**（fork CTRL7 写 0x02 = DPHY 差异点，CPHY 照 marble 0x7A）；
+  0x1084←0x00；per-lane 基表 28 条（settle 补丁 0x20C/0x208 +0x400n）+
+  **2.5GSpS delta 8 条/lane**（0x270←0x00/0x274←0x03/0x278←0x20/0x288←0x20/
+  0x28C←0x30/0x26C←0x3D/0x290←0x02/0x214←0x00，+0x400n）+ 0x108C←0x00。
+- settle：`cphy_settle_cnt` 模块参数 **default 36**（stock 7.2e9/2e8；0=回退
+  spec 公式）。DPHY 路径零改动（3P9/GD2 回归保护）。
+- **mf 链规划**：csiphy→csid = 全 mesh 链接（camss_link_entities）→ GN5 走
+  **csiphy3→csid0→vfe0 rdi0**（3P9 同款，cam-shot-rear.sh 只换 phy/尺寸/sensor 名）。
+
+**修改单（阶段 1 落地项）**：
+1. `drivers/media/i2c/s5kgn5sp.c`（照 s5k3p9sx.c）：id 0x8e5@0x0000（slave 0x7a
+   → DT 7-bit 0x3d）；DATA_LANES 3；页选 0xfcfc；单 mode = g1 775 条 verbatim；
+   init = g15 1213 条分三段（两 delay 处切）；link_freq 单值 2830848000；
+   mbus = SGBRG10（3P9 GBRG 实证先例，首光眼判定谳）；
+   **power_on 照 bin 序 = vana(1ms)→vdig→vio→reset assert(10ms)→mclk(10ms)→release**
+   （与 3P9 vio-first 不同，NACK 则翻转候补）。
+2. `camss-csiphy-3ph-1-0.c`：CPHY 分支（num_data==3 判别）照 marble 2.1.3 全序列。
+3. DT：&cci1_i2c1 s5kgn5sp@3d 节点（MCLK2/cam2 pinctrl/tlmm118/pm8008i l5l2l7/
+   rotation 270）+ &camss port@3（csiphy3_in，data-lanes <0 1 2> 无 clock-lanes =
+   CPHY 约定，link-frequencies 2830848000）。
+4. `tools/camera/cam-shot-rear.sh`（照 cam-shot.sh：csiphy3→csid0→rdi0，4080×3060）。
+5. Kconfig/Makefile 补 s5kgn5sp 条目。
+
 ## 2 · 阶段 1 写作 + 构建（宿主侧）
 
 - `s5kgn5sp.c`（照 s5k3p9sx.c 模板 + CPHY 差异）：按清单硬编 stock 真值；
