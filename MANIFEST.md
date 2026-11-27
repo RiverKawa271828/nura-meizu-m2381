@@ -19,13 +19,13 @@
 
 | 件 | 版本 | sha8 | 刷写目标 |
 |---|---|---|---|
-| 内核 apk | 7.3.0_**rc6**-r**138**（11-27 相机残面轮·二段：DT rotation 270 定谳[df96b0421841]；r137 = 一段留档[s5k3p9sx orientation/rotation 控制 04d52720bf7f]；r136 = CMA 回滚轮留档；r133 = RPMH 收兵轮留档[fork `79a4a228c09d`]；**r117 = 空 bump 死包勿用**） | 在机 apk（模块文件 live） | 机上 apk add |
-| ESP | **v96**（r138 内核腿，11-27；裸 `20be6b58` / gz 14402949B；v95 = r137 件留档；v94 = r136 件留档） | 20be6b58（裸） | recovery_a |
+| 内核 apk | 7.3.0_**rc6**-r**139**（11-27 GD2 复燃轮·逆向真值件：s5kgd2sp03 csiphy 基准 902.4M[stock dmesg 1804.8Mbps 配对；795.43 公式翻案] + settle_ms 默认 15 + camss `settle_cnt_override` 运行态参数[stock=25]；fork `722588cdb3ce`+`cd7a17353ab2`；r138 = 相机残面轮·二段留档[DT rotation 270 df96b0421841]；r137 = 一段留档；r136 = CMA 回滚轮留档；r133 = RPMH 收兵轮留档[fork `79a4a228c09d`]；**r117 = 空 bump 死包勿用**） | 在机 apk（模块文件 live） | 机上 apk add |
+| ESP | **v97**（r139 内核腿，11-27；裸 `ba292416` / gz `784787bc`；v96 = r138 件留档；v95 = r137 件留档） | ba292416（裸） | recovery_a |
 | Mu 镜像 | **mu-r138-3f909a93**（在机，FdtBlob 与 r138 apk 同源 dbbbcfc6；**读回 ✓ 限长截取对拍[boot_b 分区 96MB ≫ 镜像 1.1MB，整分区读回必掺尾垃圾]**） | 3f909a93 | boot_b |
 | 设备包 / 固件包 | **r89**（11-27 取证轮回程镜像前置：机上直装件收编——koko/gwenview/kalk/qrca + gnss-share 两件 + ofono + megapixels + i2c-tools/v4l-utils/strace + libcamera/libcamera-ipa 显式化；注：MP 收尾轮原占 r89 顺延 r90+；r88 = +xwayland 留档；r87 = dma_heap udev 规则[video 0660，用户会话 libcamera 全灭真凶④破案] + touch retrigger glob 化[cci i2c 编号跨 boot 漂移]；r86 = TD-10 去债留档；r85 = 启动序修复留档）/ **r4**（11-19，已随 r131 发布；11-27 随 r89 轮 --force 重打同内容） | 在机 apk live | 机上 apk add |
 | libcamera | **99990.8.0-r2**（11-27：pmaports temp/libcamera 刷新上游 0.8.0 + 0003 system-heap-first 补丁 = GUI 相机缓冲真凶修复） | 在机 apk live | 机上 apk add |
 | rootfs | **仓内回程件 meizu-meizu20-r138-plasma-mobile.img.gz**（11-27 一百三十重打版：内核 r138 + 设备包 r89 + **hexagonrpcd 0.4.0-r8**[r9 孤儿坏件清除后] + libcamera r2 + 直装收编 + edge 基础包当日态含 webengine 6.140.0-r3[用户人肉下载入本地仓]；裸 4979687424B / gz 1242737060B，sha256 `ec969644…`，gzip -t + debugfs 全量版本对拍过；本地裸件 `meizu-meizu20-plasma-mobile-local.img` 免解压直刷；⚠旧 gz sha 040e6437 = **含毒 r9 已作废勿刷**）｜ Release 面 = r131 双 UI（plasma `b18a6be1` / phosh `fcd6c662`，2026-11-24 上线；本 gz 为下一 Release 的 plasma rootfs 天然候选） | ec969644（gz） | userdata |
-| 上机期望 | `uname -v` → **#139**（r138）+ 模块 r138 + CMA 池 32MB + `apk list --installed \| grep libcamera` = 99990.8.0-r2 + `grep hexagonrpcd` = **0.4.0-r8**（r9 = 毒件在册勿装）+ `/dev/dma_heap/*` = root:video 0660 + `systemctl --failed` = 0 + IPA reserved_regions 含 `146a8000 direct` | — | — |
+| 上机期望 | `uname -v` → **#140**（r139）+ 模块 r139 + CMA 池 32MB + `apk list --installed \| grep libcamera` = 99990.8.0-r2 + `grep hexagonrpcd` = **0.4.0-r8**（r9 = 毒件在册勿装）+ `/dev/dma_heap/*` = root:video 0660 + `systemctl --failed` = 0 + IPA reserved_regions 含 `146a8000 direct` + GD2 链 cam-shot 时 dmesg `lanes_enable link_freq=902400000` | — | — |
 
 **历史实验件判词（叙事细节 = git log + PANEL-CORRUPTION §6，本表不追记）**：
 - **r88/v69**（`msm.zero_clkout_timing` 旋钮，10-19 上机）→ **0xC4 洗清**（排雷表 #13 终审）+ bloff 结构性免疫实锤（PANEL §5④/§6 条 1）+ upgrade.sh UNTRUSTED 假绿坑根治。

@@ -42,6 +42,30 @@ PHY 扫频全负即得解释（零包墙头号候选真凶）。
 **产出 = 差异字节清单**（逐项列出 stock 真值 vs 我方现配），该清单即阶段 1
 打靶件的修改单——禁跳过本阶段直接上机。
 
+### 0.6 · 阶段 0.5 逆向产出（2026-11-27 E 轮实做收官）
+
+**材料**：stock ko = flyme 取证 camera.ko（符号未 strip）｜地图 = marble
+techpack/camera（小米加料版，结构有差异仅作近似）｜bin 解码 = vendor-dig/out
+｜stock dmesg = camera-front + camera-rear。
+
+| # | 参数 | stock 真值 | 我方现配 | 判词 |
+|---|---|---|---|---|
+| 1 | csiphy4 datarate 基准 | **1804.8 Mbps**（link_freq 902.4M） | link_freq 菜单 795.43M（=1590.86M） | **改**：菜单 → 902400000。注意 113 轮「PLL 795.43 公式」翻案 = 除数 7 实为 0x0300 使能寄存器（3P9 同款验算错 26%）；bin PLL 块三档（g0/g1/g2）逐字节相同无他档；PLL kick 0x6214←0xff7d/0x6218←0 与我方硬编同字节；stock 把同一 PLL 块配 1804.8 满帧 ⇒ 传感器侧字节无罪，配对基准以 stock dmesg 为准 |
+| 2 | csiphy4 settle_cnt | **25**（KMD 公式 settle_time/200,000,000，marble 源码 CPHY/DPHY 两版同 /2e8） | 上游公式 = (85000ps+6×ui)/2500ps−6 = **29** | **改**：上游公式在 400/480MHz timer 下数学上到不了 25（下限 28/31），须 override（camss 模块参数运行态可调，免重建可二分）。⚠3P9 活体证据：stock 3P9 亦 5e9=25，我方 29 照满帧 ⇒ settle 维在容忍窗内，非零包墙头号 |
+| 3 | lane_assign/lane_enable | 0x3210 / **0xd5**（camx 用户态 ioctl 直喂，KMD 写 0x1014） | gen2 CTRL5 = BIT7+BIT(0/2/4/6) = **0xd5 同构**；identity 映射同构 | **不改**：0x1014 ≡ COMMON_CTRL5，逐位相同 |
+| 4 | DPHY 静态表 | KMD vendor 2.1.2 表 | 我方 lane_regs_sm8550 = 同源 vendor 表（11-20 移植，qualcomm-linux/camera-driver） | **不改**：同源 |
+| 5 | res/fps | index 1 = 3264×2448@30（bin 内嵌 30.05f；HTS 18000×FLL 2932 回算 30.17） | 同 index 同 mode ✓ | **不改** |
+| 6 | MCLK / 轨 / GPIO | 19.2M（FDT clock-rates 0x124f800）/ vio 0x71a·vdig 0x730·vana 0x731 / MCLK4=104 RESET4=120 | 19.2M / 同 phandle 面（113 轮全等审计）/ 同 | **不改** |
+| 7 | csiphy4 时钟计划 | FDT: cphy_rx_src 400M / csiphy4_clk 400M / **csi4phytimer_src 480M** / timer 400M | 上机实测 400/400（116 轮） | 观测项：settle_cnt 是寄存器真值不受 timer 影响；timer 480M 仅记档 |
+| 8 | 编排时序 | acquire→START_DEV **227ms**；res 落笔→START_DEV **15ms**；START_DEV→首 SOF **60ms**（1914.567/779/793/794/854 实录） | boot(1264)→kick(+11ms)→patch(1253)→mode(198)→**settle_ms=1000**→stream-on | 结构同源（118 轮源码级钉死 Init+Res@CONFIG_DEV）；settle_ms 1s vs stock 15ms = 容忍窗内（121 轮 1s/8s 双验），r126 顺手改默认 15ms 贴 stock |
+| 9 | patch/init 出处 | g7 头尾 = bin 原生（boot 1264+patch 1256），stock CONFIG_DEV 期写 | 同源 ✓ | **不改** |
+
+**结论**：寄存器字节面 stock↔我方几乎全等，真差异仅 **#1 link_freq 基准 + #2
+settle_cnt 25**；两者均被 3P9 活体证明在 RX 容忍窗内 ⇒ **零包墙大概率仍在前标
+「FW 过渡态」域**（116 轮 PLL 尾 0x0310 被 FW 重写 = FW 自主重配 PLL 的活体指纹）。
+r126 照打靶阶梯执行 #1（驱动内）+#2（camss 运行态参数），把可控维度全部贴
+stock 后再谈 FW 态对照。
+
 ## 1 · 对拍（先精确对拍四件套，禁想当然）
 
 | 参数 | stock 真值（11-27 实录） | nura 侧当时 | 差异字节 |
