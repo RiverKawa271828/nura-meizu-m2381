@@ -220,17 +220,19 @@ docs/*-card-*.md 各轮执行卡（现役 = plasma-mobile-cellular-card-20261119
   → 该实验存档于远端分支 `unixnu-wiring-20261030`；主分支 = 可构建树。
   ⚠Mu remote 原 SSH，22 断时 `git fetch` 静默失败致本地 ref 陈旧 —— 已改 https，
   远端结论必须 `git ls-remote` 实证。
-- **▶ 下会话排面（2026-11-27 取证收官后重立；**取证轮 ✅ 已收官（见现态节；设备
-  回程 = 用户自刷 r138-plasma，回程后开工下轮）**；本节 E/F = 取证弹药兑换新件）**：
-  **A. s5k3p9sx.yaml 调参轮（主件候选，治发灰）**——soft ISP 调参档：BlackLevel 64
-  （decode-color.py 8bit 域 16×4 线索，上机 raw 直方图实证）+ colourGains 实测
-  （灰卡/白纸场景校准）+ 对比度曲线；交付 = libcamera r3 → 上机 → 用户眼判对比。
-  **E. GD2 复燃轮（取证最大兑换件；原「不可排期」解除——新外部参照到手）**——
+- **▶ 下会话排面（2026-11-27 定稿；**设备已回 r138-plasma 健康态[一百三十插卡验收
+  ✅]；**下会话主件 = E. GD2 复燃轮**（用户令「按本轮取证安排」；执行卡 =
+  docs/gd2-revive-card-20261127.md：对拍→打靶阶梯→验收 + 雷区继承五节；
+  开工时机 = 用户点名下会话）**：
+  **E. GD2 复燃轮（主件，取证最大兑换件）**——
   stock 满帧真值四件套在档：Datarate **1804.8M** / lane_assign **0x3210** +
   lane_enable **0xd5**（寄存器 0x1014，与我方 csiphy 同款地址） / Settletime
   **5,000,000,000** / 3264×2448@30（res index 1）+ csiphy4 DPHY 同路 + csid 中断
   1034 活流。打靶 = 我方 GD2 驱动按 stock 真值重配（原扫频猜值全部替换）→
-  上机看 MIPI 是否出包 → 复燃 = 研究墙破。详档 = 归档 camera-front/。
+  上机看 MIPI 是否出包 → 复燃 = 研究墙破。详档 = 归档 camera-front/ + 执行卡。
+  **A. s5k3p9sx.yaml 调参轮（次主件候选，治发灰）**——soft ISP 调参档：BlackLevel 64
+  （decode-color.py 8bit 域 16×4 线索，上机 raw 直方图实证）+ colourGains 实测
+  （灰卡/白纸场景校准）+ 对比度曲线；交付 = libcamera r3 → 上机 → 用户眼判对比。
   **F. 闪光灯点亮轮（S2 环闪案收官件）**——前置 = camera.ko sy7808 RE 残面
   （寄存器地图/enable 序列完整挖出，起手料 = 私有区 camera.ko + enable 函数线索
   reg 0x01/torch 0xC/flash 0x8）→ nura 侧 torch 接线（sy7808 自写驱动或
