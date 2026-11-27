@@ -16,6 +16,29 @@
 - [ ] stock 对照档在手：`~/work/meizu20-m1/flyme-forensics-20261127/
       camera-front/dmesg.txt`（GD2 START 段）+ AGENTS 现态四件套
 
+## 0.5 · 逆向对拍（阶段 0，用户拍板「逆向先做」——真值产出后才许进打靶）
+
+**疑点驱动**：nura bin 解码 PLL = 795.43MHz（113 轮），stock 实跑 datarate
+1804.8Mbps = **bit clock 902.4MHz**（差 12%）。若 stock res index 1（3264×2448@30）
+对应**另一 PLL 档**而我方 cam-shot 档绑 795.43M，则**传感器 PLL 恒错档**，
+PHY 扫频全负即得解释（零包墙头号候选真凶）。
+
+逆向挖点（全部宿主侧零设备依赖，材料在手）：
+1. **bin res 表逐档全解**（camx_regs_decode.py）：每 res 档的 PLL/VCO/datarate/
+   mipi 参数——锁定 3264×2448@30（index 1）档真值 vs 795.43M；顺带核对我方
+   cam-shot 用档
+2. **stock FDT GD2 节点时钟树**（camcc MCLK/CSI 时钟 + 电源轨 + 复位引脚）
+   vs 我方 DT 逐项（115 轮「FDT 全等」是审计口径，此处按 E 轮疑点重核时钟域）
+3. **stock 编排时序实录**（camera-front/dmesg GD2 段：acquire→lane→START_PHYDEV
+   →START_DEV 的先后与间隔）vs 我方 cam-shot 序列逐步差分
+4. **csiphy4 完整参数面**：hs_settle/lp_settle/时钟 lane 配置 + settleCalc 换算
+   （camx 源码树 118 轮在案）→ 5,000,000,000 的口径与核内换算
+5. **tuned bin**（com.qti.tuned.shinetech_s5kgd2sp03.bin）：ISP 面补全（非 MIPI
+   面，随档收集）
+
+**产出 = 差异字节清单**（逐项列出 stock 真值 vs 我方现配），该清单即阶段 1
+打靶件的修改单——禁跳过本阶段直接上机。
+
 ## 1 · 对拍（先精确对拍四件套，禁想当然）
 
 | 参数 | stock 真值（11-27 实录） | nura 侧当时 | 差异字节 |
@@ -30,9 +53,9 @@
 datarate 单参数**，重点对 lane_assign/lane_enable 位形（0xd5 vs 我方 4lane 配置）
 与 settle 传参口径（stock camx 5s = 大数直传，驱动内可能还有换算）。
 
-## 2 · 打靶（阶梯制，每步上机验 csid 中断 delta）
+## 2 · 打靶（阶梯制，每步上机验 csid 中断 delta；**前置 = 阶段 0 逆向产出**）
 
-1. **r126 全真值件**：fork GD2 驱动按 stock 四件套硬编（1804.8M / 0x3210+0xd5 /
+1. **r126 全真值件**：fork GD2 驱动按**逆向差异清单**+stock 四件套硬编（PLL 档 /
    settle 5s 口径 / 3264×2448@30）→ 构建 → 上机 → cam-shot GD2 单发 →
    `journalctl -k` csid4 中断 delta（≥数百/SOF 流）= 出包
 2. **lane 位形变体**（若 1 负）：0xd5 逐位拆（0x80|0x55 = enable+4lane？对照
