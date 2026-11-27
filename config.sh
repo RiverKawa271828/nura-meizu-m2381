@@ -50,7 +50,7 @@ REL_DEVICE_PKGREL="89"     # r89 = 机上直装件收编（11-27 取证轮回程
 REL_FW_PKGREL="4"          # r4 = 11-19 蜂窝复燃轮上机（+modem_pr mcfg/so 158 件，pmaports f2885ef；已随 r131 发布）
 REL_MU_IMG="$NURA_ROOT/artifacts/mu-r148-95f9c7d2.img"     # mu-r148 = GN5 vaf DT 件（在机 boot_b，FdtBlob 与 r148 apk 同源）；mu-r146-ed2754e4 = GN5 首件留档；mu-r145-9054b49b = F 轮 EN 件留档
 REL_ESP_IMG="$NURA_ROOT/artifacts/esp-recovery-v103.img.gz"  # v103 = r149 ESP（裸 72d10f69…/gz 6447fe94…）；v102 = r148 件（在机 recovery_a，裸 74b42dac/gz e3f3e518）；v101 = r146 件留档（裸 cf012c0a）；⚠构建坑：build-esp 必须等 build-kernel 单元真完 + 定版三写在 verify 前
-REL_KERNEL_VER="#150"      # 期望值（#N = pkgrel+1；r149 ESP 腿上机后实测回填；在机现 = #149 = r148 内核 + r149 模块混态[无害，模块目录无 pkgrel]）
+REL_KERNEL_VER="#150"      # 实测（11-28 回切上机：v103 ESP 腿 boot r149 内核 = #150 + r149 模块腿 apk add --no-network 归位；1334 包 failed=0）
 
 # ---- 回滚锚 ----
 # 已删（2026-10-13 用户拍板：T 时代旧版 bug 多，不再回滚）；rollback.sh 一并删除。
