@@ -31,8 +31,11 @@ PHY 扫频全负即得解释（零包墙头号候选真凶）。
    vs 我方 DT 逐项（115 轮「FDT 全等」是审计口径，此处按 E 轮疑点重核时钟域）
 3. **stock 编排时序实录**（camera-front/dmesg GD2 段：acquire→lane→START_PHYDEV
    →START_DEV 的先后与间隔）vs 我方 cam-shot 序列逐步差分
-4. **csiphy4 完整参数面**：hs_settle/lp_settle/时钟 lane 配置 + settleCalc 换算
-   （camx 源码树 118 轮在案）→ 5,000,000,000 的口径与核内换算
+4. **csiphy4 完整参数面**：hs_settle/lp_settle/时钟 lane 配置 + settle 换算口径
+   （camx 源码树 118 轮 + **KMD camera.ko 11-27 取证拉回[私有区]——stock 内核
+   执行真相：lane_assign/0x1014 写序列/hs_settle 核内换算/csid 配序全在此 ko，
+   符号未 strip；118 轮 marble techpack KMD 源码当地图 + kalama ko 当答案键
+   对照 RE**）→ 5,000,000,000 的口径与核内换算
 5. **tuned bin**（com.qti.tuned.shinetech_s5kgd2sp03.bin）：ISP 面补全（非 MIPI
    面，随档收集）
 
