@@ -257,10 +257,11 @@ docs/*-card-*.md 各轮执行卡（现役 = plasma-mobile-cellular-card-20261119
   **通话有声轮（蜂窝残面⑥，施工图在手）**——AGM voice session 复刻靶 =
   AHAL AudioVoice vsid 11c05000/11dc5000 + 42 行 mixer 差分 + WCD939x RCV 路径
   （一加 Ace5 判词「modem 通≠有声」的 stock 对照全档在案）；中件，需真实通话窗。
-  **双击亮屏轮（ⓐ，配方在手）**——内核半边三要素 = goodix brl-d 固件手势模式
-  （`gesture enable without fp` 编排）→ DOUBLE-TAP → `mz_gesture_report 0x270`
-  （= 键 624，原厂情报对上）；nura 侧 = 触驱手势模式配置 + IRQ wake + 624 键注入
-  （DE 无关层小守护）；中件。
+  ~~双击亮屏轮（ⓐ）~~ **✅ 11-27 用户实测收官改判**——**plasma 原生双击亮屏开关
+  已找到且实测有用**（用户验收：灭屏双击点亮 ✓）→「DE 无关层小守护」架构判词作废
+  = 无需开发；机制落点（开关在 plasma 何配置键/内核手势链是否已在跑）下会话顺手
+  补录；Flyme 取证全链配方（gesture 0x270=624/固件手势模式编排）留档备查（深睡态
+  手势 wake 若有缺口再翻）。stock 参照 = keyguard RaiseFlipperController。
   ~~★Flyme 取证窗口轮~~ ✅ 收官（11-27 五探针+四插单全收官；归档私有区；战果
   判词 = 现态节；坑册 = 记忆 android-sysfs-forensics-traps；残面 = sy7808 RE）。
   深睡线残面（全部候补不挡路）：TD-8 睡中拔线雷取样（用户拍板延后）｜deep
@@ -462,13 +463,11 @@ docs/*-card-*.md 各轮执行卡（现役 = plasma-mobile-cellular-card-20261119
   r131 apk 底；大件上传验收 = gzip -t + 字节数对拍在册律）。
   发布判据 = A-D 全绿后新 Release 上线（叙事 = 花屏根治 + 蜂窝数据全自动 + 相机
   GUI 可用）。
-  **待办池（点名制，排面外照旧挂候补）**：ⓐ双击亮屏（**11-27 用户点名保留入池 + 改判
-  非快赢**——原厂情报 0xcc→键 624 只对 Android 天然成立；实机实测音量+ 不解灭屏，且
-  音量键被 kglobalaccel 独占抓取 = 该测试对未知键 624 不构成定论；**架构定谳（用户拍板
-  「不管桌面环境是什么都应该支持」）= 做在 DE 无关层**：内核半边[触驱灭屏前配固件手势
-  模式+IRQ wake+手势→键] + 睡眠态系统 wake 白得屏幕亮 + 醒着灭屏态 = 会话无关小守护
-  进程[监听手势键→注入零位移 uinput 活动事件，kwin/wlroots/Hyprland 通吃，非 Plasma
-  专用胶水]；复燃入口 = uinput 交叉编译注入测试先行）ⓑ抬起亮屏
+  **待办池（点名制，排面外照旧挂候补）**：~~ⓐ双击亮屏~~ **✅ 11-27 用户实测收官**
+  （plasma 原生双击亮屏开关找到且灭屏双击点亮实测有效 →「DE 无关层小守护」架构
+  判词作废 = 无需开发；早期「音量+ 不解灭屏」测试 = 方法面误判，真开关一直在
+  plasma 设置；机制落点[开关配置键/内核手势链]下会话顺手补录；深睡态手势 wake
+  若有缺口再翻；Flyme 取证 0x270 全链配方留档备查）ⓑ抬起亮屏
   （SSC 私有传感器 com.meizu.sensor.raise type 65539，查 ADSP 传感器表即知有无；同ⓐ
   受 Plasma 半边同款问题约束）ⓒhaptics RAM 映射升级（Flyme 11/13/3 + 增益 0x39/0x80 平移 aw8697.c）；④S2 环闪阳极谜
   （复燃 = stock 画像 REA/硬件探针，dbg_dump 在机默认关）⑤GD2（复燃 = 文档级
