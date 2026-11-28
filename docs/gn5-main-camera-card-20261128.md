@@ -14,6 +14,8 @@
 > 0x200=0x01402102 / 0x204=0x41 → **判据 = 0x240 total_pkts 递增**；仍零则 trio status
 > 翻转实验 / T0 两段流 / T1 PLL 读回[`i2ctransfer -f` 必加]；详录 = experiment-log
 > 一百三十七）。在机 = #157 + r156 + v108 + mu-r150 + device r90 + tools r17 + failed=0。
+>
+> **★终局（2026-11-29 晨 一百三十七·补段）：r157 出帧轮 ✅✅ 主摄首帧出图——24 轮零包墙破案收官**：r157/v109 上机 #158 failed=0 → cam-shot-rear **rc=0 满帧 15618240B**（此前全 rc=137 零字节）+ csid0 IRQ +11/10 帧 + RAW10 真实场景解码 + 3P9 真回归满帧 ✓；Heidelberg v9 独立撞车互证；⚠新雷 = 连发 <10s 多轮 → 看门狗复位 ×1（单发间隔 ≥10s 升硬律）；坑册 = verify[4] 钉子假红 + devsh 长链吞尾 + i2ctransfer `-f`。钉子 = r157 `3b860f14a869` + v109（裸 d4cb8a2c 读回精确命中）+ mu-r150 + device r90。残面 = 色彩/方向眼判 + GUI 链 + 寄存器落硅确认 + AF/OIS/OTP + p9 脚本一行修。详录 = experiment-log（一百三十七·补段）。**本卡使命完成 ✅ 归档候选。**
 
 > **目标**：GN5 主摄（s5kgn5sp，50MP，0x8e5/0x7a，csiphy3 CPHY + **cci0 m1**[135 轮翻案；
 > 立卡时误记 cci1 m1]）nura 侧驱动上机出图——**50MP 日用价值最高的相机**。
