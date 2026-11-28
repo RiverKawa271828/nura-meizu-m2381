@@ -1,6 +1,6 @@
 # flashlight 快捷开关接线卡 — device r90 torch-mirror
 
-> **状态：✅ 全链实测通过 + 灯光秀共存收口（v2，2026-11-28 深夜）｜⏳ 待用户 plasma 开关眼判**。
+> **状态：✅ 全链实测 + 互相覆盖语义落地（v3，用户拍板「灯光秀和 flashlight 应能互相覆盖」）｜⏳ 待用户 plasma 开关眼判**。
 > 附随 r6 线（[meizu20-tools-r6-card](meizu20-tools-r6-card-20261128.md)）的用户追问
 > 「plasma 的 flashlight 开关不能控制闪光灯，没接线吗？」。
 
@@ -64,6 +64,21 @@ udev_enumerate_add_match_sysname(enumerate, "*:flash");
   演示期写了白写（仍零干扰）；演示结束节点一回来 torch 自动恢复 plasma 所信。
 - 实测全场景：255→17/17 ✓ → 踢 ringlight-boot（mid-show 节点=0 实锤）→ 秀毕
   **17/17 自动恢复**（ringlight inactive 后 ~5s 内）✓ → 写 0→0/0 灭 ✓。
+
+## 4.6 · 互相覆盖语义（v3，pmaports `5aad18d`，双向实测）
+
+用户拍板「灯光秀和 flashlight 应该能互相覆盖」= 后写者胜：
+
+- **flashlight 覆盖灯光秀**（v3 新增）：演示期 torch 转 ON 的写失败即检测到
+  秀占用 → mirror `systemctl stop ringlight-boot`（root 免 polkit；SIGTERM
+  干净清灯 → modprobe 回装 → 下个轮询 ≤0.4s 应用 torch）。实测：开演 +2s 点
+  手电 → 秀在 **+6s 被终止**（自然寿命 ~16s）→ torch 17/17 接管 ✓。
+  「灭」不触发终止（无覆盖意图）。
+- **灯光秀覆盖 flashlight**（物理固有 + v2 重申）：rmmod 瞬间夺芯片 = torch
+  中断；秀是瞬态，秀毕 torch 按 plasma 所信回归（实测 mid-show 节点 0 →
+  秀毕 17/17 ✓）。选「回归」而非「取消」= plasma tile 状态忠实不撒谎。
+- 附着语义：Meizu20-Tools 的 GUI 预览同属 ringlight-boot → 同样可被
+  flashlight 打断；已武装的开机模式不受影响（只死瞬态预览）。
 
 ## 5 · 残面
 
