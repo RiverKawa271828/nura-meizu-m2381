@@ -91,40 +91,15 @@ FormCard.FormCardPage {
 	FormCard.FormHeader { title: qsTr("Power") }
 
 	FormCard.FormCard {
+		// Button only (r13): the per-mode switches are already the master
+		// control (mutually exclusive, one armed = boot show, none = dark),
+		// so a separate on/off master switch added nothing. Lights off
+		// stops EVERYTHING (boot unit + live/shake shows; dice included —
+		// it is a one-shot light effect, the flashlight is the only
+		// out-of-band light and it lives on other drivers entirely).
 		FormCard.FormButtonDelegate {
-			text: qsTr("Lights")
-
-			// Master switch with explicit off/on flanks (user round 139):
-			// checked = a mode is armed. Both directions prompt for the
-			// password (arm/off symmetry, r6); re-arm the binding after
-			// the imperative toggle like the mode rows do.
-			trailing: RowLayout {
-				spacing: Kirigami.Units.smallSpacing
-				Label {
-					text: qsTr("off")
-					color: Kirigami.Theme.disabledTextColor
-					font.pixelSize: 13
-				}
-				Switch {
-					checked: ringctl.bootMode !== "off"
-					onToggled: {
-						if (checked)
-							ringctl.masterOn()
-						else
-							ringctl.lightsOff()
-						checked = Qt.binding(function() {
-							return ringctl.bootMode !== "off"
-						})
-					}
-				}
-				Label {
-					text: qsTr("on")
-					color: ringctl.bootMode !== "off"
-						? Kirigami.Theme.textColor
-						: Kirigami.Theme.disabledTextColor
-					font.pixelSize: 13
-				}
-			}
+			text: qsTr("Lights off")
+			onClicked: ringctl.lightsOff()
 		}
 	}
 }

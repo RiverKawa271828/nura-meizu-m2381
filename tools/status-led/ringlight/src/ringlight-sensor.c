@@ -8,9 +8,10 @@
  *   2. 2.5s cooldown (one throw per shake)
  *   3. boot unit ACTIVE -> stand down (preview/boot animation in
  *      progress; the Conflicts= restart would kill it mid-play, r12)
- *   4. master off -> shows stay shake-proof; dice is EXEMPT (one-shot
- *      utility, self-extinguishing — the shake-to-throw toy works while
- *      lights are off)
+ *   4. master off (boot unit disabled) -> no trigger at all: EVERY ring
+ *      effect obeys lights-off, dice included (r13 — a one-shot effect
+ *      is still a light effect; the flashlight is the only out-of-band
+ *      light and lives on other drivers entirely)
  * The mode split lives in the target unit: dice runs its one-shot
  * sequence there, every other effect plays sustained (600s unit cap).
  * Sensor acquisition retries through early boot (the sensorspd ADSP
@@ -29,7 +30,6 @@
 #include <unistd.h>
 
 #define SWITCH_PATH "/var/lib/ringlight/sensor"
-#define MODE_PATH "/var/lib/ringlight/mode"
 #define BOOT_UNIT "ringlight-boot.service"
 #define LIVE_UNIT "ringlight-live.service"
 
@@ -88,20 +88,6 @@ static gboolean boot_active(void) {
 	return WIFEXITED(st) && WEXITSTATUS(st) == 0;
 }
 
-/* dice is exempt from the master-off guard: it is a one-shot utility
- * (self-extinguishing), not a show resume — throwing while "lights off"
- * is exactly the dice-app use case. */
-static gboolean dice_mode(void) {
-	gchar *c = NULL;
-	gboolean dice = FALSE;
-	if (g_file_get_contents(MODE_PATH, &c, NULL, NULL)) {
-		g_strstrip(c);
-		dice = strcmp(c, "dice") == 0;
-	}
-	g_free(c);
-	return dice;
-}
-
 static void trigger(void) {
 	g_autoptr(GError) error = NULL;
 	if (!g_spawn_command_line_async("systemctl restart " LIVE_UNIT, &error)) {
@@ -143,8 +129,9 @@ static void measurement_cb(SSCSensorAccelerometer *sensor,
 		g_hit_len = 0;
 		if (boot_active())
 			return; /* preview/boot animation in progress: stand down */
-		if (!boot_armed() && !dice_mode())
-			return; /* master off: shows stay dark; dice throws on */
+		if (!boot_armed())
+			return; /* master off = everything dark (dice included, r13:
+			           a one-shot effect is still a light effect) */
 		trigger();
 	}
 }

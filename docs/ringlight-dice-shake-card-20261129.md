@@ -70,7 +70,23 @@
 
 ## 6 · 调参位（眼判不满意时动这里）
 
-- 摇动灵敏度：`ringlight-sensor.c` HIT_DELTA(6 m/s²)/HIT_COUNT(3)/
-  HIT_WINDOW_MS(350)/COOLDOWN_MS(2500)
+- 摇动灵敏度：`ringlight-sensor.c` HIT_DELTA(15 m/s² ≈ 1.5g)/HIT_COUNT(4)/
+  HIT_WINDOW_MS(350)/COOLDOWN_MS(2500)——r12 对标 AOSP 运动域翻倍
 - 骰子节奏：eff_dice.c 顶部宏（TUMBLE_MS/BLINK_*/HOLD_MS）
-- 旋屏迟滞：temp/iio-sensor-proxy `THRESHOLD_HYSTERESIS`(10)，pkgrel 顺延
+- 旋屏：temp/iio-sensor-proxy 0007 v2 = **幅值门 [64,384] 单位（0.25-1.5g）+
+  THRESHOLD_HYSTERESIS(15)**，pkgrel 顺延
+
+## 7 · r12/r13 迭代段（用户实测四连反馈）
+
+1. **「点击预览没反应」破案** = 摇动/预览互劫（狂摇掷骰中点行 → boot 预览被
+   下一记摇动的 live 重启压停）→ daemon 新守卫 **boot active 让路**（r12）。
+2. **off 期间摇动**：r12 我做了 dice 豁免 → **r13 用户翻案定稿 = 撤销**——
+   「骰子也是灯光特效，只是带实用属性」→ **Lights off 禁止一切灯光**（唯一
+   域外灯 = 手电筒，独立驱动本就不受管）。
+3. **总开关删除**（r13）：模式开关本身 = 互斥单选总控（开一 = 开机秀，全灭 =
+   无秀），Lights off 回归纯按钮；helper off 保留 mode 文件的语义不变
+   （重臂 = 按任意模式开关）。
+4. **Lights 行 off/on 文字**随总开关一并撤销。
+5. **旋屏 v2**（3.9-r5）+ **摇阈 v2**（r12）：见 §6 调参位新值。
+6. 全链实弹：用户摇掷二十余把全落 journal（dice 1-6 全见过）；live/boot
+   Conflicts 互斥、预览防摇劫、off 禁灯逻辑按新语义在案。

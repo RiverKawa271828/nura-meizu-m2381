@@ -77,20 +77,10 @@ public:
 		});
 	}
 	/* password-gated: master off (disable + stop both units, stays dark
-	 * across boots; the mode file survives for masterOn to restore) */
+	 * across boots; the mode file survives — re-arm via a mode switch) */
 	Q_INVOKABLE void lightsOff() {
 		run_helper({ QStringLiteral("off") }, [this] {
 			m_bootMode = QStringLiteral("off");
-			emit bootModeChanged();
-		});
-	}
-	/* password-gated: master switch ON = restore the last armed mode */
-	Q_INVOKABLE void masterOn() {
-		QString mode = currentMode();
-		if (mode == QStringLiteral("off"))
-			return; /* nothing to restore, skip the password prompt */
-		run_helper({ QStringLiteral("arm"), mode }, [this, mode] {
-			m_bootMode = mode;
 			emit bootModeChanged();
 		});
 	}
