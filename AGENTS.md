@@ -233,58 +233,9 @@ docs/*-card-*.md 各轮执行卡（现役 = plasma-mobile-cellular-card-20261119
   → 该实验存档于远端分支 `unixnu-wiring-20261030`；主分支 = 可构建树。
   ⚠Mu remote 原 SSH，22 断时 `git fetch` 静默失败致本地 ref 陈旧 —— 已改 https，
   远端结论必须 `git ls-remote` 实证。
-- **▶ 下会话排面（2026-11-27 定稿；**设备已回 r138-plasma 健康态[一百三十插卡验收
-  ✅]；**下会话主件 = E. GD2 复燃轮**（用户令「按本轮取证安排」；执行卡 =
-  docs/gd2-revive-card-20261127.md：**逆向前置（阶段 0，用户拍板）**→对拍→打靶阶梯→验收 + 雷区继承；
-  开工时机 = 用户点名下会话）**：
-  **E. GD2 复燃轮（主件，取证最大兑换件）**——
-  stock 满帧真值四件套在档：Datarate **1804.8M** / lane_assign **0x3210** +
-  lane_enable **0xd5**（寄存器 0x1014，与我方 csiphy 同款地址） / Settletime
-  **5,000,000,000** / 3264×2448@30（res index 1）+ csiphy4 DPHY 同路 + csid 中断
-  1034 活流。打靶 = 我方 GD2 驱动按 stock 真值重配（原扫频猜值全部替换）→
-  上机看 MIPI 是否出包 → 复燃 = 研究墙破。详档 = 归档 camera-front/ + 执行卡。
-  **A. s5k3p9sx.yaml 调参轮（次主件候选，治发灰）**——soft ISP 调参档：BlackLevel 64
-  （decode-color.py 8bit 域 16×4 线索，上机 raw 直方图实证）+ colourGains 实测
-  （灰卡/白纸场景校准）+ 对比度曲线；交付 = libcamera r3 → 上机 → 用户眼判对比。
-  **F. 闪光灯点亮轮（S2 环闪案收官件）**——前置 = camera.ko sy7808 RE 残面
-  （寄存器地图/enable 序列完整挖出，起手料 = 私有区 camera.ko + enable 函数线索
-  reg 0x01/torch 0xC/flash 0x8）→ nura 侧 torch 接线（sy7808 自写驱动或
-  camera.ko 平移）→ 物理点亮 = S2 阳极谜终审。DT 接线真值在档
-  （sy7808_0/1@63 双实例 + meizu,flash_N/torch_N 标签）。
-  **B. r90 设备包（MP 收尾；r89 已被取证前置直装收编轮占用）**——meizu,meizu-20.conf 入包（797B 已验到 stride 前）
-  + temp/libmegapixels Padding 配置键补丁（parse.c 加键 → mode.c padding 优先取
-  配置值；可上游零破坏 daisy）→ MP 端到端（预览/拍照/EXIF orientation/姿态跟随）。
-  **C. accel claim 小案（快件）**——iio-sensor-proxy "Sensor claim not allowed"
-  D-Bus 策略取证 = MP 动态旋转前置（桌面 sensors 正常非链路病）。
-  **D.（用户拍板）新 Release 时机**——叙事候选 = 相机 GUI 可用 + 图标挂死修复
-  （xwayland）+ 深睡解禁 0.58W + 蜂窝全自动；E/F 任一达成亦可入叙事
-  （GD2 前摄复燃/闪光灯点亮）；发灰 = 质量项不挡可用性叙事，A 后切
-  或直接切由用户定。⚠三仓推送窗未清（fork 2 + pmaports 5 + nura 8 笔照律待推）。
-  候补池照旧：GL upload 回退（效率小损）｜视频编码面（venus encode 独立线；
-  stock 参照 = msm_cvp/EVA 3.1-15 会话模型在档）｜干净机首航（Phase-2 判据）。
-  **相机矩阵排期（更新 11-27 取证后）**：**GN5 主摄 = A/E/F 之后的下一个主件轮**
-  （50MP 日用价值最高；bin 已全解 + 3P9 配方包现成 + **取证新弹药 = CPHY
-  5661.7M/lane 0x210+0x2a/settle 7.2s/4080×3060 2PD@30 真值 + OIS/AF =
-  ROHM BU63169GWZ**[先跳过 OIS 定焦拍摄]）；**5E9 景深 = GN5 后低优捡漏**
-  （勘误：后置景深非前摄；csiphy1 DPHY 876.8M 2lane）。
-  **通话有声轮（蜂窝残面⑥，施工图在手）**——AGM voice session 复刻靶 =
-  AHAL AudioVoice vsid 11c05000/11dc5000 + 42 行 mixer 差分 + WCD939x RCV 路径
-  （一加 Ace5 判词「modem 通≠有声」的 stock 对照全档在案）；中件，需真实通话窗。
-  ~~双击亮屏轮（ⓐ）~~ **✅ 11-27 用户实测收官改判**——**plasma 原生双击亮屏开关
-  已找到且实测有用**（用户验收：灭屏双击点亮 ✓；开关路径 = **设置 → Shell →
-  Double Tap to Wakeup**）→「DE 无关层小守护」架构判词作废
-  = 无需开发；机制落点（该开关落哪个配置键/内核手势链是否已在跑）下会话顺手
-  补录；Flyme 取证全链配方（gesture 0x270=624/固件手势模式编排）留档备查（深睡态
-  手势 wake 若有缺口再翻）。stock 参照 = keyguard RaiseFlipperController。
-  ~~★Flyme 取证窗口轮~~ ✅ 收官（11-27 五探针+四插单全收官；归档私有区；战果
-  判词 = 现态节；坑册 = 记忆 android-sysfs-forensics-traps；残面 = sy7808 RE）。
-  深睡线残面（全部候补不挡路）：TD-8 睡中拔线雷取样（用户拍板延后）｜deep
-  （PSCI SYSTEM_SUSPEND）档未测（§8 旧判进不去 AOSS，另案）｜s2idle 日用长稳观察
-  （挂 AutoSuspend 与否 = 用户自选；解禁态已 7/7 全净）。
-  纪律存档：sleep 探针 = 设备侧 systemd-run 脱会话 + 睡窗宿主零流量 + 真实时长只认
-  墙钟（dmesg 跨睡停走）；netconsole 勿再投（双通道结构性废，§TD9 勘误已入册）；
-  插线不算离线待机验证；不开 E 长跑（挂过夜循环长跑须用户明示解禁）；
-  journalctl --grep 全库扫描勿用（先 --list-boots 定 boot 再整取）。
+- **▶ 下会话排面（2026-11-28 LED 环大轮后定稿；设备 = meizu20-tools 0.2.0-r5 在机[默认关灯] + #153/r151 模块/v106/mu-r150-deff56b1/device r89/fw r4 + failed=0）**：
+  **① 开场轻件 = ⓕ reboot 全验（~10 分钟）**：冷启动一次验全链——首刷语义（preset 默认关 = 全程无灯）→ GUI 拨开关 enable → 重启验开机动画 10s 熄灯；顺带 ringlight-boot 服务语义终验 + random 模式选中态回归。**② 主件 = GN5 出帧差分轮**：stock `CAM_ACQUIRE_DEV(964.182)→START_DEV(964.527)` 345ms 时间线逐项差分（材料 = flyme-forensics-20261128/gn5-gn5-live/dmesg-gn5.txt；禁猜参数律），打 T3 残墙（MIPI 零包）。**③ B. r90 设备包收尾**（若出车）：meizu,meizu-20.conf 入包 + temp/libmegapixels Padding 配置键补丁 + meizu20-tools 已挂 depends ✓。**④ 推送窗口清零**（用户拍板后）：nura 3 笔 + pmaports 2 笔。**候补点名池**：ⓕ 内核态 hrtimer PWM（真丝滑域）/ plasma 内嵌 Kirigami 美化 / C. accel claim 小案 / leds-sy7808 of_node_put 泄漏修复（驱动 bug 候补）/ D. Release 时机（叙事候选 = GN5 ACK + 相机 GUI + 深睡 0.58W + 蜂窝全自动 + Meizu20-Tools）。
+
 - **上轮排面存档（2026-11-25 更新：①已收官）**：
   **~~①电池遥测单位 bug 修（r132）~~ ✅ 11-25 收官**（#133 上机修复实证 +
   upower 复活；阈值写读仍 0 = firmware 域独立案改判候补；功耗首测取消
