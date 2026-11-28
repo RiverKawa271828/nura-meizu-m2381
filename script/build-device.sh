@@ -37,6 +37,19 @@ for a in "$@"; do
 	esac
 done
 
+echo "[0/4] aport 完整性：符号链接必须能解析（悬空 = 上游拷贝必败）"
+# 2026-11-29 实锤（run 46189360446）：meizu20-tools 的 source= 用 basename 符号
+# 链接指向 src/*.c，而 pmaports 的 .gitignore 有 `**/src/`（abuild 解包目录）
+# ⇒ 新加的 src 文件若忘记 git add -f，本地能编、全新 clone 里符号链接悬空，
+# pmbootstrap 的 `cp -rL` 报 "cannot stat ... No such file or directory" 并在
+# 40 分钟后炸整轮。此处在构建前 1 秒判死。
+for d in "$DPKGDIR" "$FPKGDIR"; do
+	while IFS= read -r l; do
+		[ -e "$l" ] || nura_die "aport 内有悬空符号链接（多半是 src/ 被 gitignore 且未 git add -f）：$l"
+	done < <(find "$d" -maxdepth 1 -type l)
+done
+echo "    ✓ 无悬空链接"
+
 echo "[1/4] checksum device + firmware"
 "$PIN_PMB_WRAPPER" checksum "$PKG_DEVICE"
 "$PIN_PMB_WRAPPER" checksum "$PKG_FIRMWARE"
