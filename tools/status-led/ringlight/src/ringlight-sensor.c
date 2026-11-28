@@ -1,8 +1,9 @@
 /* ringlight-sensor.c — shake trigger for Meizu20-Tools (libssc accel).
- * Vigorous shake (4 high-pass hits inside 350ms, per-sample delta >= 15
- * m/s² = ~1.5g, deliberate throws only) restarts ringlight-live.service
- * via systemctl — password-free by the caller-scoped polkit rule in
- * 50-ringlight.rules. Guards, in order:
+ * Vigorous shake (6 hits inside 700ms, each = per-sample delta >= 40
+ * m/s² (~4g swing) AND absolute |a| >= 30 m/s² (~3g) — walking pulses
+ * are isolated 1-2g transients and cannot accumulate) restarts
+ * ringlight-live.service via systemctl — password-free by the
+ * caller-scoped polkit rule in 50-ringlight.rules. Guards, in order:
  *   1. /var/lib/ringlight/sensor == "on"  (user switch, no privilege;
  *      cached 1s, one small file read per second)
  *   2. 2.5s cooldown (one throw per shake)
@@ -33,13 +34,14 @@
 #define BOOT_UNIT "ringlight-boot.service"
 #define LIVE_UNIT "ringlight-live.service"
 
-#define HIT_DELTA 25.0f     /* m/s² per-sample high-pass threshold — only a
-                             * deliberate vigorous swing (~2.5g peak-to-peak);
-                             * handling the phone stays below ~1g, r14 tune */
-#define HIT_MAG 18.0f       /* m/s² absolute |a| per hit (belt+braces: rate-
-                             * robust; a real shake spikes 2-4g absolute) */
-#define HIT_COUNT 4
-#define HIT_WINDOW_MS 300
+#define HIT_DELTA 40.0f     /* m/s² per-sample high-pass threshold (~4g
+                             * swing) — walking heel strikes are isolated
+                             * 1-2g pulses, a deliberate shake swings 3-8g */
+#define HIT_MAG 30.0f       /* m/s² absolute |a| per hit (~3g): pocket/walk
+                             * transients top out ~2g, only a real shake
+                             * sustains 3g+ (r15: user — walking triggered) */
+#define HIT_COUNT 6
+#define HIT_WINDOW_MS 700
 #define COOLDOWN_MS 2500
 
 static float g_last[3];

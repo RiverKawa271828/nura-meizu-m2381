@@ -70,11 +70,13 @@
 
 ## 6 · 调参位（眼判不满意时动这里）
 
-- 摇动灵敏度：`ringlight-sensor.c` HIT_DELTA(15 m/s² ≈ 1.5g)/HIT_COUNT(4)/
-  HIT_WINDOW_MS(350)/COOLDOWN_MS(2500)——r12 对标 AOSP 运动域翻倍
+- 摇动灵敏度（r15 狠化）：`ringlight-sensor.c` HIT_DELTA(40 m/s² ≈ 4g 摆幅)/
+  HIT_MAG(30 ≈ 3g 绝对)/HIT_COUNT(6)/HIT_WINDOW_MS(700)/COOLDOWN_MS(2500)——
+  走路步频是孤立 1-2g 短脉冲凑不齐 6 发 3g+；狠摇 3-8g 畅通
 - 骰子节奏：eff_dice.c 顶部宏（TUMBLE_MS/BLINK_*/HOLD_MS）
-- 旋屏：temp/iio-sensor-proxy 0007 v2 = **幅值门 [64,384] 单位（0.25-1.5g）+
-  THRESHOLD_HYSTERESIS(15)**，pkgrel 顺延
+- 旋屏：temp/iio-sensor-proxy 0007（幅值门 [0.25,1.5g] + 迟滞 15）+
+  **0008 v2 = HOLD_MS(400) 时间投票 + QUIET_MS(1000) 运动静默**（运动刷新
+  last_motion + 清候选，提交须静默 1s 且候选稳 400ms），pkgrel 顺延
 
 ## 7 · r12/r13 迭代段（用户实测四连反馈）
 
