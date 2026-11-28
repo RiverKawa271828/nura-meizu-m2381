@@ -5,11 +5,15 @@
 > **ACK 达成**（一百三十五：-110 真因 = 挂错总线，GN5 实总线 = **cci0 m1** 非 cci1 m1，
 > §0.7 差异清单中总线行照 stock 已翻案）→ **残墙 = MIPI 零包**（一百三十六出帧差分轮：
 > datarate 18 条 + CSID 0x208 + CPHY 写序两缺件修复上机 #157，判据面全绿仍零包 →
-> **墙收束 = 传感器 TX↔PHY RX 锁定线域**）→ **下轮主件 = 主摄联网调研轮**（靶 A =
-> stock csid680 de_scramble_type0-3_cfg 族；靶 B = 同代同域 OEM 内核考古；靶 C = 上游
-> gen3 差分；产出差异清单后一发上机，**禁猜参数律照旧**）。零构建插空实验 = T0
-> keep_power 两段流 / T1 PLL 块流中读回 / T2 FW patch 写达性回读。在机 =
-> #157 + r156 + v108 + mu-r150 + device r90 + tools r17 + failed=0。
+> **墙收束 = 传感器 TX↔PHY RX 锁定线域**）→ **一百三十七缺件定位（11-29 晨）：真缺件 =
+> CSID `PHY_TYPE` 位**——stock `enable_csi2` 写 0x200 bit24 lane_type[C-PHY=1] + 0x204 bit6
+> MISR_EN[=0x41]，主线 gen3 从不写；现机 r156 流窗读回 0x200=0x00402102（bit24=0）坐实；
+> 靶 A `de_scramble` = stock 全树零写排除，靶 B/C 作废。**修复已落 fork `3b860f14a869`
+> （仅 C-PHY 路径）未构建未上机（用户令找到就先收手）→ 下轮主件 = r157 出帧验证轮**
+> （构建 → ESP v109 → verify → 双腿上机 → `/root/sweep/base.sh` 流窗读回预期
+> 0x200=0x01402102 / 0x204=0x41 → **判据 = 0x240 total_pkts 递增**；仍零则 trio status
+> 翻转实验 / T0 两段流 / T1 PLL 读回[`i2ctransfer -f` 必加]；详录 = experiment-log
+> 一百三十七）。在机 = #157 + r156 + v108 + mu-r150 + device r90 + tools r17 + failed=0。
 
 > **目标**：GN5 主摄（s5kgn5sp，50MP，0x8e5/0x7a，csiphy3 CPHY + **cci0 m1**[135 轮翻案；
 > 立卡时误记 cci1 m1]）nura 侧驱动上机出图——**50MP 日用价值最高的相机**。
