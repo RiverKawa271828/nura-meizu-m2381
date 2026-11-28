@@ -65,6 +65,19 @@ else
 	"$PIN_PMB_WRAPPER" build --arch aarch64 iio-sensor-proxy
 fi
 
+echo "[2c/4] libcamera fork 预编（同 #11 坑：arch=\"all\" + 首次进 CI 队列）"
+# 2026-11-29 实锤（Release r156 轮 run 46184930696）：device r89 起见 libcamera
+# 为显式依赖，temp/libcamera（99990.8.0-r2，arch="all" + 0003 堆序补丁）首次
+# 进入 CI 构建队列 → pmbootstrap 依赖队列不传 arch → native 求 gcc-x86_64 ⇒
+# 「unable to select packages」退出码 2（与 #11 hexagonrpcd 同族）。显式
+# --arch aarch64 预编即绕；本地包仓已有 apk 时跳过。此包不可省：官方 edge 仓
+# 的裸 0.8.0 无 0003 system-heap-first 补丁 = GUI 相机「configuration not valid」。
+if compgen -G "$APK_DIR/libcamera-*.apk" > /dev/null; then
+	echo "    已有 apk，跳过"
+else
+	"$PIN_PMB_WRAPPER" build --arch aarch64 libcamera
+fi
+
 echo "[3/4] build device"
 "$PIN_PMB_WRAPPER" build "$PKG_DEVICE" --force
 
