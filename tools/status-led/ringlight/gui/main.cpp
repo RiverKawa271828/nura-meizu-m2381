@@ -1,4 +1,4 @@
-/* main.cpp — RingLight GUI shell: loads the QML UI and applies modes.
+/* main.cpp — Meizu20-Tools GUI shell: loads the QML UI and applies modes.
  * Arm and Lights-off are password-gated through `pkexec led-helper`
  * (polkit action org.meizu20.tools.led-control, auth_admin: prompts EVERY
  * time — user round 136 wants symmetric confirmation to avoid accidental
@@ -108,7 +108,7 @@ int main(int argc, char **argv) {
 	RingCtl ctl;
 	ctl.refresh();
 	engine.rootContext()->setContextProperty(QStringLiteral("ringctl"), &ctl);
-	engine.load(QStringLiteral("/usr/share/ringlight/RingLight.qml"));
+	engine.load(QStringLiteral("/usr/share/ringlight/Main.qml"));
 	if (engine.rootObjects().isEmpty())
 		return 1;
 	return app.exec();

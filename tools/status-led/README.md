@@ -168,9 +168,13 @@ ringlight off                     # 手动熄灯保险
 ringlight-gui                     # GUI（普通用户，抽屉图标 = Meizu20-Tools）
 ```
 
-- **GUI** = QML 设置开关列表（gui/RingLight.qml + main.cpp 薄壳）：点行 = 预览
-  10s（不改选择，11s 后自动恢复选中态写入），右侧 Switch = 开机模式（互斥，
-  `Qt.binding` 重挂防解绑），底部 Lights off。**特权桥（r6 重构）= pkexec 根助手
+- **GUI** = Kirigami 6 + FormCard 两级页（r7 重构，plasma-settings 同款样式；
+  kirigami/kirigami-addons 随 plasma-mobile 栈在机，APKBUILD 已挂 depends）：
+  gui/Main.qml 主菜单 = 工具入口列表（后续工具加一个 FormButtonDelegate 即
+  可），灯光秀 = gui/LightShowPage.qml 二级页（状态横幅 + Boot animation 卡 +
+  Power 卡），main.cpp 薄壳只改了 QML load 路径。二级页内交互：点行 = 预览
+  10s（不改选择，11s 后自动恢复选中态写入），行尾 Switch = 开机模式（互斥，
+  `Qt.binding` 重挂防解绑），Lights off = Power 卡按钮。**特权桥（r6 重构）= pkexec 根助手
   `led-helper` + 自定义 polkit action `org.meizu20.tools.led-control`
   （auth_admin 每次都弹密码——用户拍板：开/关都要密码防误触）**：arm = 写 mode
   文件 + enable + restart；off = 写 "off" + disable + stop（master 关，跨重启

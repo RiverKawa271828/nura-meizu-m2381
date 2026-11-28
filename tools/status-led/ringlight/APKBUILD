@@ -5,11 +5,12 @@
 # device-meizu-meizu20 r4 overlay-sync convention).
 pkgname=meizu20-tools
 pkgver=0.2.0
-pkgrel=6
-pkgdesc="Meizu 20 toolbox: LED ring effects (chase/flow/breath) + boot animation + GUI"
+pkgrel=7
+pkgdesc="Meizu 20 toolbox: LED ring effects (chase/flow/breath) + boot animation + Kirigami GUI"
 url="https://postmarketos.org"
 license="MIT"
 arch="aarch64"
+depends="kirigami kirigami-addons"
 options="!check !archcheck !pmb:crossdirect"
 makedepends="qt6-qtbase-dev qt6-qtdeclarative-dev"
 # C tree and GUI sources are declared FLAT in source= on purpose:
@@ -41,7 +42,8 @@ source="
 	eff_breath2.c
 	eff_random.c
 	main.cpp
-	RingLight.qml
+	Main.qml
+	LightShowPage.qml
 "
 srcdir="$startdir/abuild-scratch"
 builddir="$srcdir"
@@ -60,8 +62,10 @@ package() {
 		"$pkgdir"/usr/bin/ringlight
 	install -Dm755 "$builddir"/ringlight-gui \
 		"$pkgdir"/usr/bin/ringlight-gui
-	install -Dm644 "$srcdir"/RingLight.qml \
-		"$pkgdir"/usr/share/ringlight/RingLight.qml
+	install -Dm644 "$srcdir"/Main.qml \
+		"$pkgdir"/usr/share/ringlight/Main.qml
+	install -Dm644 "$srcdir"/LightShowPage.qml \
+		"$pkgdir"/usr/share/ringlight/LightShowPage.qml
 	install -Dm644 "$srcdir"/ringlight-boot.service \
 		"$pkgdir"/usr/lib/systemd/system/ringlight-boot.service
 	install -Dm644 "$srcdir"/80-ringlight.preset \
@@ -81,8 +85,8 @@ package() {
 sha512sums="
 cfeba1992c769f4ed1c0f6a9cc1d3a0d89219d0d1f540454e70e61c0422b83d451ba37ce6850ad987ce287ade52a7690f9556939acbd88cd6467eb86fb494d89  50-ringlight.rules
 9e6641abc063299fa0f56acc79c0fa3b9d14ad8f4b183a011c68e39caccf9d092865c427cc4fc6d4e35a2cc8c334c91cc5d3f7311c3d194904237264d243f1df  80-ringlight.preset
-8a56cd04956c7f775275b73f0ce9985c7ac55b3c9940efc7887f9d6a030c3446e2eb013b571cac3620952731c9b0631f8698080acee6720de2155a9c3d101ac1  meizu20-tools.desktop
 b4243281953cd06e917ca2b67410b37b5e2eeaff98382d9ce85686ec963545fa0709dc710341dc9c3798e13acd4ce2f66818d4b8bf652cf8c9132f29175c7423  ringlight-boot.service
+8a56cd04956c7f775275b73f0ce9985c7ac55b3c9940efc7887f9d6a030c3446e2eb013b571cac3620952731c9b0631f8698080acee6720de2155a9c3d101ac1  meizu20-tools.desktop
 bd5d5999c2f2d5e28406139984d3e097f8be4c23bc92490da4a25fae56ed9a7cb19f276ad00017519cc4348efa7ef3d63fb43becde0ea0eea677a75658647d83  ringlight.conf
 d7a1de7baeb339856631e3946deee1d3a01a06349d5b456fed257dd816e7beadcd3c3e266a40d05594ee39119d58a531138c8d438f74848312a188817d10d1f8  org.meizu20.tools.policy
 07c2e8a00c0c1815ce06982c6e66a11662dbafa102b7f0c176f057dff879bc27eae618e162bf28fb06949f7befc5a889b0af36f2e2d0c0c14248e9010e4a328f  led-helper
@@ -97,6 +101,7 @@ cc61b3bbd98aed602ea6ebe934fd4e9335bf928ea206936106e61b693a8292e0692bd040c3139049
 df79b6f5315411faec713648de58b34efea96ead115391d6c1d830abf7a0b12117e08a3e141bef82eaa6b1e9812cf49802b822b3bb4ff3a5f4c47aaec659ce47  eff_alternate.c
 097de7f14d3ff3fc068447f765c5eeca32f0c35288f5a1fbc11867cf37b499f00f43a4a15d3c486648978dbb9767875507b39a9129950e2b8444b18378395d3c  eff_breath2.c
 f60543c016d53151340fa43486b80b6ab467e0917a4117ec7d3c949136052f788aca02670efc2a8d0b1fc162f19bd529bb7c97de0760e34cf36863e62dfa9891  eff_random.c
-26307e98ba7842abfe9b9526c21e45d8ee8b4b6a8d983bc9db90bdde03e06b1843a2bc0f48fd078c18e1be955c138ae9e1bbba62c2c98a29a3dcf96c065c7828  main.cpp
-29f7a7f666a09389134b2bf1baa77a5eecf733ef175e0b63bc38021989f225c962a61745d66577d06c20542d88a062a59ff2b51bd5953641b676d6544b957298  RingLight.qml
+404e5cfacd09864ab041f73f09d108f636a48801b1094cbc31454971a8d0e6ed5c9a375717c72808d67a478c26c8555aa824ea25eafe85e6257d5d9ef827d3c2  main.cpp
+187f9dc5065f5d6cff422e3d23918625eba35d47322a18f18bec95732844bbb559704cb88cc71b60d7d6489a61394f57e0759743cb8ff147bcf6f33788a41667  Main.qml
+8111201e504e037ae9b03b830409619c17789d560afe4706bf23cea38f6c48ee10d156402f27ec60b3f43c563f8445d5e60e6a61f26c5b8f4a3d26daacc85b6a  LightShowPage.qml
 "
