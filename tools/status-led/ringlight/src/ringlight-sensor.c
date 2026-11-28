@@ -33,14 +33,14 @@
 #define SWITCH_PATH "/var/lib/ringlight/sensor"
 #define BOOT_UNIT "ringlight-boot.service"
 #define LIVE_UNIT "ringlight-live.service"
+#define DEBUG_FLAG_PATH "/var/lib/ringlight/sensor-debug"
 
-#define HIT_DELTA 40.0f     /* m/s² per-sample high-pass threshold (~4g
-                             * swing) — walking heel strikes are isolated
-                             * 1-2g pulses, a deliberate shake swings 3-8g */
-#define HIT_MAG 30.0f       /* m/s² absolute |a| per hit (~3g): pocket/walk
-                             * transients top out ~2g, only a real shake
-                             * sustains 3g+ (r15: user — walking triggered) */
-#define HIT_COUNT 6
+#define HIT_DELTA 27.0f     /* m/s² per-sample high-pass threshold (~2.7g
+                             * swing) — r17: r15's 40/30/6 overshot, user
+                             * couldn't trigger; -1/3 across the board */
+#define HIT_MAG 20.0f       /* m/s² absolute |a| per hit (~2g): pocket/walk
+                             * transients stay below, handling taps too */
+#define HIT_COUNT 4
 #define HIT_WINDOW_MS 700
 #define COOLDOWN_MS 2500
 
@@ -53,6 +53,12 @@ static gboolean g_switch_cache = FALSE;
 
 static glong now_ms(void) {
 	return g_get_monotonic_time() / 1000;
+}
+
+/* data-first tuning: touch /var/lib/ringlight/sensor-debug to stream
+ * sample stats + hit decisions into the journal */
+static gboolean debug_enabled(void) {
+	return g_file_test(DEBUG_FLAG_PATH, G_FILE_TEST_EXISTS);
 }
 
 static gboolean refresh_switch(gpointer user_data) {
@@ -106,6 +112,13 @@ static void measurement_cb(SSCSensorAccelerometer *sensor,
 	gfloat x, gfloat y, gfloat z, gpointer user_data) {
 	(void) sensor;
 	(void) user_data;
+	static guint n = 0;
+	float mag = sqrtf(x * x + y * y + z * z);
+	/* data-first tuning (r16): touch /var/lib/ringlight/sensor-debug and
+	 * the journal streams ~1Hz sample stats — thresholds get picked from
+	 * measured distributions, not guesses */
+	if (g_file_test(DEBUG_FLAG_PATH, G_FILE_TEST_EXISTS) && (n++ % 25) == 0)
+		g_message("sample #%u |a|=%.1f m/s²", n, mag);
 	if (!g_switch_cache || now_ms() < g_cooldown_until)
 		return;
 	if (!g_have_last) {
@@ -121,10 +134,11 @@ static void measurement_cb(SSCSensorAccelerometer *sensor,
 	g_last[2] = z;
 	/* hit = big swing AND big absolute |a| (a gentle flick fails the
 	 * second one, a slow heavy motion fails the first) */
-	if (sqrtf(x * x + y * y + z * z) < HIT_MAG)
+	float delta = sqrtf(dx * dx + dy * dy + dz * dz);
+	if (mag < HIT_MAG || delta < HIT_DELTA)
 		return;
-	if (sqrtf(dx * dx + dy * dy + dz * dz) < HIT_DELTA)
-		return;
+	if (debug_enabled())
+		g_message("HIT delta=%.1f |a|=%.1f (hits=%d)", delta, mag, g_hit_len + 1);
 	glong t = now_ms();
 	if (g_hit_len > 0 && t - g_hit_ts[g_hit_len - 1] > HIT_WINDOW_MS)
 		g_hit_len = 0; /* stale window */
