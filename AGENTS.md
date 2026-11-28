@@ -258,6 +258,7 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
 **② 插空零构建实验**（调研无果时打）：T0 keep_power 两段流（传感器上电时序，stock 传感器早 csiphy ~350ms 是最后一个未复刻差异）｜T1 GN5 PLL 块流中读回｜T2 FW patch 写达性回读
 **③ 候补点名池**：device r91（megapixels conf/Padding 余项）｜D. Release 筹备（叙事已厚：花屏根治+蜂窝全自动+深睡 0.58W+相机 GUI+GN5 ACK+Tools r17（骰子/摇动联动）+flashlight——时机用户拍板）｜GD2 复燃（GN5 破墙则同构继承）｜~~Kirigami 内嵌~~ ✅ r7｜hrtimer PWM｜of_node_put 泄漏
 （Flyme 窗 stock 活体 dump = **缓存判词**：仅当调研 + T0-T2 全空才提请用户）**候补点名池**：ⓕ 内核态 hrtimer PWM（真丝滑域）/ ~~plasma 内嵌 Kirigami 美化~~ ✅ r7 / C. accel claim 小案 / leds-sy7808 of_node_put 泄漏修复（驱动 bug 候补）/ D. Release 时机（叙事候选 = GN5 ACK + 相机 GUI + 深睡 0.58W + 蜂窝全自动 + Meizu20-Tools）。
+- **▶ 文档蒸馏轮（2026-11-29 用户拍板入待办；触发条件 = 蜂窝/ADSP 线复燃前或点名）**：盘点全部设备/子系统家族，按四条判据（多轮战役收敛 + 真值稳定 + 未来复用 + 排障决策树）逐个立档成 METHOD 级活档（样例 = CAMERA-PORTING.md：共享章节 + 每设备速查卡）。**候选盘点清单**（判据合格的优先）：①蜂窝 CELLULAR-METHOD（最大缺口：十几轮稳定真值散在 AGENTS 队列节/记忆/三张归档卡——QMI 坑册/keeper 配方/单 call 域/dns-search 过门/NM 标准形态）②ADSP 家族 HEXAGON-METHOD（hexagonrpcd temp.json 判负案/传感器用户态 fastrpc PD/dsp-mount/ADSP boot+75s 音频就绪窗）③WiFi（5G 扫描修复 + WoWLAN 链）④GPU kgsl（busy 会计/钳零件/IFPC 恒零判词）⑤闪光灯-LED 系（sy7808 驱动语义翻案史/灯位图/tools 状态灯）。**判据不合格暂不立**：NFC（单轮定谳太薄）/GNSS（判负挂起）/通话音频（IMS 阻塞）/充电（TD-13 在册）。已有档不动：PANEL/AUDIO/SUSPEND/CAMERA×2/BOOT-CHAIN/XBL/TECH-DEBT。
 
 - **上轮排面存档（2026-11-25 更新：①已收官）**：
   **~~①电池遥测单位 bug 修（r132）~~ ✅ 11-25 收官**（#133 上机修复实证 +
