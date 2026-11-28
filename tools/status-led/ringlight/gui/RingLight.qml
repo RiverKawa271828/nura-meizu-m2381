@@ -1,5 +1,7 @@
 // RingLight.qml — settings-style mode list: tap the row to preview (10s),
-// the Switch picks the boot mode (exactly one stays on).
+// the Switch arms the boot animation (exactly one stays on; "Lights off"
+// un-arms everything). All state lives in ringctl.bootMode (C++ property,
+// NOTIFY-driven) — never call ringctl methods at QML-load time.
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
@@ -10,8 +12,7 @@ ApplicationWindow {
 	height: 640
 	visible: true
 	title: qsTr("Meizu20-Tools")
-
-	property string bootMode: ringctl.currentMode()
+	Component.onCompleted: ringctl.refresh()
 
 	ListModel {
 		id: modes
@@ -38,9 +39,17 @@ ApplicationWindow {
 		Label {
 			Layout.fillWidth: true
 			horizontalAlignment: Text.AlignHCenter
+			font.pixelSize: 14
+			text: ringctl.bootMode === "off"
+				? qsTr("Boot animation: off")
+				: qsTr("Boot animation: %1").arg(ringctl.bootMode)
+		}
+		Label {
+			Layout.fillWidth: true
+			horizontalAlignment: Text.AlignHCenter
 			wrapMode: Text.Wrap
 			opacity: 0.7
-			text: qsTr("Tap a mode to preview it for 10 seconds. The switch picks the boot animation.")
+			text: qsTr("Tap a mode to preview it for 10 seconds. The switch arms it for boot — arming and Lights off both ask for your password.")
 		}
 
 		Repeater {
@@ -66,15 +75,15 @@ ApplicationWindow {
 				}
 				Switch {
 					Layout.alignment: Qt.AlignVCenter
-					checked: root.bootMode === key
+					checked: ringctl.bootMode === key
 					onToggled: {
 						if (checked) {
-							root.bootMode = key
 							ringctl.select(key)
 						} else {
-							/* unchecking must not stick: exactly one stays on.
-							 * re-arm the binding (imperial writes break it) */
-							checked = Qt.binding(function() { return root.bootMode === key })
+							/* unchecking must not stick: exactly one stays on
+							 * (or none, after Lights off). re-arm the binding
+							 * (imperative writes break it) */
+							checked = Qt.binding(function() { return ringctl.bootMode === key })
 						}
 					}
 				}

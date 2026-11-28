@@ -20,8 +20,8 @@ static void usage(void) {
 	fprintf(stderr,
 		"usage: ringlight <command>\n"
 		"  chase | flow | breath | alternate | breath2 | random\n                           run an effect (Ctrl-C to stop)\n"
-		"  boot                     boot animation: effect from config; stops 10s\n"
-		"                           after graphical.target, 300s hard cap\n"
+		"  boot                     boot animation: effect from config ('off' =\n"
+		"                           dark); stops 10s after graphical.target\n"
 		"  mode <chase|flow|breath> select the boot effect\n"
 		"  off                      lights off (manual kill switch)\n"
 		"effects:\n");
@@ -86,6 +86,8 @@ int main(int argc, char **argv) {
 	char mode[64];
 	if (!strcmp(argv[1], "boot")) {
 		read_boot_mode(mode, sizeof mode);
+		if (!strcmp(mode, "off")) /* master off: exit before touching i2c */
+			return 0;
 		boot_arm(BOOT_CAP_MS);
 		fprintf(stderr, "ringlight: boot, effect=%s, cap=%llds\n", mode,
 			BOOT_CAP_MS / 1000);

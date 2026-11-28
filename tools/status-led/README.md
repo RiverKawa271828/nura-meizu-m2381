@@ -170,9 +170,15 @@ ringlight-gui                     # GUI（普通用户，抽屉图标 = Meizu20-
 
 - **GUI** = QML 设置开关列表（gui/RingLight.qml + main.cpp 薄壳）：点行 = 预览
   10s（不改选择，11s 后自动恢复选中态写入），右侧 Switch = 开机模式（互斥，
-  `Qt.binding` 重挂防解绑），底部 Lights off。特权桥 = **无 setuid**（abuild
-  lint 拒）→ `/var/lib/ringlight/mode` 用户可写（tmpfiles）+ polkit 规则
-  `50-ringlight.rules`（仅放行本 unit restart + 活跃本地会话免密）。
+  `Qt.binding` 重挂防解绑），底部 Lights off。**特权桥（r6 重构）= pkexec 根助手
+  `led-helper` + 自定义 polkit action `org.meizu20.tools.led-control`
+  （auth_admin 每次都弹密码——用户拍板：开/关都要密码防误触）**：arm = 写 mode
+  文件 + enable + restart；off = 写 "off" + disable + stop（master 关，跨重启
+  保持暗）。UI 状态只认密码成功后的回执（Q_PROPERTY bootMode + NOTIFY，QML
+  不在 load 期调 ringctl 方法——旧版 load 期绑定报 `TypeError: of null`）。
+  点行预览免密（50-ringlight.rules 仅放行本 unit restart + 活跃本地会话）。
+  unit 自身 polkit enable/disable 不可按 unit 精确放行（manage-unit-files
+  的 unit 属性不可靠，journal boot -1 12:33:08 拒绝实录）= 不用。
 - **开机完成定义** = `graphical.target` active（0.7s 轮询）+ 10s 熄灯；
 - **三层防长亮** = daemon 300s 硬顶 + unit `RuntimeMaxSec=600` + `ExecStopPost`
   无条件 modprobe 回装（任何死法终态 = 灯灭 + 闪光灯通道完好）；
@@ -211,7 +217,6 @@ ringlight-gui                     # GUI（普通用户，抽屉图标 = Meizu20-
 | `ringlight flow` | 档位对比度（3/2/1 三级拖尾 + 3 颗真灭 = 使能位双向切换） |
 | `ringlight breath` | 全梯 8 档电流 + 对称快扫（升/降线性度，L8=140.5mA 短顶点） |
 | `ringlight alternate` | 双芯片分组交替（1/3/5=B 芯 ↔ 2/4/6=A 芯，芯片级切换） |
-| `ringlight comet3` | 相邻三珠组合（中亮翼暗）+ 环形旋转寻址 |
 | `ringlight breath2` | 反相分组对比度（135↔246 交错，峰值 L6） |
 | `ringlight random` | 随机寻址 + 最低档恒流（路由器式） |
 
