@@ -189,6 +189,12 @@ void torch_gate(int on) { /* mode-bit PWM gate: currents/sink bits untouched */
 int ringlight_fd(int chip) {
 	return g_fd[chip];
 }
+int ring_chip_of(int lamp) {
+	return RING[lamp][0];
+}
+int ring_sink_of(int lamp) {
+	return RING[lamp][1];
+}
 
 /* ---- boot state machine ---- */
 static int g_boot = 0;

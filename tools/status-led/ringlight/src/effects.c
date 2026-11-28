@@ -8,11 +8,17 @@
 extern const effect_t eff_chase;
 extern const effect_t eff_flow;
 extern const effect_t eff_breath;
+extern const effect_t eff_alternate;
+extern const effect_t eff_breath2;
+extern const effect_t eff_random;
 
 const effect_t *const effects[] = {
 	&eff_chase,
 	&eff_flow,
 	&eff_breath,
+	&eff_alternate,
+	&eff_breath2,
+	&eff_random,
 	0,
 };
 

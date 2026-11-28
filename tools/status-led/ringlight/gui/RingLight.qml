@@ -18,6 +18,9 @@ ApplicationWindow {
 		ListElement { key: "chase";  name: qsTr("Chase");  desc: qsTr("Symmetric pair, clockwise") }
 		ListElement { key: "flow";   name: qsTr("Flow");   desc: qsTr("Comet with a dark gap") }
 		ListElement { key: "breath"; name: qsTr("Breath"); desc: qsTr("Stepped sine, dark hold") }
+		ListElement { key: "alternate"; name: qsTr("Alternate"); desc: qsTr("1/3/5 ↔ 2/4/6 blink") }
+		ListElement { key: "breath2"; name: qsTr("Breath2"); desc: qsTr("1/3/5 vs 2/4/6 anti-phase breath") }
+		ListElement { key: "random"; name: qsTr("Random"); desc: qsTr("Router-style random blinks") }
 	}
 
 	ColumnLayout {

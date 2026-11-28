@@ -35,9 +35,12 @@ public:
 		return s.isEmpty() ? QStringLiteral("flow") : s;
 	}
 	Q_INVOKABLE void select(const QString &mode) { /* persistent boot choice */
-		if (write_mode(mode))
-			QProcess::startDetached("systemctl",
-				{ "restart", "ringlight-boot.service" });
+		if (!write_mode(mode))
+			return;
+		/* enable = this switch opts the animation into boot; restart previews */
+		QProcess::startDetached("sh",
+			{ "-c", "systemctl enable ringlight-boot.service && "
+			    "systemctl restart ringlight-boot.service" });
 	}
 	Q_INVOKABLE void preview(const QString &mode) { /* 10s try, then restore */
 		QString cur = currentMode();

@@ -19,7 +19,7 @@ static void on_sig(int s) { (void)s; g_stop = 1; }
 static void usage(void) {
 	fprintf(stderr,
 		"usage: ringlight <command>\n"
-		"  chase | flow | breath    run an effect (Ctrl-C to stop)\n"
+		"  chase | flow | breath | alternate | breath2 | random\n                           run an effect (Ctrl-C to stop)\n"
 		"  boot                     boot animation: effect from config; stops 10s\n"
 		"                           after graphical.target, 300s hard cap\n"
 		"  mode <chase|flow|breath> select the boot effect\n"

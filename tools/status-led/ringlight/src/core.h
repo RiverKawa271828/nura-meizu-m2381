@@ -26,5 +26,7 @@ void boot_arm(long long cap_ms);  /* enable boot state machine (cap + graphical)
 int ringlight_should_stop(void);  /* signals | boot cap | graphical+10s deadline */
 
 int ringlight_fd(int chip); /* raw i2c fd (breath PWM workers; bypasses caches) */
+int ring_chip_of(int lamp); /* ring lamp index -> chip (0=A,1=B) */
+int ring_sink_of(int lamp); /* ring lamp index -> sink (0=L1,1=L2,2=L3) */
 
 #endif
