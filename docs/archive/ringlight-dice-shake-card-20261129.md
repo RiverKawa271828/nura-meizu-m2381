@@ -156,3 +156,30 @@ successfully`（非 timeout failed）；`lsmod leds_sy7808`=2、torch/flash 节�
 粘挂载 → 之后每次 build 卡 zap umount（解 = `sudo umount -R <dev 父级>`）；③pmbootstrap
 3.11.1 无 `--lax`、`zap -a` 需 `-y`；④wrapper 单元名秒级同秒撞名 → 已改纳秒。
 r18 废件（秀瞬间自退）已删仓 + `pmbootstrap index` 重扫。
+
+### 附二：r19 的发布链验收（2026-11-29，Release r156 云构建四跑；暴露一条 r11 起潜伏的打包缺陷）
+
+r19 首次进云构建即炸，**根因与 r19 改动无关，是 r11 遗留的入库缺陷**：
+
+```
+cp: cannot stat '.../meizu20-tools/eff_dice.c': No such file or directory
+```
+
+- aport 根目录的 `source=` 用 basename **符号链接**指向 `src/*.c`（绕 abuild 3.18
+  checksums 按 basename 配对的限制）；
+- pmaports 的 `.gitignore` 第 118 行有 `**/src/`（abuild 解包目录的固有规则）；
+- r11 加 `eff_dice` / `ringlight_sensor` 时只 `git add` 了根链接，**漏了
+  `git add -f` 两个 src 目标文件**（r6 首建 src/gui 时是记得 `-f` 的）；
+- ⇒ 本地永远能编（文件在磁盘上），全新 clone 里链接悬空 → pmbootstrap 的
+  `cp -rL` 报 `cannot stat` → 40 分钟后整轮报废。**典型「在我机器上好好的」。**
+
+**修复两件**：pmaports `9bb1c67`（`git add -f` 补入两文件 + 复核 aport 内无其他
+悬空链接、无被忽略必需件）；nura `a57ac7a`（`build-device.sh` 加 **[0/4] 悬空
+符号链接守卫**——构建前 1 秒判死，替代 40 分钟后的 cp 报错）。
+
+**顺带在同期买的另外两条 CI 教训**（与本包无关，已入 AGENTS 工程规则 10）：
+① 新增 `arch="all"` 本地依赖必须 `--arch aarch64` 预编（libcamera 漏 → native 求
+不存在的 `gcc-x86_64`）；② clone 步必须带重试（GitHub 侧偶发挂死 480s）。
+
+**状态**：r19 在机（#157 + r156 内核未动），发布暂停（用户拍板相机线优先）；
+重发布前置已清，`gh workflow run build-release.yml` 即可。
