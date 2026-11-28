@@ -312,6 +312,8 @@ jobs:
         run: bash script/verify.sh
 
       - name: Stage release assets + manual upgrade zip + SHA256SUMS
+        env:
+          GH_TOKEN: ${{ github.token }}   # pub_max 查已发布资产（无 token 会退化为全带，虽无害但失真）
         run: |
           set -euo pipefail
           . ./config.sh   # NURA_ROOT/REL_* 钉子（#20：未 source 前直接引用 = unbound）
