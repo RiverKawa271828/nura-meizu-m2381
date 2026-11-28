@@ -97,16 +97,29 @@ jobs:
           python3 "$NURA_PMB_CHECKOUT/pmbootstrap.py" --version
 
       - name: Clone source trees (shallow + bounded)
-        timeout-minutes: 20
+        timeout-minutes: 30
         run: |
           set -e
           # 浅 clone（CI 只需 HEAD 构建产物，git archive 照常可用；全史 clone 是
           # 八跑卡死根源：内核 fork 带整条 linux 历史 ~2GB）。直接 clone = timeout
           # 的直接子进程，杀得动（八跑教训：timeout 包 bash 时孙进程 git 孤儿化
           # 握死日志管道，timeout 形同虚设 → 一律用 step 级 timeout-minutes）。
+          # 2026-11-29 加固（run 46188439757）：单次 480s 无重试时，GitHub 侧
+          # 偶发挂死（同一 commit 上轮 4min 通、本轮卡满 480s → exit 124）即整轮
+          # 报废。改 3 次 × 300s + 20s 间隔 + 失败目录清理（半 clone 残留会让
+          # 重试撞 "destination already exists"）。
           clone_shallow() { # <url> <dir> <branch>
             [ -e "$2/.git" ] && { echo "  ✓ $2 已在位"; return 0; }
-            timeout 480 git clone --depth 1 --branch "$3" "$1" "$2"
+            local i
+            for i in 1 2 3; do
+              if timeout 300 git clone --depth 1 --branch "$3" "$1" "$2"; then
+                return 0
+              fi
+              echo "(i) clone 第 $i 次失败/超时（$1），20s 后重试"
+              rm -rf "$2"
+              sleep 20
+            done
+            echo "!! clone 三次失败：$1"; return 1
           }
           clone_shallow https://github.com/RiverKawa271828/linux-mobile-ports \
             "$NURA_LINUX_DIR" meizu20-t4b
