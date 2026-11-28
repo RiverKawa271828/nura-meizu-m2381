@@ -567,6 +567,21 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
    ⚠`pmbootstrap chroot -- sh -c '…-c…'` 的 `-c` 会被 argparse 吃掉（静默 exit
    0 零效果）——用官方 `pmbootstrap index` 命令；新镜像 debugfs 抽验清单必须含
    关键服务二进制（hexagonrpcd 等）的包版本，不能只抽应用件。
+10. **云构建首发坑三连（2026-11-29 Release r156 轮四跑定谳；全属「本地永远
+    复现不了、只有全新 clone + 冷仓才撞」）**：
+    ① **新 arch="all" 依赖 = 必炸**：pmbootstrap 依赖排队不传 arch ⇒ arch=all 被
+    autodetect 成宿主原生 → native 求 `gcc-<native arch>`（x86_64 仓无此包）→
+    `unable to select packages` rc=2。**新增 arch=all 本地依赖必须在
+    `build-device.sh` 显式 `--arch aarch64` 预编**（现役三处：hexagonrpcd /
+    iio-sensor-proxy / libcamera；libcamera 是 device r89 加依赖时漏的）。
+    ② **aport 符号链接 + `**/src/` gitignore = 漏入库**：source= 用 basename
+    链接指向 src/*.c 时，新 src 文件忘记 `git add -f` → 本地能编、clone 里悬空
+    → `cp -rL: cannot stat` 整轮报废（r11 加 dice/sensor 时两件漏了）。守卫 =
+    `build-device.sh [0/4]` 悬空链接检查（1 秒判死）。
+    ③ **clone 步必须带重试**：GitHub 侧偶发挂死（同一 commit 上轮 4 min 通、
+    本轮 480 s 卡满 exit 124）。现 = 3×300s + 20s 间隔 + 失败清目标目录。
+    ▶ **发布暂停（2026-11-29 用户拍板：相机线优先，新版以后发）**——重发布
+    前置已清（三坑全修 + 推送清账），可直接 `gh workflow run build-release.yml`。
 
 ## Phase-2 发布面（✅ 已全落地；仅剩干净机首航）
 
