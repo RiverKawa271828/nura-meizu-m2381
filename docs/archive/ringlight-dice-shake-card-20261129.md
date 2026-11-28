@@ -126,3 +126,33 @@
 - **验收终局**：旋屏手感 ✓（幅值门+迟滞+投票+静默四件套真跑后一次过）；
   摇动力度 -1/3（Δ27/|a|20/×4，r15 的 40/30/6 用户判过分）在机待手感终判；
   数据先行通道 = touch /var/lib/ringlight/sensor-debug → journal 1Hz 采样流
+
+## 附：11-29 秀长翻案（r19）——live 摇动秀改 10s 定长自灭
+
+> 用户实测报障「选 flow 摇动后灯不自动灭」。取证判词：**机制无病，设计不对**——
+> `ringlight-live` 内存态 `RuntimeMaxUSec=10min` 正常生效（03:33:08 起、03:33:14 摇、
+> 03:43:14 熔丝准点 `Failed with result 'timeout'` 灯灭）；flow/breath/random 等
+> 循环效果在 live 路径**无自终逻辑**，只有 dice 会自己退 → 摇一次亮十分钟。用户拍板：
+> **上限 10s，骰子除外**。
+
+**改动（r18→r19，两处代码 + 一处单元链）**
+| 文件 | 改动 |
+|---|---|
+| `src/core.c` | 新增 `ringlight_live_arm(show_ms)`（只设 deadline，不轮询 graphical）；`should_stop()` 的 `g_cap` 判定加 `g_cap &&` 守卫（**否则 live 路径 g_cap=0 → `now>=0` 恒真 → 秀首帧即退**，r18 实弹抓到的自身 bug） |
+| `src/main.c` | `LIVE_SHOW_MS=10000`，`live` 分支武装；`BOOT_CAP_MS` **300000→60000**（开机动画熔丝；正常 boot 走 graphical+10s，60s 只咬「桌面永不起来」） |
+| `meizu20-tools.trigger` | 补 `systemctl daemon-reload`（包发货 unit 文件，不回载则 PID 1 留旧定义） |
+
+**全上限审计（10s 尺）**：live 秀 = 10s ✓｜dice = 9.5s 自退（豁免）✓｜boot 正常 =
+graphical+10s ✓｜boot 熔丝 = 60s ✓｜GUI 行点击预览/武装 = restart boot 单元 →
+graphical 已活即 +10s ✓｜`ringlight <effect>` 直呼 = 开发者通道无上限（保留，Ctrl-C）。
+
+**实弹验收（#157 在机，#157 内核未动）**：r19 上机 → `systemctl restart ringlight-live`
+→ journal `04:00:34 Started / 04:00:44 exit clean` = **整 10s 自退**，`Deactivated
+successfully`（非 timeout failed）；`lsmod leds_sy7808`=2、torch/flash 节点在、
+`systemctl --failed`=0、`ringlight-sensor` active。
+
+**本轮构建坑（全是我方操作失误，非环境退化）**：①checksum 与 build 并发提交
+（`systemd-run` 不等待）→ build 拿旧 sha512 必死；②杀构建留 `chroot_native/dev/shm`
+粘挂载 → 之后每次 build 卡 zap umount（解 = `sudo umount -R <dev 父级>`）；③pmbootstrap
+3.11.1 无 `--lax`、`zap -a` 需 `-y`；④wrapper 单元名秒级同秒撞名 → 已改纳秒。
+r18 废件（秀瞬间自退）已删仓 + `pmbootstrap index` 重扫。

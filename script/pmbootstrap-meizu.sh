@@ -43,7 +43,7 @@ if [ -z "${NURA_INSIDE_UNIT:-}" ]; then
 		[ -n "${!v:-}" ] && setenv_args+=(--setenv="$v=${!v}")
 	done
 	exec systemd-run --user --collect --quiet \
-		--unit="pmx-nura-meizu-wrapper-$(date +%H%M%S)" \
+		--unit="pmx-nura-meizu-wrapper-$(date +%H%M%S%N)" \
 		"${setenv_args[@]}" \
 		--working-directory="$NURA_ROOT" bash "$0" "$@"
 fi

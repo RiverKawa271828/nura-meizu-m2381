@@ -23,7 +23,8 @@ void enables_set(int on); /* all sinks enabled (torch mode + L1/L2/L3 bits) */
 void torch_gate(int on);  /* mode-bit gate: all lamps on/off, 2 writes (PWM edge) */
 
 void boot_arm(long long cap_ms);  /* enable boot state machine (cap + graphical) */
-int ringlight_should_stop(void);  /* signals | boot cap | graphical+10s deadline */
+void ringlight_live_arm(long long show_ms); /* live show deadline (no graphical poll) */
+int ringlight_should_stop(void);  /* signals | boot cap | live/graphical deadline */
 
 int ringlight_fd(int chip); /* raw i2c fd (breath PWM workers; bypasses caches) */
 int ring_chip_of(int lamp); /* ring lamp index -> chip (0=A,1=B) */

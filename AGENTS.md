@@ -47,7 +47,7 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
 出帧调研无卡——随下轮立项再立）
 ```
 
-## 现态（2026-11-28 晚 一百三十六收官 = **GN5 出帧差分轮 ✅ 双缺件修复上机 + 墙收束到线域（无人值守授权内）**：本机 stock KMD 源码树到手（m2391-modules，curl raw 绕 git-https）= 真值源码级；**缺件① = CPHY datarate delta 18 条错档**（r146 移植取 marble sm7475 调参≠本机 sm8550 stock datarate_213_2p5Gsps；0x74/78/88/8C/6C/90 ×3 trio 全异含 trio2 特例 0xA74=0x07）→ r154/v107 上机 #155 落硅验证 ✓ 仍零包[fork e8e5ea1f7489]；**缺件② = CSID CSI2 RX capture ctrl 0x208**（stock ver2 每次 RX 使能必写 LONG_PKT_EN + CPHY_PKT_EN 当 CPHY 带 DT/VC；主线 gen3 从不写）+ csiphy CPHY stock 写序（复位内写表→使能位→common→datarate 表→lane 基表→出复位最后 + trio-status 检查[0/8 外 WARN]）→ r156/v108 上机 **#157** 读回 2f4373cc 精确命中：0x208=0x2b002b5 落位 ✓ trio 无 WARN ✓ **仍零包**[fork c207e22049ae]；**仪器新代币** = 流中 i2c 直读（0x0100=0x0103/0x0114=0x0301 CPHY 模式/mclk2 19.2M 精确）+ devmem mmap 直读 csiphy3(0xacea000)/csid0(0xacb7000)（须流窗，闲置 GDSC 断读零）+ **CSID CSI2 RX 计数器族**（0x240 total/0x244 ECC/0x248 CRC/0x22c CPHY 头）+ BIST 判读修正（传感器协作 PN9 校验器非自发自收）；**判据面全绿（传感器在流+表/序 stock+全钟 ON+capture ctrl 落位）但 CSID 计数器全零**（连错包都无）⇒ **墙收束 = 传感器 TX 发射↔PHY RX 锁定线域**（GD2 一百三十一同域；下轮主件候选 = Flyme 窗 stock GN5 流的 PHY 全区活体 dump[stock 答案键零猜参]→ sensor FW patch 窗写达性差分）；DPHY 回归 ✓ = 3P9 满帧 4/4（r156 对工作链零回归）；坑册六连 = devsh sleep 前台链 SIGHUP（systemd-run 一体脚本落盘唯一解）+ pgrep 自咬 + --bump 双跳（r153/r155 号段空缺）+ mirror 502=代理节点病（dl-cdn/pmOS 经 7890 全 502 直连均通 → cfg alpine=NJU 落仓 + systemctl --user unset-environment 撤 133 注入态）+ 沙箱手动 NURA_INSIDE_UNIT 绕守卫 = mknod EPERM + 跨树 hwreg 移植必须逐表对拍本机 stock（同 2.1.3 版本号≠同调参）；在机 = **#157 + r156 模块 + v108 + mu-r150-deff56b1 + device r90 + fw r4 + meizu20-tools 0.2.0-r17[Kirigami 二级页+骰子+摇动联动+模式开关即总控] + iio-sensor-proxy 3.9-r8[0007 幅值门+迟滞15 / 0008 400ms 投票门+1s 运动静默] + failed=0**；**ⓕ reboot 全验 ✅ 用户验收通过（11-28 深夜）**；详录 = experiment-log（一百三十六）））
+## 现态（2026-11-28 晚 一百三十六收官 = **GN5 出帧差分轮 ✅ 双缺件修复上机 + 墙收束到线域（无人值守授权内）**：本机 stock KMD 源码树到手（m2391-modules，curl raw 绕 git-https）= 真值源码级；**缺件① = CPHY datarate delta 18 条错档**（r146 移植取 marble sm7475 调参≠本机 sm8550 stock datarate_213_2p5Gsps；0x74/78/88/8C/6C/90 ×3 trio 全异含 trio2 特例 0xA74=0x07）→ r154/v107 上机 #155 落硅验证 ✓ 仍零包[fork e8e5ea1f7489]；**缺件② = CSID CSI2 RX capture ctrl 0x208**（stock ver2 每次 RX 使能必写 LONG_PKT_EN + CPHY_PKT_EN 当 CPHY 带 DT/VC；主线 gen3 从不写）+ csiphy CPHY stock 写序（复位内写表→使能位→common→datarate 表→lane 基表→出复位最后 + trio-status 检查[0/8 外 WARN]）→ r156/v108 上机 **#157** 读回 2f4373cc 精确命中：0x208=0x2b002b5 落位 ✓ trio 无 WARN ✓ **仍零包**[fork c207e22049ae]；**仪器新代币** = 流中 i2c 直读（0x0100=0x0103/0x0114=0x0301 CPHY 模式/mclk2 19.2M 精确）+ devmem mmap 直读 csiphy3(0xacea000)/csid0(0xacb7000)（须流窗，闲置 GDSC 断读零）+ **CSID CSI2 RX 计数器族**（0x240 total/0x244 ECC/0x248 CRC/0x22c CPHY 头）+ BIST 判读修正（传感器协作 PN9 校验器非自发自收）；**判据面全绿（传感器在流+表/序 stock+全钟 ON+capture ctrl 落位）但 CSID 计数器全零**（连错包都无）⇒ **墙收束 = 传感器 TX 发射↔PHY RX 锁定线域**（GD2 一百三十一同域；下轮主件候选 = Flyme 窗 stock GN5 流的 PHY 全区活体 dump[stock 答案键零猜参]→ sensor FW patch 窗写达性差分）；DPHY 回归 ✓ = 3P9 满帧 4/4（r156 对工作链零回归）；坑册六连 = devsh sleep 前台链 SIGHUP（systemd-run 一体脚本落盘唯一解）+ pgrep 自咬 + --bump 双跳（r153/r155 号段空缺）+ mirror 502=代理节点病（dl-cdn/pmOS 经 7890 全 502 直连均通 → cfg alpine=NJU 落仓 + systemctl --user unset-environment 撤 133 注入态）+ 沙箱手动 NURA_INSIDE_UNIT 绕守卫 = mknod EPERM + 跨树 hwreg 移植必须逐表对拍本机 stock（同 2.1.3 版本号≠同调参）；在机 = **#157 + r156 模块 + v108 + mu-r150-deff56b1 + device r90 + fw r4 + meizu20-tools 0.2.0-r19[Kirigami 二级页+骰子+摇动联动+模式开关即总控；**11-29 秀长翻案：live 秀 10s 自灭**] + iio-sensor-proxy 3.9-r8[0007 幅值门+迟滞15 / 0008 400ms 投票门+1s 运动静默] + failed=0**；**ⓕ reboot 全验 ✅ 用户验收通过（11-28 深夜）**；详录 = experiment-log（一百三十六）））
 
 > 前情（一百三十四 Flyme 取证窗 ✅）：GN5 硬件死亡判词作废（stock 同机 ACK）+ 闪光灯全图闭环（2/5 死亡作废）+ TD-13 破墙钥匙 + ⓑ 立项 + NFC 定谳；回切代刷全绿（#150/v103/mu-r148/1334 包）。
 - **★GN5 主摄轮·宿主侧全案 ✅（11-28，备件态；承接 11-28 用户令「主摄开工」）**：阶段 0 逆向四件闭环（stock 四件套 = res index 1 4080×3060 2PD@30 + csiphy3 **CPHY** + lane 0x210/0x2a + Datarate 5661696000 + settle 36；bin 全解 = g1 775 条纯直写**零 FIFO 窗** + g15 1213 条 init；FDT = cci1 m1/MCLK2 tlmm102/RESET tlmm118/pm8008i l5l2l7；**★CPHY 支持面钉死** = fork 3ph 纯 DPHY → marble 2.1.3 hwreg 移植[可信度 = 其 DPHY 表与在役表逐值全等同代硅；lane 0x200/0x600/0xA00 + lane_enable BIT(2n+1) + 0x1014 LANE_ENABLE last + cphy_settle_cnt=36]；**★link_freq 语义 = Datarate/2 = 2830848000**[Datarate = per-lane 线速率，3P9 标定法]）→ 阶段 1 落地（s5kgn5sp.c + camss CPHY 分支 + DT + cam-shot-rear.sh；fork `b81e0caf59a1` + pmaports `33f5129`）→ **r146/v101[裸 cf012c0a]/mu-r146-ed2754e4 verify 全绿备件态**（期望 #147）。**构建插曲** = mirror/dl-cdn 间歇断四连（checksum 卡口，直连传输中断死）→ **http_proxy 注入 user manager 解**（用户切代理节点后全量实证；PMB_APK_FORCE_MISSING_REPOSITORIES 救不了 RemoteDisconnected = 逃生门只覆盖 404/None 路径）。差异清单全档 = 卡 §0.7。
@@ -213,7 +213,8 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
   [koko/gwenview/kalk/qrca + gnss-share + ofono + megapixels + i2c-tools/v4l-utils/
   strace + libcamera 显式化]；r88 = +xwayland；r87 = dma_heap udev 规则 video 0660 +
   touch retrigger glob 化；r86 = TD-10 去债；r85 = 启动序修复五件）+
-  **meizu20-tools 0.2.0-r17**（骰子/摇动联动 + apk trigger 自动重启；模式开关即总控）+
+  **meizu20-tools 0.2.0-r19**（骰子/摇动联动 + apk trigger 自动重启[+daemon-reload]；
+  模式开关即总控；**live 摇动秀 10s 定长自灭 + BOOT_CAP 熔丝 60s**，11-29 翻案轮）
   **iio-sensor-proxy 3.9-r8**（temp/ fork：0007 幅值门+迟滞 / 0008 投票门+运动静默 +
   apk trigger）；**fw r4**（已随 r131 发布；11-27 随 r89 轮 --force 重打同内容）。
   **→ 11-27 取证前置推进**：设备包仓内已到 **r89**（直装件收编 = world 差分法：
@@ -526,6 +527,14 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
    ⑤ 管道下跑 build 脚本 = systemd-run 前台等待失效且输出被吞（11-19 实测：
    `| tail` 只见守卫行即返回，单元在宿主照常跑完）——判完成必须轮询单元状态
    或产物落盘，勿拿管道返回当信号。
+   ⑥ **连续两次 wrapper 调用 = 两个单元并发**（11-29 实锤：`checksum && build`
+   同秒提交 → build 拿旧 sha512 verify 死 + checksum 同时重写 chroot）。守卫已
+   改**纳秒级单元名**（`%H%M%S%N`，原秒级同秒必撞「already loaded」）；纪律照旧 =
+   **前一步单元真完再发下一步**（`until ! pgrep -f 'pmbootstrap.py.*<cmd>'`）。
+   ⑦ **中途杀构建 = 留粘挂载**（chroot_native/dev/shm EBUSY → 之后每次 build 的
+   zap 阶段全灭）。清理：宿主单元内 `sudo umount -R <chroot_native/dev>`（父级先
+   摘，子挂载随之可脱）→ 复核 `mount | grep -c pmbootstrap/chroot` = 0 → 再构建。
+   ⚠pmbootstrap 3.11.1 **没有 `--lax`**（报错串里的提示是遗留物）；`zap -a` 配 `-y`。
 2. **pipefail 下 `grep -q` 会吃 SIGPIPE 假阴性**（大列表早退 rc141）——verify 类
    检查用 `grep … >/dev/null` 读全量。
 3. **版本单一出处 = 本仓 config.sh + MANIFEST.md**；pmos_linux AGENTS 只留一句话

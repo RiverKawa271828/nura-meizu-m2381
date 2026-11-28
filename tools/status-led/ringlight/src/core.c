@@ -217,13 +217,17 @@ void boot_arm(long long cap_ms) {
 	g_boot = 1;
 	g_cap = now_us() + cap_ms * 1000LL;
 }
+void ringlight_live_arm(long long show_ms) { /* fixed show deadline, no polling */
+	g_boot = 1;
+	g_deadline = now_us() + show_ms * 1000LL;
+}
 int ringlight_should_stop(void) {
 	if (g_stop_flag && *g_stop_flag)
 		return 1;
 	if (!g_boot)
 		return 0;
 	long long now = now_us();
-	if (now >= g_cap)
+	if (g_cap && now >= g_cap) /* g_cap=0 = no cap (live arms deadline only) */
 		return 1;
 	if (g_deadline && now >= g_deadline)
 		return 1;

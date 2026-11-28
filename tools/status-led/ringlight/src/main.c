@@ -11,7 +11,10 @@
 #include <string.h>
 
 #define CFG_PATH "/etc/default/ringlight"
-#define BOOT_CAP_MS 300000LL /* hard cap: even if graphical never comes */
+#define BOOT_CAP_MS 60000LL /* fuse: desktop never came (normal boot ends at
+                              * graphical+10s well inside this); keep lights
+                              * bounded on broken boots too (10s-show rule) */
+#define LIVE_SHOW_MS 10000LL /* live show length (user verdict 2026-11-29: 10s) */
 
 static volatile sig_atomic_t g_stop = 0;
 static void on_sig(int s) { (void)s; g_stop = 1; }
@@ -23,7 +26,7 @@ static void usage(void) {
 		"                           run an effect (Ctrl-C to stop)\n"
 		"  boot                     boot animation: effect from config ('off' =\n"
 		"                           dark); stops 10s after graphical.target\n"
-		"  live                     run the current mode with no boot deadline\n"
+		"  live                     run the current mode as a 10s show\n"
 		"                           (shake trigger path; one-shot dice ends itself)\n"
 		"  mode <chase|flow|breath> select the boot effect\n"
 		"  off                      lights off (manual kill switch)\n"
@@ -95,13 +98,16 @@ int main(int argc, char **argv) {
 		fprintf(stderr, "ringlight: boot, effect=%s, cap=%llds\n", mode,
 			BOOT_CAP_MS / 1000);
 	} else if (!strcmp(argv[1], "live")) {
-		/* interactive run (shake trigger / manual): no boot deadline.
-		 * One-shot effects (dice) exit on their own; the unit caps at
-		 * RuntimeMaxSec. */
+		/* interactive run (shake trigger / manual): a 10s show, then dark —
+		 * the old "loop until the unit's 600s RuntimeMaxSec" read as "the
+		 * lamps never turn off" (user verdict 2026-11-29). One-shot effects
+		 * (dice) end themselves sooner; 600s stays as unit-level fuse only. */
 		read_boot_mode(mode, sizeof mode);
 		if (!strcmp(mode, "off"))
 			return 0;
-		fprintf(stderr, "ringlight: live, effect=%s\n", mode);
+		ringlight_live_arm(LIVE_SHOW_MS);
+		fprintf(stderr, "ringlight: live, effect=%s, show=%llds\n", mode,
+			LIVE_SHOW_MS / 1000);
 	} else {
 		snprintf(mode, sizeof mode, "%s", argv[1]);
 	}
