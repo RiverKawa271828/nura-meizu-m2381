@@ -1,6 +1,6 @@
 # flashlight 快捷开关接线卡 — device r90 torch-mirror
 
-> **状态：✅ 全链实测 + 互相覆盖语义落地（v3，用户拍板「灯光秀和 flashlight 应能互相覆盖」）｜⏳ 待用户 plasma 开关眼判**。
+> **状态：✅ 互相覆盖语义落地 + v4 空窗 bug 修复（用户实测报告，2026-11-28 深夜）｜⏳ 待用户 plasma 开关眼判**。
 > 附随 r6 线（[meizu20-tools-r6-card](meizu20-tools-r6-card-20261128.md)）的用户追问
 > 「plasma 的 flashlight 开关不能控制闪光灯，没接线吗？」。
 
@@ -79,6 +79,19 @@ udev_enumerate_add_match_sysname(enumerate, "*:flash");
   秀毕 17/17 ✓）。选「回归」而非「取消」= plasma tile 状态忠实不撒谎。
 - 附着语义：Meizu20-Tools 的 GUI 预览同属 ringlight-boot → 同样可被
   flashlight 打断；已武装的开机模式不受影响（只死瞬态预览）。
+
+## 4.7 · v4 空窗修复（pmaports `d8dd4cc`，用户实测报告驱动）
+
+用户报：torch 亮着选秀 → 秀毕后有较长灭灯空窗才见 torch 回归（v2 无此现象）。
+根因 = **v3 把覆盖触发器误挂在了周期重申路径上**：秀前旧态 torch 的重申写失败
+被当成「手电要盖过秀」→ ~4.8s 就把刚选的秀掐死（后动作者应赢！= v3 违反自己
+的语义）+ 恢复再等下一个 4.8s 边界 = 双重等待。v4 = 双旗拆意图：
+- `force`（fresh 用户变化）：写失败才允许 stop 秀（覆盖语义保留）；
+- `retry`（旧态恢复/秀等待）：只重试、**永不杀秀**；写失败改逐 tick（0.4s）
+  快速重试，秀毕恢复 = 秀自身 modprobe 时间 +≤0.8s（v3 的 ~5s 空窗消失）。
+实测：①原 bug 场景 = 秀 **Started 23:03:29 → Deactivated 23:03:39 整 10s
+自然寿命**（v3 会 ~5s 杀）→ 秀毕 torch 回归 ✓；②覆盖回归 = 秀起 +2s fresh
+点手电 → 秀 ~+4s 终止 → torch 17/17 ✓。
 
 ## 5 · 残面
 
