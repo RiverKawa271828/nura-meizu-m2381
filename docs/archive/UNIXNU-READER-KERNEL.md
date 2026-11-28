@@ -1,4 +1,6 @@
 # UniXNU 读者专用精简内核（unixnu-reader-7.3.0）
+> **状态：✅ 收官归档（10-30 交付完毕；UniXNU 接线实验已存档远端分支 unixnu-wiring-20261030。2026-11-29 文档清理轮归档）**
+
 
 > 2026-10-30 收官。UniXNU 急件委托：payload ESP（recovery_a，100 MiB）里 SHLOG 读者
 > 原用 nura ESP v71 整机内核（13.9 MiB），payload 内核涨到 85.2 MiB 后放不下，

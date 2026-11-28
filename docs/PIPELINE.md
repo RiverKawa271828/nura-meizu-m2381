@@ -40,11 +40,13 @@ verify.sh  ←── 每轮必跑：dtb↔FdtBlob sha 对拍 / tarball 扫残留
 - 每版 +1（vNN），sha 记 MANIFEST.md。
 
 ### rootfs（build-rootfs.sh）
-- pmbootstrap install（phosh / 密码 1234）——**⚠ `--single-partition` 铁律**
-  （脚本已固化）：不加它产出 GPT 分区镜像 + fstab 假 /boot 条目，无 initramfs 内核
-  `root=/dev/sda22` 直挂 userdata 必挂载失败（2026-10-07 Release r66 rootfs 首航
-  暴雷实锤，坏件已从 Release 撤换）。产物 = 裸 ext4（~4.4G，首启自动扩满 464G）。
-- 设备包 r53 起 depends 含 hexagonrtc 三件（传感器 PD 守护链）——rootfs 自动带齐。
+- pmbootstrap install（`NURA_UI` 默认 **plasma-mobile**，可选 phosh；密码 1234）——
+  **⚠ `--single-partition` 铁律**（脚本已固化）：不加它产出 GPT 分区镜像 + fstab 假
+  /boot 条目，无 initramfs 内核 `root=/dev/sda22` 直挂 userdata 必挂载失败
+  （2026-10-07 Release r66 rootfs 首航暴雷实锤，坏件已从 Release 撤换）。
+  产物 = 裸 ext4（~4.4G，首启自动扩满 464G）。
+- 设备包 r53 起 depends 含 hexagonrtc 三件（传感器 PD 守护链）——rootfs 自动带齐；
+  蜂窝链腿 r65 起十三腿全进 depends（插卡即用全自动）。
 - 替代路线：L2 快照锚复原（mkfs.ext4 -d 直出，experiment-log（六十二）），Arch 线遗产、已验证。
 
 ## 版本与提交纪律
@@ -90,15 +92,16 @@ verify.sh  ←── 每轮必跑：dtb↔FdtBlob sha 对拍 / tarball 扫残留
     （rootfs 内 apk add）+ ESP 腿（recovery_a）原地升级，不重刷 userdata**——rootfs
     全量重刷仅换 UI/换发行版/从零装机。
 
-### Release 资产清单（现役 = <https://github.com/RiverKawa271828/nura-meizu-m2381/releases/tag/r91>，2026-10-21 上线 Latest = 7.3 stable rebase 首发 + device r63 传感器依赖闭合；r87 = 上一个 waydroid+phosh 发布面未删，r80 = plasma 末版存档）
+### Release 资产清单（现役 = <https://github.com/RiverKawa271828/nura-meizu-m2381/releases/tag/r131>，2026-11-24 上线 Latest = **8 件制双 UI 首发**：花屏根治 + 蜂窝数据全自动 + plasma/phosh 双 rootfs + fw r4 首发随包；CI run 45225314330；r91 = 上一代发布面（phosh 单 UI，未删））
 
 | 件 | 文件 | 出处 |
 |---|---|---|
-| 现役 boot_b | `mu-r91-350386e0.img`（1.1MB） | Release 资产（CI 构建） |
-| 现役 recovery_a | `esp-recovery-v71.img.gz`（gz 化，刷写自动解压；CI 发布件 gz f08139e3） | Release 资产 |
-| 现役 rootfs | `meizu-meizu20-r91-phosh.img.gz`（836M gz；**同轮产物，内含 r91 内核 apk + 设备包 r63 + 固件 r3 + iio fork r3，phosh 桌面 = pmOS 官方 phosh 包集**，刷完即完整系统）。**r86 起件名带 UI 后缀** = `meizu-meizu20-<tag>-<ui>.img.gz`（如 r91-phosh；本地实验件 = `meizu-meizu20-<ui>-local.img`，多 UI 并存不混） | `build-rootfs.sh`（gz+SHA256SUMS 自动产出） |
-| 附带 apk 两件 | `linux-meizu-meizu20-7.3.0_rc6-r84.apk`（sha8 b5dd7e62）+ `firmware-meizu-meizu20-1-r3.apk`（sha8 6e6dac0a） | `$PMB_WORK/packages/edge/aarch64/` |
-| 固件 tarball | `firmware-meizu-meizu20.tar.gz`（81MB，仅构建者需要） | pmaports 包目录 |
+| 现役 boot_b | `mu-r131-f51b3b09.img`（1.1MB） | Release 资产（CI 构建） |
+| 现役 recovery_a | `esp-recovery-v90.img.gz`（14MB，gz 化刷写自动解压；CI 发布件 gz `037c8dfb`，CI 同号异字节） | Release 资产 |
+| 现役 rootfs ×2 | `meizu-meizu20-r131-plasma-mobile.img.gz`（1.2G gz，sha8 `b18a6be1`，**默认 UI**）+ `meizu-meizu20-r131-phosh.img.gz`（900M gz，sha8 `fcd6c662`）。**r86 起件名带 UI 后缀** = `meizu-meizu20-<tag>-<ui>.img.gz`（本地实验件 = `meizu-meizu20-<ui>-local.img`，多 UI 并存不混） | `build-rootfs.sh`（gz+SHA256SUMS 自动产出；CI workflow `ui_list` 输入） |
+| 内核 apk | `linux-meizu-meizu20-7.3.0_rc6-r131.apk`（60MB，sha8 `7156e527`；升级腿用） | `$PMB_WORK/packages/edge/aarch64/` |
+| 固件 tarball | `firmware-meizu-meizu20.tar.gz`（82MB，fw r4 首次随 Release 发布，sha8 `97d7b489`；仅构建者需要） | pmaports 包目录 |
+| 升级包 | `upgrade-r131.zip`（74MB = 内核 apk + ESP v90 + UPGRADE.md，sha8 `2ee9d1d7`） | CI |
 | SHA256SUMS | 不含 apk 件（apk sha8 见 Release 页说明） | `build-rootfs.sh` |
 
 （历史：锚三件 t-b2/esp-v4d/mu-r57 自 r80 起不随 Release 上传；2026-10-13 本地件与

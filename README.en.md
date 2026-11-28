@@ -26,29 +26,30 @@
 
 ## Quick start
 
-The image = **Nura (postmarketOS edge) + the phosh desktop** (built in), a
+The image = **Nura (postmarketOS edge) + the plasma-mobile desktop** (default UI), a
 complete system out of the box: the kernel and device packages are baked into the
 rootfs. Log in as `user`, password `1234` (use `sudo` with the same password for root).
+The Release also ships a **phosh rootfs** (dual-UI release, same round, interchangeable).
 
 **Path A: download & flash (recommended, no build needed)** — grab the three images
-(boot + recovery + rootfs) and `SHA256SUMS` from the GitHub Release, gunzip the two
-`.gz` files, then four commands:
+(boot + recovery + rootfs; current Release = r131) and `SHA256SUMS` from the GitHub
+Release, gunzip the two `.gz` files, then four commands:
 
 ```bash
-sha256sum -c SHA256SUMS                 # all OK before continuing
-fastboot flash boot_b      mu-r91-350386e0.img         # Mu-UEFI firmware (device tree baked in)
-fastboot flash recovery_a  esp-recovery-v71.img        # ESP = kernel boot leg
-fastboot flash userdata    meizu-meizu20-r91-phosh.img # rootfs (⚠ wipes all data)
+sha256sum -c SHA256SUMS                          # all OK before continuing
+fastboot flash boot_b      mu-r131-f51b3b09.img                 # Mu-UEFI firmware (device tree baked in)
+fastboot flash recovery_a  esp-recovery-v90.img                 # ESP = kernel boot leg
+fastboot flash userdata    meizu-meizu20-r131-plasma-mobile.img # rootfs (⚠ wipes all data)
 fastboot set_active b && fastboot reboot
 ```
 
-The phosh desktop comes up in about a minute. **Waydroid is preinstalled** (first
-launch pulls the official arm64_only image online) and **the phosh store ships with
-flatpak support**. **Suspend works out of the box**: automatic idle suspend is on by
-default (5 min), wake via power button / RTC, and **WoWLAN keeps the WiFi connection
-alive while asleep** (the device package ships the service — zero config). Known minor
-quirk: after wake, if you don't touch the device the desktop won't re-arm automatic
-suspend by itself — one input restores it.
+The plasma desktop comes up in about a minute. **Suspend works out of the box**:
+s2idle automatic idle suspend + power button / RTC wake, and **WoWLAN keeps the WiFi
+connection alive while asleep** (the device package ships the service — zero config);
+idle screen-off drain ≈ 0.58 W. **Pop a SIM in and cellular comes up automatically**
+(registered + data fully automatic; SMS works, voice not yet — see the status table).
+First-boot `systemctl --failed` entries / setup-wizard quirks are known non-regressions —
+check the table in [MANIFEST.md](MANIFEST.md) (Chinese) instead of panicking.
 
 Pre-flight checklist (unlocked bootloader / Flyme baseline / anchors), step-by-step
 verification, and brick recovery → **[docs/FLASHING.md](docs/FLASHING.md)** (Chinese). **Upgrading an installed device** (no userdata wipe, data preserved) → **docs/UPGRADE.md** (Chinese).
@@ -104,32 +105,48 @@ Four independently updatable legs: boot_b = Mu image | recovery_a = ESP | apk = 
 Why it looks this way, and what each image contains → **[docs/DESIGN.md](docs/DESIGN.md)**
 (Chinese).
 
-## Hardware status (2026-10-12 @ r84; current state only, history in the private experiment log)
+## Hardware status (2026-11-29 @ current #157 / Release r131; current state only, history in the private experiment log)
 
 **✅ Working**
-Display (120Hz OLED + backlight/auto-brightness) | touch | GPU acceleration | WiFi
-dual-band incl. 5G (WoWLAN keeps the link while asleep) | Bluetooth (incl. audio output
-+ BLE HID keyboards/mice/gamepads) | charging (PD) + fuel gauge | speaker playback
-(direct-drive path, clean audio; earpiece reserved for calls) | video hard-decode
-(H.264) | four sensor classes + rotation | vibration (AW8697) | zram | Docker containers
-| NCM USB network (debug channel) | **suspend (s2idle: automatic idle suspend + power
-button/RTC wake + WoWLAN keeps the link)**.
+Display (OLED, 60–144Hz multi-rate + backlight/auto-brightness) | touch | GPU
+acceleration | WiFi dual-band incl. 5G (WoWLAN keeps the link while asleep) |
+Bluetooth (incl. audio output + BLE HID keyboards/mice/gamepads) | charging (PD) +
+fuel gauge (µAh unit fixed) | speaker playback (direct-drive path, clean audio;
+earpiece reserved for calls) | video hard-decode (H.264/HEVC/VP9) | four sensor
+classes + rotation (magnitude gate / voting gate — no flips mid-motion) | vibration
+(AW8697) | **cellular: 5G NR registered + plug-in-and-go automatic data + dual-SIM
+switch + SMS (China Mobile card; the other card awaits VoLTE provisioning)** |
+**camera: rear wide 3P9 = full plasma-camera GUI capture chain (preview / shutter /
+file / viewer)** | **flashlight (dual SY7808 chips, wired into the plasma quick
+toggle)** | **LED effects via Meizu20-Tools (boot animation / flow / breath / dice /
+shake)** | zram | Docker containers | NCM USB network (debug channel) | **suspend
+(s2idle: automatic idle suspend + power button/RTC wake + WoWLAN keeps the link;
+screen-off idle ≈ 0.58 W, s2idle ≈ 0.45 W)**.
+
+**◐ In progress / experimental**
+GN5 50MP main camera (**driver ACK achieved**; remaining wall = MIPI packets: the
+sensor-TX↔PHY-RX lock domain, stock ground truth all on file) | GD2 front camera
+(parameters pinned to stock, still zero packets = FW-internal-state domain, deep
+backlog) | rear depth 5E9 (not started; recipe mirrors GN5) | Waydroid (proven
+zero-patch on the r84 rootfs; not shipped in the plasma rootfs) | USB-C host/docks
+(typec stack lit; spot-check on device).
 
 **◐ Suspended (frozen battles with documented verdicts and revival paths)**
-Cellular data/SMS/voice (control plane lit = world's first SM8550 pmOS cellular; stuck
-at S3 RF init, **userspace removed by default**) | NFC (chip ACKs, NCI init never
-completes; **userspace removed by default**) | USB-C host/docks (typec stack lit,
-plug-test pending) | Waydroid.
+NFC (ST NCI chip alive, a80000 I3C mode verdict; **userspace removed by default**) |
+GNSS (engine start GeneralError 46 = modem-internal PDS/EFS domain, not missing
+firmware).
 
 **✗ Not working**
-Recording/microphone (SWR domain bring-up, late-stage) | camera (platform open, sensor
-driver not written) | fingerprint | GNSS (follows cellular) | DP alt-mode video out
-(fsa4480 not populated on board — judged dead after final review) | deep sleep / MPM-AOSS
-(late-stage; plain sleep works, see ✅) | IR/UWB (identity unconfirmed). Hardware
-absent: 3.5mm jack, SD slot.
+Recording/microphone (SWR domain physical break; capture is healthy through three
+layers — honest boundary) | call audio (modem voice-session layer = AGM voice
+session, late-stage; prerequisite = carrier IMS provisioning) | fingerprint | DP
+alt-mode video out (fsa4480 not populated on board — judged dead after final review)
+| deep sleep / MPM-AOSS (late-stage; plain s2idle works, see ✅) | IR/UWB (identity
+unconfirmed). Hardware absent: 3.5mm jack, SD slot.
 
-> Cellular/NFC removal by default is a deliberate power/stability decision (masked by
-> the device package), not a missing feature.
+> Cellular userspace ships fully automated with the device package (plug in and go,
+> NM standard form); NFC userspace removal by default remains a deliberate
+> power/stability decision, not a missing feature.
 
 ## Three red lines (read before touching anything)
 
@@ -144,10 +161,10 @@ absent: 3.5mm jack, SD slot.
 
 | Mark | Example | Meaning |
 |---|---|---|
-| `r91` | `mu-r91-*.img`, `meizu-meizu20-r91-phosh.img.gz` | **Release round** = kernel package pkgrel, +1 per round. The three images of one round (boot / recovery / rootfs) **must be used together** — never mix rounds. From r86 the rootfs filename carries a UI suffix (e.g. `meizu-meizu20-r91-phosh.img.gz`) |
-| `v71` | `esp-recovery-v71.img.gz` | **ESP version**, independent counter, +1 per kernel-leg change (no arithmetic link to r; v71 happens to pair with r91) |
-| `#92` | `uname -v` on device | Kernel build number = **r + 1** (pkgrel+1 baked into the kernel). First verification point on device: seeing #92 proves the r91 kernel is really running |
-| `350386e0` | `mu-r91-350386e0.img` | First 8 hex of the image's sha256 — anti-tamper + dd read-back comparison |
+| `r131` | `mu-r131-*.img`, `meizu-meizu20-r131-plasma-mobile.img.gz` | **Release round** = kernel package pkgrel, +1 per round. The three images of one round (boot / recovery / rootfs) **must be used together** — never mix rounds. From r86 the rootfs filename carries a UI suffix (e.g. `meizu-meizu20-r131-plasma-mobile.img.gz`; the phosh build differs only in the suffix) |
+| `v90` | `esp-recovery-v90.img.gz` | **ESP version**, independent counter, +1 per kernel-leg change (no arithmetic link to r; v90 happens to pair with r131) |
+| `#132` | `uname -v` on device | Kernel build number = **r + 1** (pkgrel+1 baked into the kernel). First verification point on device: seeing #132 proves the r131 kernel is really running |
+| `f51b3b09` | `mu-r131-f51b3b09.img` | First 8 hex of the image's sha256 — anti-tamper + dd read-back comparison |
 
 Design details and the #N law → [docs/DESIGN.md](docs/DESIGN.md) (Chinese); which
 version is current → [MANIFEST.md](MANIFEST.md) (Chinese).

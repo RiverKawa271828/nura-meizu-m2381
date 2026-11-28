@@ -21,7 +21,9 @@
 | TD-08 | 内核 fork tarball（270MB）gitignore + pmaports 提交 `--no-verify` | pmaports APKBUILD 提交流程 | pre-commit 钩子要求 source= 全件入 index，但 tarball 不进仓 | 校验被绕过（checksum 由构建实证兜底）；新人不知情会困惑 | 无干净解（上游化已终判弃用）；保留惯例，靠本文档知会 | 转永久 |
 | TD-09 | Mu 链无 initramfs（root=/dev/sda22 烤死在 cmdline） | 内核包 cmdline + Mu | Mu 不传 initrd，结构如此非权宜 | 换根分区/UUID 即废；救援必须走 9008 或 apk 腿 | 非债——结构性设计（见 DESIGN.md），列此防误判 | 转永久 |
 | TD-10 | ~~**meizu-wfi.service = 开机 disable 全部深度 cpuidle 态**~~ **✅ 已还（2026-11-27，device r86 在机）**：包内原件随 r86 退场（APKBUILD 摘 source/preset enable + pkgrel 86）+ 机上 /etc mask 残链由 tmpfiles `meizu20-retire-wfi.conf` 首 boot 清扫实证 + fresh boot 深态即开（8 核 dis=0）+ 蜂窝/plasma/failed=0 无回归 + reboot 后 60s s2idle 复认干净 | ~~device 包 `meizu-wfi.service`~~ 无残留；恢复门 = 回装旧版包或手工 `echo 1 > …/cpuidle/state[1-9]*/disable` | 当年治「s2idle flakiness」——10-23 曾 3/4 挂死；**11-27 一百二十六实跑翻案：解禁态 30/60/120/300/600/600s = 7/7 全净（freeze+EBUSY 零复现，wowlan 开 = 日用形态）** | ~~待机功耗全案真凶~~ **收益已落袋**：屏灭底噪 0.9-1.1W → **0.58W 档**（中位 0.555W）；s2idle 睡态 **≈0.45W**（22min 库仑计窗实测，5×240s 循环）= 睡比醒省；tuned 翻案（只持 fd 未写限制，非禁睡锁无需处置） | **已还** | **已还（2026-11-27）** |
-| TD-11 | **数据面 IPA init 握手死窗**（r69 官方化轮发现，2026-11-20） | 内核域（drivers/net/ipa × modem IPA 固件握手）+ 设备包 keeper 延时 start 配套 | modem 内核期自起早于握手窗 → modem 侧 IPA assert（「Init message from A7 not yet received」）+ 硬件 FATAL IRQ crash 泥潭；AP 侧 ipa 驱动 -110 永不重试 → rmnet_ipa0 永不建。r101 = pas DT 开关 qcom,autostart-off + keeper 延时 start ~boot+35s（103 时序复刻）仍 5/5 boot 败；恢复通道全试死（ipa 重载/stop/crash 注入/DMS） | **数据面断**（rmnet0/IPA 通道）；短信/注册面/双卡切换不受影响（QMI 域全通）；dataup -I 硬判 FAIL 诚实呈现 | **内核域专项**：ipa 驱动 init retry 补丁（SSR 事件链健康 = retry 有落点）/ modem IPA 固件域取证（105「MM bearer dial = IPA fatal 炸弹」语境考古：105 轮 fatal 或已把通路炸进慢性态，109 终验 PASS 高度存疑[dataup 旧判据 WiFi 共存语境 = 假绿，r70 已诚实化]）。**已排程（2026-11-20 用户拍板「以后修」，相机主线段收官后顶上）** | 已排程 |
+| TD-11 | ~~**数据面 IPA init 握手死窗**~~ **✅ 已还（2026-11-22 一百二十全案收官，#133 起在机）**：真凶 = **IPA IMEM 恒等映射缺口**（stock `qcom,additional-mapping <0x146a8000 0x146a8000 0x2000>` 主线化，fork `cf99fc7ad737` r131 DTS 恒等映射 + reserved_regions 实锤 direct）；「MM bearer dial = IPA fatal 炸弹」旧判词作废（缺映射时代测的），**MM 拨号形态 = 正解**（MM 自建 qmapmux0.0 + NM 标准接管，r80/r81 已固化全自动）；手工 DPM 链判负退役 | ~~ipa init retry / modem 固件域取证~~ 无残留；情报源 = shum-elli 下游仓三段式分析（WiFi 黑洞双凶同轮破） | — | — | **已还（2026-11-22）** |
+| TD-13 | **充电阈值 `charge_control_limit` 写读恒 0**（firmware 域独立案，2026-11-25 改判候补） | 内核 qcom-battmgr 栈（`BATTMGR_CHG_CTRL_LIMIT_EN` opcode 路径） | set RC=0 但 get 缓存不更新 = firmware 对 opcode 无应答 + 上游 store 无条件 `return 0` 吞错（11-25 实测定谳，与 ×1000 单位修复连锁无关） | 充电保护上限功能缺失（不影响充电本体） | **破墙钥匙已到手（11-28 一百三十四）**：stock 同接口写读一致（写 3 收 3 / 还原 0 收 0 / max=4 档位制）→ 差异不在接口存在性，在写通道/固件域接受度；复燃 = 对拍 stock 内核 charge_control 下游驱动实现 vs 我方 qcom-battmgr store 路径 | 在册（候补池） |
+
 
 
 ## 二、交叉印证线索（非债，待排程；2026-10-23 skill 审计产出入册）
@@ -74,8 +76,9 @@
 
 ## 四、候补小件（低优拼车池）
 
-1. **用户第一小时审计清单**：发布面加一节固定清单（语言/键盘/时区/联网/浏览器/
-   音量/亮度/电源键/主机名/apk 可用）——并 FLASHING.md 或 README。
+1. ~~**用户第一小时审计清单**~~ **✅ 已落地（11-06 离线轮 B3）**：固化 = FLASHING §5
+   「用户第一小时审计清单」（语言/键盘/时区/联网/浏览器/音量/亮度/电源键/主机名/apk
+   可用，GUI 路径逐项带判据）。
 2. ~~设备侧自检脚本~~ **✅ 已落地（11-06 离线轮主件 A）= `script/devselfcheck.sh`**：
    自动七项只读（uname 对期望/wowlan show 直读/cpuidle 锁/failed 分型/GPU busy_deltas
    钳零/iio/WiFi 5G）+ 人工眼判四项 + rtcwake 显式门（红线 `-d /dev/rtc1`）；
@@ -95,19 +98,15 @@
 8. **s2idle 睡中拔线 = 硬复位 3/3**（11-19 设备窗实锤，面板路径无关）：候选域 =
    typec/ucsi/pmic-glink wake IRQ 深 suspend 语境崩溃；复现配方 = rtcwake 长睡中
    拔线；判别 = RTC 唤醒同态全净。独立小战役，与 D4-1/花屏无涉。
-9. **s2idle freeze 活锁 waker 识别**（11-19 kprobe 判词续）：活锁期系统仍响应但
+9. ~~**s2idle freeze 活锁 waker 识别**~~ **✅ 失必需关闭（2026-11-27 一百二十六）**：meizu-wfi
+   解禁 + tuned 翻案（非禁睡锁）后 30/60/120/300/600/600s rtcwake 阶梯 = 7/7 全净，
+   freeze+EBUSY 零复现——活锁前提消失，waker 猎捕（netconsole 通道债一并注销）不再排程。
 10. **temp.json 刷屏根治 = hexagonrpcd 解码器 >256B 输入缓冲支持**（11-26 一百二十四改判）：语义取证已结案（apps_std 层无条件拒写开，先拒再解析路径，上游 master 同态）；0006 写通道补丁**判负回滚**——写开放行后 PD 后续校准/配置推送的 >256B 输入缓冲 RPC 撞解码器硬上限（`Large (>256B) input buffers aren't implemented`）→ sensorspd 重启环 → ADSP 风暴 → 整机重启 ×4（设备已回 r8，刷屏基线 980 行/boot 无害回归）。**去债两步**：①iobuffer 解码器大输入缓冲支持（独立件）→ ②重开 0006（写通道本体已判过：dirent 白名单 + FWRITE (1,1,1,0) 可行）。无害留机照旧。
-   dwc3 掉总线 ⇒ netconsole 唯一通道；配方 = livelock 轮 + /proc/interrupts 差分
-   （或 irq trace）→ 定名 waker → 定向修复。A1 疗效存疑（实测全 WFI）——挂 fd
-   一发判生死，同窗拼车。
-11. **camss 上电 → RPMH 平台死锁（GUI 相机路径阻断）**（2026-11-22 一百二十一实锤，取证 =
-   私有仓 `cam-rpmh-hang-20261122/`）：plasma-camera 真正上电 3P9 链（csiphy2 power-on
-   @uptime10714）→ 246s 后 `camss_runtime_resume→csiphy_set_power→rpmh_write_batch`
-   报 `Error sending AMC RPMH requests (-110)`（任务 = CameraManager 实锤）→ 157s 后
-   icc 互斥锁雪崩（GPU gmu suspend 卡 icc_set_bw / sugov 卡 RPMH 发送 / **jbd2/sda22 卡
-   __bio_queue_enter = UFS 队列冻结磁盘半瘫**）→ 仅 sysrq-b 可救。属 108「camss 流挂
-   D 态」家族的 RPMH 级变体。**风险纪律 = GUI 相机根治前勿点**（直驱 cam-shot.sh 参照件
-   不受影响）。复燃轴 = csiphy2 950MHz link-freq 上电组合 / RPM AMC 语义 / ICC 带宽路径。
+11. ~~**camss 上电 → RPMH 平台死锁（GUI 相机路径阻断）**~~ **✅ 已根治（2026-11-27 一百二十七）**：
+   fork `79a4a228c09d` 收兵补丁（rpmh 超时后按地址回收卡死 TCS + req[] 先 NULL 防迟 IRQ
+   UAF，r133 上机）把「一次 RPM 不应答 → 全平台 icc 饥荒[UFS 冻结 sysrq-b 救砖]」降级为
+   「一次 10s 停顿 + 相机打开报错」；GUI 相机路径另由 libcamera 堆序补丁（temp/
+   99990.8.0-r2）打通，预览出画实证。风险纪律解除。
 12. **libcamera SimplePipeline 冷启首开 `csiphy2→csid0` EBUSY 谜**（11-22 同轮）：首轮
    init 两连 `Failed to setup link ... Resource busy`，pkill 后次轮 disable→enable 仲裁
    全绿（链路/格式/管线 matched 均通）。当前影响 = 冷启首开相机可能失败一次；复燃 =
@@ -118,8 +117,9 @@
       修法 = fork `24df27f74fc4`（SM8550/MEIZU 变体门控 `charge_count *= 1000`，`qcom_battmgr.c`
       BATT_CHG_COUNTER 单点缩放，ENERGY_NOW 派生自愈）。功耗首测取消（用户 11-25 口径：
       花屏修复后功耗明显下降）。
-    - **残面（改判独立项，候补池）**：`charge_control_end_threshold` 写读仍 0——与 ×1000 连锁
+    - **残面（改判独立项 = 上表 TD-13）**：`charge_control_end_threshold` 写读仍 0——与 ×1000 连锁
       **无关**（11-25 实测定谳）：该路径 = get 回内存缓存 / set 走 `BATTMGR_CHG_CTRL_LIMIT_EN`
       opcode；写 RC=0 但缓存不更新 ⇒ firmware 对 opcode 无应答 + 上游 store 无条件 `return 0`
-      吞错。去债 = RE firmware charge-limit 语义（或接受 no-op + 上游 store 撤谎不动）。
-      11-24 的"阈值回读 0 = 同一连锁"推断作废。
+      吞错。11-24 的"阈值回读 0 = 同一连锁"推断作废。**破墙钥匙（11-28 一百三十四）**：
+      stock 同接口写读一致（写 3 收 3 / max=4 档位制）→ 复燃 = stock 内核 charge_control
+      下游驱动对拍，详见 TD-13 行。

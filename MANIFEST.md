@@ -5,21 +5,9 @@
 
 ## 工作态（2026-11-28 晚 **GN5 出帧差分轮 ✅（一百三十六，无人值守授权内）双缺件修复上机 + 墙收束到线域**：本机 stock KMD 源码树到手（m2391-modules）= 真值源码级。**缺件① = CPHY datarate delta 18 条错档**（r146 移植取 marble sm7475 调参 ≠ 本机 sm8550 stock datarate_213_2p5Gsps；0x74/78/88/8C/6C/90 ×3 trio 全异，trio2 特例 0xA74=0x07）→ r154/v107 上机 #155 落硅验证 ✓ 仍零包；**缺件② = CSID CSI2 RX capture ctrl 0x208**（stock ver2 每次 RX 使能必写 LONG_PKT_EN + CPHY_PKT_EN[CPHY 时]；主线 gen3 从不写）+ csiphy CPHY stock 写序（复位内写表→使能位→common→datarate→lane 基表→出复位最后 + trio-status 检查）→ r156/v108 上机 **#157** 读回 2f4373cc 精确命中：0x208=0x2b002b5 落位 ✓ + trio 无 WARN（stock 健康域 0/8）✓ **仍零包**。仪器新代币 = 流中 i2c 直读（0x0100=0x0103/0x0114=0x0301/mclk2 19.2M 精确）+ devmem mmap 直读 csiphy3(0xacea000)/csid0(0xacb7000)（须流窗）+ **CSID CSI2 RX 计数器族**（0x240/244/248/22c）——判据面全绿但计数器全零（连错包无）⇒ **墙收束 = 传感器 TX 发射↔PHY RX 锁定线域**（下轮主件候选 = Flyme 窗 stock GN5 流的 PHY 全区活体 dump）。DPHY 回归 ✓ = 3P9 满帧 4/4。坑册 = devsh sleep 前台链 SIGHUP / pgrep 自咬 / --bump 双跳（r153/r155 空缺）/ mirror 502=代理节点病（cfg alpine→NJU + user manager 代理撤）/ 沙箱绕守卫 mknod EPERM / 跨树 hwreg 移植必须逐表对拍本机 stock。在机 = **#157 + r156 + v108 + mu-r150 + device r90（+torch-mirror 两件，flashlight 接线轮 11-28 深夜并行收官）+ fw r4 + meizu20-tools 0.2.0-r17（模式开关即总控[关=解除武装，无独立 Lights off] + 骰子/摇动联动 + 预览防摇劫；摇阈 Δ27m/s²×4+|a|≥20 + apk trigger 自动重启 + sensor-debug 插桩，11-29）+ iio-sensor-proxy 3.9-r8（temp/ fork +0007 幅值门/迟滞15 +0008 400ms 投票门/1s 运动静默 + apk trigger）+ failed=0**。详录 = experiment-log（一百三十六）+ 交接卡 meizu20-tools-r6-card / flashlight-torch-mirror-card / kirigami-ui-card（20261128））
 
-## 工作态（2026-11-29 **GN5 复活轮 ✅（一百三十五）主件达成 = GN5 ACK 实锤**：①**-110 真因 = 挂错总线**——stock FDT cam-sensor0 父节点 = cam_cci0 + cam-name C0_M1 ⇒ 真总线 = cci0 m1（gpio112/113，上游 cci0_1_default 现成），r146 误挂 cci1 m1（AON，GD2 同总线）→ 0x3d 无物应答 NACK 恒真；titan gdsc 假说/六要素排除案全是对着错总线打的；②**r150 三腿上机 = 原生 boot 期 probe `identify try 0: ret=0 val=0x8e5` 一次命中**（读回双对拍 boot_b=sde43 deff56b1 / recovery_a=sde27 374c5b85 精确命中）+ 拼车 = sy7808 第三 sink 修复（m2391 stock 源码钉死：每芯 3 sink，第三使能 = 0x05 bit7 + LED3 flash 电流 = 0x05[6:0] 60 级码，torch 电流 0x06/07/08 r149 已对 → 2/5 破案）；③r151 = csiphy CPHY 时钟推导修复（link_freq/4 = DPHY 数学，GN5 CPHY 2830.8M/4=708M 超表 → STREAMON -22；修 = CPHY 恒 400M stock 真值）→ 管线干净上电（400M/400M + CPHY settle36 全 stock）；④**T3 残墙 = MIPI 零包**（csid0 IRQ 仅 +1/流边界，两发坐实；GD2 同类深墙，下轮差分 = stock ACQUIRE→START_DEV 345ms 时间线逐项）；⑤顺手 = 相机 GUI 潜伏回归破案（GN5 probe 恒败挡 camss notifier complete → 全图零链接 →「没有设备」；no_probe=1 保险过渡后撤）+ 设备死机一次（rmmod/wp 竞态窗口嫌疑 + ABL 翻槽 = #新内核+旧DT 混搭态，set_active b 复位）+ 坑册（分区节点本 boot = /dev/sdeNN 无 /dev/block 层；rmmod 三重钉 = unbind+wp stop；apk add 只换盘不换内存模块）。在机 = **#152 + r151 模块 + v105 + mu-r150-deff56b1 + device r89 + fw r4 + failed=0**。torch 6 灯修与相机 app 恢复均待用户眼判。详录 = experiment-log（一百三十五））
-
-## 工作态（2026-11-27 **相机残面轮 ✅（一百二十八：④图标打不开破案 = dma_heap 权限 + ①旋转全案 270 定谳 + touch 假 failed 消音，双刷写两 reboot）**：**④真凶 = `/dev/dma_heap/*` 0600 root:root 且 systemd 262 上游零规则** → 用户会话 libcamera「Could not open any dma-buf provider」→ SoftwareIsp 禁 → plasma-camera 转圈自杀（127 轮「预览出画」全是 devsh root 拉起 = 权限失败被系统性掩盖）；修 = device **r87** `73-meizu20-dma-heap.rules`（video 0660，镜像 video4linux 惯例）→ 用户侧预览出画 30 帧实证；**①旋转 = 驱动暴露 V4L2_CID_CAMERA_ORIENTATION/_SENSOR_ROTATION 只读控制**（libcamera 0.8.0 CameraSensorLegacy 只读控制 default、无 fwnode 回退，fork `04d52720bf7f`）+ DT orientation=<1>/rotation=<270>（90 眼判 = 侧转修好但上下颠倒 → 270 定谳，fork `df96b0421841`）→ plasma-camera 应用实证「Camera offset orientation: 270」；**r137 留档**（rotation=90 一段轮）；**②「CFA 一行修」作废 = 命名撞车误判**（4 字符 GBRG ≡ V4L2 SGBRG10，驱动标签本来就对；复古感主嫌 = 无调参 yaml AE/AWB，待眼判复核）；**touch retrigger 地址不可知化**（cci 子总线编号跨 boot 漂移实证 0-002d/2-002d 同日两 boot；deferred 自愈 = 主机制 + 段尾 exit 0）→ failed=0 全清；**#139 + v96 + mu-r138-3f909a93 在机**，读回双对 ✓。相机 GUI 残面 = 色彩 yaml 候补 + 拍照落盘复测；详录 = experiment-log 一百二十八 → ）
-
-## 工作态（2026-11-28 **GN5 主摄轮·宿主侧全案 ✅（备件态；上机/点亮挂用户在场窗）**：内核 **r146**（fork `b81e0caf59a1` = s5kgn5sp.c 50MP 主摄驱动 + **camss CPHY 分支移植**[marble 2.1.3 hwreg；可信度验证 = 其 DPHY 表与我在役 lane_regs_sm8550 逐值全等 = 同代硅] + DT GN5 节点/csiphy3 endpoint）+ ESP **v101**（裸 `cf012c0a`/gz `9977080f`）+ mu-r146-ed2754e4；verify 全绿（dtb 同源 70bdb6bd / ESP↔apk f28635e4 / 期望 #147）。stock 四件套 = res index 1 4080×3060 2PD@30 + csiphy3 CPHY + lane 0x210/0x2a + Datarate 5661696000 + settle 36；bin = g1 775 条纯直写（零 FIFO 窗）+ g15 1213 条 init 含 FW patch；**link_freq 语义钉死 = Datarate/2（Datarate = per-lane 线速率，3P9 标定法）**。构建插曲 = mirror/dl-cdn 间歇断四连（checksum 卡口）→ **http_proxy 注入 user manager 解**（代理节点切换后全量下载实证）。残件 = 上机窗（GN5 probe/cam-shot-rear + 闪光灯拼车点亮）→ ）
-
-## 工作态（2026-11-27 **RPMH 收兵轮 + GUI 相机缓冲双修 ✅（相机线③ + 用户所见报错破案，同日多构建）**：内核 **r133**（fork `79a4a228c09d` = rpmh 超时收兵——`rpmh_write_batch`/`rpmh_write`/`rpmh_read` 超时后主动回收卡死 TCS（镜像 tx_done 序列 + req[] 先置 NULL 防迟 IRQ UAF），把「一次 RPM 不应答 → 全平台 icc 饥荒[UFS 冻结/sysrq-b 救砖]」降级为「一次 10s 停顿 + 相机打开报错」；死锁链源码级钉死 = bcm-voter AMC 提交超时留 TCS 占用 + `rpmh_rsc_send_data` 无限等 + `qcom_icc_bcm_voter_commit` 持 icc_lock；案发取证 = 11-22 boot -15 journal 尾段尽、栈面全靠源码重建）→ #134 上机 + **r136**（`CONFIG_CMA_SIZE_MBYTES` 回滚 32：512 尝试轮[r134/v93 上机 #135]实锤本平台早期分配窗放不下 = `cma: Failed to reserve 512 MiB`，32 = 恰卡 0xf0800000 缝隙的天然上限）+ **libcamera 99990.8.0-r2**（pmaports temp/libcamera 刷新上游 0.8.0 + 0003 补丁 = DmaBufAllocator 堆序 system 挪队首——原序首开即独占零回退，reserved=CMA 32MB 池 < SoftwareIsp 全分辨率输出缓冲 61.7MB = plasma-camera「configuration not valid」真凶；系统堆实测 61.7MB 健康，IOMMU 平台无需物理连续）+ ESP **v94**（裸 `6c1e000e`/gz `0700ce47`）上机（DTS 不变 ⇒ mu-r131 续用）→ GUI 复测战果 = experiment-log 一百二十七 → ）
-
-## 工作态（2026-11-25 **电池遥修 + 蜂窝 UI/上游回归轮 ✅ + P3 蜂窝标准化加演 ✅（同日晚，无人值守→用户在场）**：内核 r132（fork `24df27f74fc4` SM8550 charge_count mAh→µAh ×1000 变体门控；**DTS 不变 ⇒ Mu 不重编**）+ ESP **v91**（裸 `b80fb8b2`/gz `db0ac0c8`，读回 ✓）双腿上机 **#133 实测**：`charge_counter=3,994,000 µAh`/`energy_now=17.58Wh` 修复实证 + upower 历史复活；充电阈值写读仍 0 = **firmware 域独立案**（非本连锁，TD-13 残面改判候补）。设备包 **r78→r81**：r78 = qrtr0 摘出 NM unmanaged（plasma-nm CellularModem 需 NM ModemDevice）+ cbnet/cmnet profile 入包 ⇒ UI 开关活/APN 可配；**P2 上游回归全通**（NM 拨号全链：MM bearer→qmapmux0.0 IP→表 1430 路由→ping/HTTP 实弹，"NM 不认 qmapmux"旧判词翻案 = r75 conf 才是 blocker）；**★单 call 域定谳**：mm-dial 占线时 NM 激活 = `call-already-present` 且带走旧 bearer（双死）⇒ 互斥；r79 = mm-dial BP 抓取修；**P3（用户拍板「跟着上游来」）= r80+r81：数据面交还 NM 标准形态**——profile autoconnect=true + mm-dial boot 退役[preset flip + retire-mmdial tmpfiles] + cell-switch 尾改 NM 跟卡 + **cell-mm-rescue oneshot**（补 mm-dial 内嵌 boot 救援的隐性依赖：MM×qcom-soc boot 竞速常态落 failed/power-off）；实验定谳：WiFi 掉线 NM 路由晋升主表 = failover 原生可用，DNS 断粮走 systemd 上游 FallbackDNS 兜底实证；reboot 全验：rescue 自启→NM 自连→ping -I 3/3 @39ms。移动卡 slot1 在网纯上游形态交回。叙事 = 执行卡 battery-cellular-ui-card-20261125；Release r131（Latest）不变 → ）
-
-## 工作态（2026-11-24 **Release r131 已上线 Latest** = 8 件制：双 UI rootfs（plasma-mobile `b18a6be1` / phosh `fcd6c662`）+ mu `f51b3b09` + ESP v90 gz `037c8dfb`（CI 同号异字节；在机本地件裸 `6efc31e0`）+ fw r4 tarball `97d7b489` + linux r131 apk `7156e527` + upgrade-r131.zip + SHA256SUMS；CI run 45225314330。云构建三雷已清：systemd 262.2-r0 usrmerge 断包（上游 r2 自愈）/ Mu NuGet 对 runner 稳定失败（NuGet 缓存种子草稿 `mu-nuget-seed` + workflow `nuget_seed_tag`）/ Mu 分支被 UniXNU 接线污染（远端存档 `unixnu-wiring-20261030`，本地树 force 回主分支）。种子草稿 `fw-r4-seed`/`mu-nuget-seed` 保留供后续发布轮复用。叙事 = experiment-log 一百二十一 + 补记；以下为四件轮原始记录 → ）
-
 | 件 | 版本 | sha8 | 刷写目标 |
 |---|---|---|---|
-| 内核 apk | 7.3.0_**rc6**-r**156**（11-28 出帧差分轮两连：r156 = CSID CSI2 RX capture ctrl 0x208 补写[CPHY_PKT_EN，stock ver2 语义；主线 gen3 从不写] + csiphy CPHY stock 写序[复位内写表+出复位最后+trio-status 检查，fork `c207e22049ae`]；r155 号段空缺[--bump 双跳]；r154 = CPHY datarate delta stock 2.5GSpS 真值[18 条错档修，marble≠本机，fork `e8e5ea1f7489`]；r152 = sy7808 mode 语义[2428a75ecc2f]；r151/r150 留档）（11-29 GN5 复活轮四连：r152 = **sy7808 mode 语义翻案**[torch=0x8/flash=0xC，133 REA 判词反了；0x05 bit7=LED3 使能 + 0x05[6:0]=LED3 电流；**torch/strobe 双 6/6 用户眼判收官**，fork `2428a75ecc2f`]；r151 = csiphy CPHY 时钟推导修复[link_freq/4 是 DPHY 数学 → CPHY 恒 400M stock 真值，`69028051d62b`] = STREAMON -22 墙破；r150 = **总线定谳[GN5 → cci0 m1，fork `2b96c39e4802`]** + sy7808 第三 sink 首修[`82bc774e018c`] = **GN5 ACK 实锤轮**；r149 及更早 = 上机窗四连留档[r146 驱动+CPHY+DT 首件 `b81e0caf59a1` / r147 settle 75ms+仪装 `1e9cf5bd4e30` / r148 vaf 轨判别 `6163116dfcf5` / r149 torch 修复 `17dd840af7e2`]；**11-29 上机 = #152 内核 + r151 模块全绿，apk 腿 --no-network**） | 在机 apk（模块文件 live） | 机上 apk add |
+| 内核 apk | 7.3.0_**rc6**-r**156**（在机，fork tip `c207e22049ae` = CSID CSI2 RX capture ctrl 0x208 补写[CPHY_PKT_EN，stock ver2 语义；主线 gen3 从不写] + csiphy CPHY stock 写序[复位内写表+出复位最后+trio-status 检查]；r154 = CPHY datarate delta stock 2.5GSpS 真值[18 条错档修，marble≠本机，`e8e5ea1f7489`]；r150-r152 = GN5 复活轮四连[**总线定谳 cci0 m1** `2b96c39e4802` / sy7808 mode 语义翻案 torch=0x8 flash=0xC `2428a75ecc2f` / CPHY 恒 400M `69028051d62b`]；r146-r149 = GN5 首件+上机窗留档[首件 `b81e0caf59a1`]；r133 = RPMH 收兵 / r132 = 电池遥修 / r131 = TD-11 根修，更早 = git log） | 在机 apk（模块文件 live） | 机上 apk add |
 | ESP | **v108**（r156 内核腿，**11-28 上机 recovery_a，reboot 后 #157 实测 ✓**；裸 `2f4373cc` / gz `66233265`；v107 = r154 件留档[裸 dbffe96f，过机]；v106 = r152 留档[f864f6fe]；v105/v104 更早留档） | 2f4373cc（裸） | recovery_a |
 | Mu 镜像 | **mu-r150-deff56b1**（GN5 复活轮 DT 件 = cci0 m1 总线修正，**在机 boot_b**，FdtBlob `d67dc98b` 与 r150 apk 同源[Mu 树 `dc9922ab`]；mu-r148-95f9c7d2 = 上一代留档；**读回 ✓ 限长截取对拍[boot_b = sde43，deff56b1 命中]**；r151 无 DT 变更免重编） | deff56b1 | boot_b |
 | 设备包 / 固件包 | **r90**（11-28 flashlight 接线轮：+meizu-torch-mirror 两件[plasma glob 选灯唯一命中 pm8550 死通道 → 轮询守护镜像真灯；r91 = megapixels conf/Padding 余项]；r89 = 11-27 机上直装件收编——koko/gwenview/kalk/qrca + gnss-share 两件 + ofono + megapixels + i2c-tools/v4l-utils/strace + libcamera/libcamera-ipa 显式化；r88 = +xwayland 留档；r87 = dma_heap udev 规则[video 0660，用户会话 libcamera 全灭真凶④破案] + touch retrigger glob 化[cci i2c 编号跨 boot 漂移]；r86 = TD-10 去债留档；r85 = 启动序修复留档）/ **r4**（11-19，已随 r131 发布；11-27 随 r89 轮 --force 重打同内容） | 在机 apk live | 机上 apk add |
@@ -82,26 +70,22 @@ b41b88889cadf6060e35…）**——「b41b8889cadf」系连排四个 8 丢一位�
 
 **回退配对**：内核 r86 + ESP v67（裸 2ad63003 / gz 444dec3f；CI 同号件 gz dc8bed66 异字节同版本）+ device r60（= #87 在机验证过的一代，10-13/10-14 两轮实机绿）；再退 = r84 + v65（裸 463efc45 / gz 00d2d5f9）+ device r60（= Release r84 在役件；r87 发布件上线并验收前勿销）。
 
-## 发布面现役产物（2026-10-21 @ r91；= Release r91 已发布 Latest；CI run 39511226412；发布真值 = CI SHA256SUMS）
+## 发布面现役产物（2026-11-24 @ r131；= Release r131 已发布 Latest；CI run 45225314330；发布真值 = CI SHA256SUMS）
 
 | 件 | 版本 | 发布件 sha8 | 刷写目标 |
 |---|---|---|---|
-| 内核 apk | 7.3.0_rc6-r**91**（**7.3 stable 重放轮**：99 提交零冲突；内核 release=**7.3.0**） | d2f0c51b（CI）/ df13faa6（本地同轮件，异字节） | 机上 apk add |
-| 设备包 apk | 1-r**63**（depends +iio-sensor-proxy 闭合；waydroid 五件/flatpak 商店 r61-r62 起全继承） | 2013b691（本地构建补传件，在机实装 RC=0） | 机上 apk add |
-| 固件 tarball | r3（零改动，与 r72 原件同串） | 29c1ee88 | — |
-| Mu 镜像 | **mu-r91-350386e0**（DTS = FdtBlob c061acd9 同源，CI 构建） | 350386e0 | boot_b |
-| ESP | **v71**（r91 内核腿；同号异字节：CI gz `f08139e3`[发布件] / 本地 gz `6fe7811a`[裸 0a102220，**#92 在机件**]；CI 内 verify[4] 配对 ✓） | f08139e3（CI 发布件） | recovery_a |
-| rootfs 镜像 | r91 同轮（--single-partition；内含 r91 + device r63 + fw r3 + **iio fork r3** + waydroid 五件 + flatpak 商店；phosh） | 29490177（875.8MB，`meizu-meizu20-r91-phosh.img.gz`） | userdata |
-| 升级包 | upgrade-r91.zip = 内核 apk + ESP v71 + UPGRADE.md | a05d57f1 | 升级腿 |
+| 内核 apk | 7.3.0_rc6-r**131**（升级腿用） | 7156e527 | 机上 apk add |
+| 固件 tarball | **r4 首次随 Release 发布**（81→82MB，+modem_pr mcfg/so 158 件） | 97d7b489 | — |
+| Mu 镜像 | **mu-r131-f51b3b09**（DTS 同源，CI 构建） | f51b3b09 | boot_b |
+| ESP | **v90**（r131 内核腿；CI 同号异字节：CI gz `037c8dfb`[发布件] / 在机本地件裸 `6efc31e0`） | 037c8dfb（CI 发布件） | recovery_a |
+| rootfs ×2（双 UI 件制） | `meizu-meizu20-r131-plasma-mobile.img.gz`（**默认 UI**）+ `meizu-meizu20-r131-phosh.img.gz`（同轮互替） | b18a6be1 / fcd6c662 | userdata |
+| 升级包 | upgrade-r131.zip = 内核 apk + ESP v90 + UPGRADE.md | 2ee9d1d7 | 升级腿 |
 
-**Release r91 = <https://github.com/RiverKawa271828/nura-meizu-m2381/releases/tag/r91>**（2026-10-21
-上线 Latest；8 件 = 直刷三件 + 固件 tarball + apk 两件[内核 CI/设备本地补传] + upgrade zip + SHA256SUMS；
-**验收口径 = 用户令直发[全量下载回读豁免]**：CI 内建上传字节数逐件对拍 ✓ + 生成时 gzip -t + CI verify 全绿
-[[1] DTB≡c061acd9 / [4] ESP↔apk 配对 / [5] 期望 #92] + CI 日志证据[iio fork 预编 01:10 → device r63
-01:13[depends 闭合取 fork]→ rootfs r91-phosh 01:21 顺序链]；rootfs debugfs 内容级未回读[豁免]）。
-**回退配对**：r87 + v68 + device r62（#88 实机绿，10-14 两轮）；再退 r84 + v65（未删）。
-
-期望 uname：`7.3.0_rc6-r91` → **#92**（10-21 深夜本地件双腿升级实测 ✓，读回 0a102220 对；CI 件同源异字节同 #92）。
+**Release r131 = <https://github.com/RiverKawa271828/nura-meizu-m2381/releases/tag/r131>**（2026-11-24
+上线 Latest；8 件 = 直刷三件[boot/ESP/双 UI rootfs] + 固件 tarball + 内核 apk + upgrade zip + SHA256SUMS；
+CI 内建上传字节数逐件对拍 + gzip -t + verify 全绿）。**升级口径 = apk 腿 + ESP 腿原地升级**
+（`script/upgrade.sh`，⚠真跑须显式 --apk/--esp）——rootfs 全量重刷仅换 UI/换发行版/从零装机/救砖。
+**回退配对**：r91 + v71 + device r63（#92 实机绿，10-21 上机）；r87 + v68 更早存档未删。
 
 ## 回滚锚（已删，2026-10-13）
 
@@ -112,7 +96,7 @@ b41b88889cadf6060e35…）**——「b41b8889cadf」系连排四个 8 丢一位�
 > 当前时代的次级回退对（手动刷，文件在仓：`artifacts/mu-r64-686a4c0f.img` +
 > `artifacts/esp-recovery-v46.img.gz`（裸 0d4796ed）+ device r51）。
 
-## 已知非回归失败（首 boot 看到**不用慌**；=（八十七）phosh r84 实测清单）
+## 已知非回归失败（首 boot 看到**不用慌**；phosh r84 首立 + plasma r138 起续录）
 
 | 现象 | 形态 | 定性 |
 |---|---|---|
@@ -127,8 +111,8 @@ b41b88889cadf6060e35…）**——「b41b8889cadf」系连排四个 8 丢一位�
 | **自动亮度开关打开后无效果** | plasma-settings 把 `autoBrightnessCurve` 写进 kwinoutputconfig.json，但 kwin 6.8.3 不在线应用该键（100 次会话内唯一一次设置 = 一次性坑） | **重启会话（或 reboot）后即生效**——ALS 链路健康（net.hadess.SensorProxy lux 实时读数走 ADSP/SSC 通道），无需任何修复 |
 | **mm-dial.service boot-1 失败一条（boot-2+ 不再出现）** | chroot 烤链残留：r75 时代 preset=enable 把 /etc wants 链接烤进复用 rootfs chroot → 新镜像 boot-1 事务先于 tmpfiles 排队 → boot-1 拉起一次（单 call 域下 NM 赢，mm-dial FAIL 留痕）；tmpfiles retire-mmdial 清链后 boot-2+ 干净 | **不处置**（boot-1 噪音自愈）；rootfs chroot 清烤链挂候补小件（下次动 chroot 时顺手） |
 
-（历史行留档：rmtfs activating / uim-selection start-limit-hit = 蜂窝用户态在役时代现象，
-现役 rootfs 蜂窝摘除态 + 未装四件套时不见；postmarketos-zram-swap failed 仅 r<60 内核，r60 起修复。）
+（历史行留档：rmtfs activating / uim-selection start-limit-hit = 蜂窝用户态手工解封时代现象，
+r64/r65 起链腿入包自动化后不见；postmarketos-zram-swap failed 仅 r<60 内核，r60 起修复。）
 
 ## 通道速查
 
@@ -142,5 +126,10 @@ r61 首航（10-06）→ r63/r64 录音轮 → r65 pm8008 → r66 fsa4480 摘除
 r72 首传半截流撤回（10-08，教训入流程）→ r80 async flip + uhid（10-11，Release 上线）→ r84 phosh 首个 phosh 发布面 + r66 删除（10-12，专注 phosh 拍板）→
 r85 waydroid netd 策略路由 v4 半层（10-13，config-only）→ r86 v6 补全（IPV6_MULTIPLE_TABLES/SUBTREES，
 上机四连通）→ **r87 waydroid 预装 + phosh 商店 flatpak + 摘 discover（10-14，CI 云构建 #22 首发轮，
-Release 上线 Latest；未发布代次 r85/r86 随本记录在案）**；
+Release 上线 Latest；未发布代次 r85/r86 随本记录在案）** → **r91 = 7.3 stable rebase 首个 stable
+发布面（10-21，phosh 单 UI；99 提交零冲突重放，内核 release = 7.3.0）** → r95 bloff 摘除（11-19，
+灭屏走真睡路径）→ r101-r131 蜂窝/花屏/RPMH/电池连环轮（11-19~11-24，含 TD-11 根修 + D4-1 花屏
+科学解 + RPMH 收兵 + 相机 GUI 双修）→ **r131 = 双 UI 件制首发（11-24，plasma 默认 + phosh，
+fw r4 首发随包，8 件制）** → r132-r156 相机/GN5/工具链连环轮（11-25~11-28，相机 GUI 全链 + GN5
+ACK + sy7808 全破 + Meizu20-Tools r17）；逐轮产物/sha 明细见 git log。ESP 自 v47 起仓内 gz 化（v43–v45 裸镜像已退役出史）。
 逐轮产物/sha 明细见 git log。ESP 自 v47 起仓内 gz 化（v43–v45 裸镜像已退役出史）。

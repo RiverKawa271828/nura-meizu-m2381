@@ -53,9 +53,9 @@
 
 ```bash
 fastboot devices                          # 有设备号才继续；空输出 = 还没进 fastboot（§2）
-fastboot flash boot_b      mu-r91-350386e0.img        # Mu-UEFI 固件（含设备树）
-fastboot flash recovery_a  esp-recovery-v71.img       # ESP = 内核引导腿
-fastboot flash userdata    meizu-meizu20-r91-phosh.img  # pmOS rootfs（模块腿已烤入，免 apk 步骤）
+fastboot flash boot_b      mu-r131-f51b3b09.img                 # Mu-UEFI 固件（含设备树）
+fastboot flash recovery_a  esp-recovery-v90.img                 # ESP = 内核引导腿
+fastboot flash userdata    meizu-meizu20-r131-plasma-mobile.img # pmOS rootfs（模块腿已烤入，免 apk 步骤；想要 phosh 就换同轮 -phosh 件）
 fastboot set_active b                                 # 激活 b 槽
 fastboot reboot
 ```
@@ -64,13 +64,14 @@ fastboot reboot
 
 ### A-3 刷完验收与回滚
 
-- 重启后 ~1 分钟 phosh 起来；首启自动扩容占满整盘属正常；登录 `user` / `1234`。
-- **睡眠可直接用**（r77+ 内核 / r57+ 设备包起）：空闲自动睡默认开（5 分钟），电源键/RTC 唤醒，
-  睡眠期间 WoWLAN 保持 WiFi 连接（设备包自带 `meizu-wowlan.service`，零配置）。已知小边角：
-  唤醒后若无输入，桌面空闲自动睡不自动重新武装——给一次输入即恢复。
-- 验收清单照 **§5** 过一遍（本轮期望 `uname -v` = `7.3.0_rc6-r91` → `#92`）。
-- 蜂窝/NFC 用户态默认摘除 = 拍板形态（README 状态表）；`systemctl --failed` 里
-  MANIFEST「已知非回归失败」三件不用慌。
+- 重启后 ~1 分钟 plasma 桌面起来；首启自动扩容占满整盘属正常；登录 `user` / `1234`。
+- **睡眠可直接用**：s2idle 空闲自动睡 + 电源键/RTC 唤醒，睡眠期间 WoWLAN 保持 WiFi
+  连接（设备包自带 `meizu-wowlan.service`，零配置）。
+- **插 SIM 卡即自动注册上网**（蜂窝全自动：MM enabled + NM autoconnect + keeper 自愈；
+  短信可收发；语音未通见 README 状态表）。
+- 验收清单照 **§5** 过一遍（本轮期望 `uname -v` = `7.3.0_rc6-r131` → `#132`）。
+- `systemctl --failed` 里的非零项先对照 MANIFEST「已知非回归失败」表（首 boot 三件
+  竞态 / 首会话白块等），不用慌。
 - **正常直刷不需要动 misc**：ABL 重试计数在 boot_x 的 GPT 属性位（`set_active b`
   已重置预算；机上 qbootctl 起机后自动 mark successful），misc 与直刷链路无关。
   只有「循环落 fastboot」时才按 §6 阶梯清 misc（清 bootonce）——平时勿写。
@@ -78,8 +79,8 @@ fastboot reboot
   按 A-2 三件全重刷（阶梯见 §6）：
 
 ```bash
-fastboot flash boot_b      mu-r91-350386e0.img
-fastboot flash recovery_a  esp-recovery-v71.img
+fastboot flash boot_b      mu-r131-f51b3b09.img
+fastboot flash recovery_a  esp-recovery-v90.img
 fastboot set_active b && fastboot reboot
 ```
 
@@ -143,7 +144,7 @@ script/flash-batch.sh --i-am-present
 ```bash
 fastboot reboot
 ```
-确认：屏幕亮 → phosh 起来（首 boot ~1 分钟）。
+确认：屏幕亮 → plasma 桌面起来（首 boot ~1 分钟；phosh 件同款）。
 
 ### 3.3 装 apk 双包（模块腿 + 用户态包）
 
@@ -172,14 +173,10 @@ script/readback.sh <boot_b_sha> <recovery_a_sha>
 
 ### 3.5 首轮特殊补装（仅重刷 userdata 后）
 
-全量重刷 rootfs 会洗掉机上手工补装件。r52 起设备包已自带 NFC/蜂窝用户态的
-摘除 mask（装包即到位）；若要**启用**蜂窝再补：
-
-```bash
-sudo apk add rmtfs qmi-utils uim-selection soc-qcom-modem-systemd  # 蜂窝四件套（Alpine 仓）
-# 另需：rmtfs StartLimitIntervalSec=0 drop-in + uim-selection deactivate 容错行
-#       （补丁内容一行级，明细在私有工作区指纹表，未公开）
-```
+**蜂窝无需任何补装**：链腿（rmtfs/uim-selection/MM 件/qc 分解件等十三腿）r65 起已进
+设备包 depends，rootfs 自动带齐；数据面 = NM 标准形态自动拨号（profile
+autoconnect + boot 救援件在包）——插 SIM 卡即自动注册上网。
+NFC 用户态默认摘除照旧（设备包 mask，README 状态表）。
 
 ### 3.6 读回对不上？
 
@@ -196,11 +193,10 @@ sudo apk add rmtfs qmi-utils uim-selection soc-qcom-modem-systemd  # 蜂窝四�
 ## 5. 首 boot 验收清单（刷完必过一遍）
 
 ```bash
-ssh user@172.16.42.1 'uname -v'                    # ① #N = pkgrel+1（#N 定律）
+ssh user@172.16.42.1 'uname -v'                    # ① #N = pkgrel+1（本轮 = r131 → #132）
 ssh user@172.16.42.1 'cat /proc/asound/cards'      # ② 卡名 MEIZU20 注册
 ssh user@172.16.42.1 'ls /sys/class/backlight'     # ③ 背光在
-ssh user@172.16.42.1 'systemctl --failed'          # ④ 已知三件非回归：rmtfs activating/
-                                                   #    uim-selection start-limit / zram(若 r<r60)
+ssh user@172.16.42.1 'systemctl --failed'          # ④ 非零项对照 MANIFEST「已知非回归失败」表
 journalctl -b | grep -iE "error|fail" | head       # ⑤ 无新红
 ```
 触摸划两下、音量键、WiFi 能连上。全过 = 收工；有红 = 记 journal，回滚，慢慢查。
@@ -232,7 +228,7 @@ GUI 路径为主，逐项过；有异常先记 journal 再说，勿当场恋战�
 
 ```bash
 # 公开路径 = 用 Release 现役件重刷（A-2 同款，可单腿）：
-fastboot flash boot_b      mu-r91-350386e0.img        # 或 recovery_a / userdata 对应件
+fastboot flash boot_b      mu-r131-f51b3b09.img       # 或 recovery_a / userdata 对应件
 ```
 
 阶梯（从轻到重）：

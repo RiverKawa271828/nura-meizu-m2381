@@ -19,24 +19,26 @@
 
 ## 快速开始
 
-镜像 = **Nura（postmarketOS edge）+ phosh 桌面**（内置默认），刷完即完整系统：
+镜像 = **Nura（postmarketOS edge）+ plasma-mobile 桌面**（默认 UI），刷完即完整系统：
 内核包 + 设备包已烤进 rootfs；登录用户 `user`，密码 `1234`（root 命令用 `sudo`，同密码）。
+Release 同时提供 **phosh 版 rootfs**（双 UI 件制，同轮互替，想用哪个刷哪个）。
 
-**路径 A：下载即刷（推荐，无需构建）**——GitHub Release 下载三件套（boot + recovery + rootfs）
-与 `SHA256SUMS`，解压两个 gz 后四条命令：
+**路径 A：下载即刷（推荐，无需构建）**——GitHub Release 下载三件套（boot + recovery +
+rootfs，现役 Release = r131）与 `SHA256SUMS`，解压两个 gz 后四条命令：
 
 ```bash
 sha256sum -c SHA256SUMS                 # 全 OK 才继续
-fastboot flash boot_b      mu-r91-350386e0.img       # Mu-UEFI 固件（含设备树）
-fastboot flash recovery_a  esp-recovery-v71.img      # ESP = 内核引导腿
-fastboot flash userdata    meizu-meizu20-r91-phosh.img  # rootfs（⚠清空全部数据）
+fastboot flash boot_b      mu-r131-f51b3b09.img                 # Mu-UEFI 固件（含设备树）
+fastboot flash recovery_a  esp-recovery-v90.img                 # ESP = 内核引导腿
+fastboot flash userdata    meizu-meizu20-r131-plasma-mobile.img # rootfs（⚠清空全部数据）
 fastboot set_active b && fastboot reboot
 ```
 
-约 1 分钟起 phosh 桌面。**waydroid 已预装**（首次打开在线自拉官方 arm64_only 镜像）+
-**phosh 商店带 flatpak 支持**。**睡眠可直接用**：空闲自动睡（默认 5 分钟）+
-电源键/RTC 唤醒，睡眠期间 **WoWLAN 保持 WiFi 连接**（设备包自带服务，零配置）。
-已知小边角：唤醒后若无输入，桌面的空闲自动睡不自动重新武装——给一次输入即恢复，日常无感。
+约 1 分钟起 plasma 桌面。**睡眠可直接用**：s2idle 空闲自动睡 + 电源键/RTC 唤醒，
+睡眠期间 **WoWLAN 保持 WiFi 连接**（设备包自带服务，零配置），屏灭底噪 ≈0.58W。
+**插 SIM 卡即自动注册上网**（数据面全自动；短信可收发，语音未通见状态表）。
+首 boot 个别 unit 显示 failed / 向导期小毛病 = 已知非回归，对照
+[MANIFEST.md](MANIFEST.md)「已知非回归失败」表，不用慌。
 
 刷机前准备八项（BL 解锁 / Flyme 基线 / 回滚锚）与逐条验证、
 回滚救砖 → **[docs/FLASHING.md](docs/FLASHING.md)「快速路径 A：Release 直刷」**。
@@ -83,30 +85,37 @@ XBL → ABL → boot_b: Mu-UEFI (m2381Pkg) ──送核──→ 主线内核 (E
 为什么长这样、每件镜像内部是什么 → **[docs/DESIGN.md](docs/DESIGN.md)**（启动链原理与镜像解剖）；
 启动链完整逆向（stock ABL 反汇编级结论、为什么直刷必死、Mu/BootShim 如何工作、在你设备上的复现指南）→ **[docs/BOOT-CHAIN-RE.md](docs/BOOT-CHAIN-RE.md)**。
 
-## 硬件状态（2026-11-19 @ r95；本表只保现态，进度叙事在私有工作区 experiment-log）
+## 硬件状态（2026-11-29 @ 现役 #157 / Release r131；本表只保现态，进度叙事在私有工作区 experiment-log）
 
 **✅ 可工作**
-显示（120Hz OLED + 背光/自动亮度）｜触控｜GPU 加速｜WiFi 双频含 5G（睡眠保连接 WoWLAN）｜
-蓝牙（含音频输出 + BLE HID 键鼠/手柄）｜充电（PD）+ 电池电量计｜扬声器播放（直驱路径，干净
-无杂音；听筒留通话）｜视频硬解（H.264）｜传感器四类 + 转屏｜震动（AW8697）｜zram｜Docker 容器｜
-NCM USB 网络（调试通道）｜**suspend（s2idle：空闲自动睡 + 电源键/RTC 唤醒 + WoWLAN 保链路）**。
+显示（OLED，60–144Hz 多档刷新 + 背光/自动亮度）｜触控｜GPU 加速｜WiFi 双频含 5G（睡眠保连接
+WoWLAN）｜蓝牙（含音频输出 + BLE HID 键鼠/手柄）｜充电（PD）+ 电池电量计（µAh 单位已修）｜
+扬声器播放（直驱路径，干净无杂音；听筒留通话）｜视频硬解（H.264/HEVC/VP9）｜传感器四类 +
+转屏（幅值门/投票门，动中不乱翻）｜震动（AW8697）｜**蜂窝：5G NR registered + 插卡即用全自动
+数据 + 双卡切换 + 短信收发（移动卡；广电卡待 VoLTE 开通）**｜**相机：后置广角 3P9 =
+plasma-camera GUI 拍照全链（预览/快门/落盘/查看）**｜**手电筒/闪光灯（SY7808 双芯，plasma
+快捷开关已接线）**｜**状态灯特效 Meizu20-Tools（开机动画/流光/呼吸/骰子/摇动联动）**｜
+zram｜Docker 容器｜NCM USB 网络（调试通道）｜**suspend（s2idle：空闲自动睡 + 电源键/RTC
+唤醒 + WoWLAN 保链路；屏灭底噪 ≈0.58W，s2idle 睡态 ≈0.45W）**。
 
-**◐ 实验态（开发机已通；Release rootfs 默认仍摘除）**
-蜂窝数据（**registered/PS attached + QMAP 数据通路端到端：ping/HTTP/HTTPS 实测通，
-plasma-nm 托盘蜂窝状态可见**；短信/语音/双卡未验证，解封与数据配方在私有工作区
-`tools/cellular/README.md`）｜USB-C host/扩展坞（typec 栈已点亮，整机实测随手验）｜Waydroid。
+**◐ 攻坚中/实验态**
+GN5 50MP 主摄（**驱动 ACK 达成**，残墙 = MIPI 出帧：传感器 TX↔PHY 锁定线域，stock 真值
+全在案）｜GD2 前摄（参数面贴 stock 后零包依旧 = FW 内部态域，挂深候补）｜后置景深 5E9
+（未开工，配方同 GN5）｜Waydroid（r84 rootfs 实证零补丁跑通；plasma rootfs 未随装）｜
+USB-C host/扩展坞（typec 栈已点亮，整机实测随手验）。
 
 **◐ 挂起（战役冻结、判决与素材都在档，复燃有路径）**
-NFC（芯片应答、NCI init 不完成；**用户态默认摘除**）。
+NFC（ST NCI 芯片活体实锤，a80000 I3C 模式定谳；**用户态默认摘除**）｜GNSS（引擎启动
+GeneralError 46 = modem 内部 PDS/EFS 域，非固件缺料）。
 
 **✗ 不可工作**
-录音/麦克风（SWR 域 bring-up，大后期）｜相机（平台已开放，传感器驱动未做）｜指纹｜GNSS（随蜂窝，未开）｜
-通话音频（modem 语音会话层缺，主线普遍态；呼叫信令面待验证）｜DP 视频外接（板上未焊 fsa4480，判负终审）｜
-深睡 MPM/AOSS（大后期；普通 sleep 已可用见 ✅）｜IR/UWB（身份未定）。
+录音/麦克风（SWR 域物理层断，capture 三层已通如实边界）｜通话音频（modem 语音会话层 =
+AGM voice session，远期；前置 = 运营商 IMS 订阅）｜指纹｜DP 视频外接（板上未焊 fsa4480，
+判负终审）｜深睡 MPM/AOSS（大后期；普通 s2idle 已可用见 ✅）｜IR/UWB（身份未定）。
 硬件不存在：3.5mm 耳机孔、SD 卡槽。
 
-> Release rootfs 的蜂窝/NFC 默认摘除是省电与稳定性的**拍板形态**（设备包随包 mask），
-> 不是功能缺失；开发机上的蜂窝现态 = 手工解封态。
+> 蜂窝用户态已随设备包全自动化（插卡即用，NM 标准形态）；NFC 用户态默认摘除仍是
+> 拍板形态（省电与稳定），不是功能缺失。
 
 ## 三条红线（先读再动手）
 
@@ -118,10 +127,10 @@ NFC（芯片应答、NCI init 不完成；**用户态默认摘除**）。
 
 | 记号 | 例子 | 含义 |
 |---|---|---|
-| `r91` | `mu-r91-*.img`、`meizu-meizu20-r91-phosh.img.gz` | **发布轮次** = 内核包 pkgrel，每出一轮 +1。同轮三件（boot / recovery / rootfs）**必须配对使用**，别混搭旧轮。r86 起 rootfs 件名带 UI 后缀（如 `meizu-meizu20-r91-phosh.img.gz`） |
-| `v71` | `esp-recovery-v71.img.gz` | **ESP 版本**，独立计数，每换一次内核腿 +1（与 r 轮无换算关系，v71 恰好陪 r91） |
-| `#92` | 上机 `uname -v` | 内核编译号 = **r + 1**（pkgrel+1 烤进内核）。上机第一验证点：看到 #92 = r91 内核真的在跑 |
-| `350386e0` | `mu-r91-350386e0.img` | 镜像 sha256 前 8 位，防伪 + 刷后 dd 读回对拍用 |
+| `r131` | `mu-r131-*.img`、`meizu-meizu20-r131-plasma-mobile.img.gz` | **发布轮次** = 内核包 pkgrel，每出一轮 +1。同轮三件（boot / recovery / rootfs）**必须配对使用**，别混搭旧轮。r86 起 rootfs 件名带 UI 后缀（如 `meizu-meizu20-r131-plasma-mobile.img.gz`；phosh 版同名异后缀） |
+| `v90` | `esp-recovery-v90.img.gz` | **ESP 版本**，独立计数，每换一次内核腿 +1（与 r 轮无换算关系，v90 恰好陪 r131） |
+| `#132` | 上机 `uname -v` | 内核编译号 = **r + 1**（pkgrel+1 烤进内核）。上机第一验证点：看到 #132 = r131 内核真的在跑 |
+| `f51b3b09` | `mu-r131-f51b3b09.img` | 镜像 sha256 前 8 位，防伪 + 刷后 dd 读回对拍用 |
 
 设计细节与 #N 定律原理 → [docs/DESIGN.md](docs/DESIGN.md)；现役各件对应哪版 → [MANIFEST.md](MANIFEST.md)；**升级操作 → [docs/UPGRADE.md](docs/UPGRADE.md)**。
 
