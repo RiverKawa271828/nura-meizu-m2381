@@ -1,0 +1,61 @@
+# flashlight 快捷开关接线卡 — device r90 torch-mirror
+
+> **状态：✅ 全链实测通过（2026-11-28 深夜）｜⏳ 待用户 plasma 开关眼判**。
+> 附随 r6 线（[meizu20-tools-r6-card](meizu20-tools-r6-card-20261128.md)）的用户追问
+> 「plasma 的 flashlight 开关不能控制闪光灯，没接线吗？」。
+
+## 1 · 定谳（源码级 + 设备实测）
+
+plasma-mobile v6.8.3 `quicksettings/flashlight/flashlightutil.cpp` 选灯逻辑：
+
+```c
+udev_enumerate_add_match_sysname(enumerate, "*:torch");
+udev_enumerate_add_match_sysname(enumerate, "*:flash");
+// 首个 color=="white" 命中即 break；kauth helper 写其 brightness
+```
+
+- 本机 LED 四节点：`power-led` / `white:flash`（pm8550）/ `white:flash_1/2`
+  （sy7808 活体）。glob 只沾 `white:flash` = **pm8550 死通道**（灯电流由
+  SY7808 内部 boost 供，stock 时代判词 = 写它永黑）→ plasma 拨开关写死节点。
+- 真灯 `white:flash_1/2` 不沾 glob（`:flash` 要求结尾），sysname 无法用户态
+  改名；DT/内核/plasma-mobile 三条重路都不合适（相机线 owns 内核；
+  plasma-mobile 全量重构建数小时级）。
+- **brightness 写不发 uevent**（udevadm monitor 实测 0 条 change）→ udev
+  RUN 镜像路线死。上游 master（6.9+）同样未修（glob 原样）。
+
+## 2 · 修法 = 0.4s 轮询镜像（device r90 两件，pmaports `2b3199f`）
+
+- `meizu-torch-mirror.sh`（/usr/lib/meizu20/）：读死节点 brightness，
+  非零 → 镜像 torch level 17（=300mA stock 钳）到 flash_1/2 双芯；0 → 灭。
+  rmmod 窗（ringlight ExecStartPre）自动重置重放；s2idle 冻结期零唤醒。
+- `meizu-torch-mirror.service`：Type=simple + Nice 19 + CPUWeight 10，
+  preset enable（fresh 装机开箱可用）。
+- plasma 状态机自洽：torchEnabled 读死节点 brightness（镜像不回写死节点，
+  防事件环）；rmmod 弹窗后驱动重置灯灭，plasma 下次拨动即恢复。
+
+## 3 · 部署与实测（22:47）
+
+- device r90 上机（`apk add /tmp/dev-r90b.apk` 直装 RC=0）+ 手工
+  `systemctl enable --now meizu-torch-mirror.service`（preset 只作用新装机）。
+- 实测：写 `white:flash/brightness=255` → ≤1s 内 flash_1/2 = **17/17 双芯
+  点亮**；写 0 → 0/0 熄灭 ✓。plasma 开关眼判 = 用户。
+
+## 4 · 坑册
+
+- **devsh 长复合命令「假死」真剧**：session stdout 丢失但设备侧 shell 继续——
+  尾部 `rm` 会照常执行（本轮 apk 被孤儿 shell 删掉 → 后续安装 "no such
+  package" 假象）。律 = push→install→verify 拆小步、rm 永不与安装同命令。
+- **`apk add -u <file>` 级联副作用**：-u 会顺带升级依赖到 repo 最新
+  （alpine-release/vips 等 9 包）——单包精确安装用裸 `apk add <file>`。
+- apk 孤儿占锁：锁主 = `systemd-inhibit --who=apk flock` 孤儿；下载期杀主
+  进程安全，commit 期禁杀。
+- pmaports pre-commit 有 checksum 卡口（改包内文件必须同步 sha512sums——
+  官方 `pmbootstrap checksum` 在 systemd-run 下输出会被吞，手工 hashlib 直算
+  兜底，照 r6 轮先例）。
+
+## 5 · 残面
+
+- plasma 开关眼判（用户）；arm→开机动画与 torch 并发语义（rmmod 窗内 plasma
+  拨动 = 状态丢失，重拨恢复）已验路径可接受。
+- 上游根治候补：plasma-mobile glob 放宽（`*:flash*`）或按 LED_FUNCTION_FLASH
+  属性选灯——未来 plasma-mobile 升级窗顺手提 patch。
