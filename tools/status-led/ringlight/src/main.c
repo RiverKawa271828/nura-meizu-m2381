@@ -19,9 +19,12 @@ static void on_sig(int s) { (void)s; g_stop = 1; }
 static void usage(void) {
 	fprintf(stderr,
 		"usage: ringlight <command>\n"
-		"  chase | flow | breath | alternate | breath2 | random\n                           run an effect (Ctrl-C to stop)\n"
+		"  chase | flow | breath | alternate | breath2 | random | dice\n"
+		"                           run an effect (Ctrl-C to stop)\n"
 		"  boot                     boot animation: effect from config ('off' =\n"
 		"                           dark); stops 10s after graphical.target\n"
+		"  live                     run the current mode with no boot deadline\n"
+		"                           (shake trigger path; one-shot dice ends itself)\n"
 		"  mode <chase|flow|breath> select the boot effect\n"
 		"  off                      lights off (manual kill switch)\n"
 		"effects:\n");
@@ -91,6 +94,14 @@ int main(int argc, char **argv) {
 		boot_arm(BOOT_CAP_MS);
 		fprintf(stderr, "ringlight: boot, effect=%s, cap=%llds\n", mode,
 			BOOT_CAP_MS / 1000);
+	} else if (!strcmp(argv[1], "live")) {
+		/* interactive run (shake trigger / manual): no boot deadline.
+		 * One-shot effects (dice) exit on their own; the unit caps at
+		 * RuntimeMaxSec. */
+		read_boot_mode(mode, sizeof mode);
+		if (!strcmp(mode, "off"))
+			return 0;
+		fprintf(stderr, "ringlight: live, effect=%s\n", mode);
 	} else {
 		snprintf(mode, sizeof mode, "%s", argv[1]);
 	}

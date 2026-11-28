@@ -4,3 +4,7 @@
 # time — round 136: both arm and Lights off must confirm). The mode file
 # /var/lib/ringlight/mode (tmpfiles seed: "off") holds the armed effect.
 disable ringlight-boot.service
+# Shake-trigger daemon runs from boot; it idles unless the user switch
+# /var/lib/ringlight/sensor says "on" (default off — that switch needs no
+# privilege, it only gates reaction to shakes).
+enable ringlight-sensor.service

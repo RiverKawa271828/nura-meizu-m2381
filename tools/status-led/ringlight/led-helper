@@ -2,7 +2,10 @@
 # led-helper — root helper for Meizu20-Tools (invoked via pkexec; polkit
 # action org.meizu20.tools.led-control, auth_admin every time).
 #   arm <effect> : write the mode file, enable + restart the boot unit
-#   off          : write "off", disable + stop the boot unit (master off)
+#   off          : disable the boot unit + stop both units (master off).
+#                  The mode file is NOT overwritten — the last armed effect
+#                  survives so the GUI master switch can restore it (round
+#                  139); bootMode is derived from unit state, not the file.
 # Anything else: refuse. Unit file ops stay inside this one script so the
 # polkit surface is exactly one custom action, not systemd unit management.
 set -e
@@ -14,7 +17,7 @@ case "$1" in
 arm)
 	[ $# -eq 2 ] || exit 2
 	case "$2" in
-	chase|flow|breath|alternate|breath2|random) ;;
+	chase|flow|breath|alternate|breath2|random|dice) ;;
 	*) exit 2 ;;
 	esac
 	printf '%s\n' "$2" > "$MODE_FILE"
@@ -22,9 +25,8 @@ arm)
 	/usr/bin/systemctl restart "$UNIT"
 	;;
 off)
-	printf 'off\n' > "$MODE_FILE"
 	/usr/bin/systemctl disable "$UNIT" || true
-	/usr/bin/systemctl stop "$UNIT" || true
+	/usr/bin/systemctl stop "$UNIT" ringlight-live.service || true
 	;;
 *)
 	exit 2

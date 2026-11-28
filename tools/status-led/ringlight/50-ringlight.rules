@@ -7,3 +7,15 @@ polkit.addRule(function(action, subject) {
 		return polkit.Result.YES;
 	}
 });
+
+/* Shake trigger (round 139): the sensor daemon restarts the interactive
+ * unit password-free. Scoped by CALLER system unit (the r6 lesson: this
+ * action cannot be scoped by target name for arbitrary callers, but this
+ * caller only ever touches ringlight-live). */
+polkit.addRule(function(action, subject) {
+	if (action.id == "org.freedesktop.systemd1.manage-units" &&
+	    subject.systemUnitName == "ringlight-sensor.service" &&
+	    action.lookup("unit") == "ringlight-live.service") {
+		return polkit.Result.YES;
+	}
+});

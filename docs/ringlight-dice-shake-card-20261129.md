@@ -1,0 +1,76 @@
+# ringlight-dice-shake-card-20261129 — ⓕ 丢骰子 + 摇动联动 + 总开关 + 旋屏迟滞（meizu20-tools 0.2.0-r11 / iio-sensor-proxy 3.9-r4）
+
+> **状态：✅ 实现/构建/上机/实弹全收官（摇动链路用户实弹打穿：三次摇掷 dice 3→2→2
+> 全落 journal）；残面 = 旋屏手感 + 摇动灵敏度眼判可调**。独立会话，相机线零接触。
+
+## 0 · 设计决策（用户逐条拍板）
+
+- **骰面编码 = 亮灯数即点数**（1-6 环上直接数灯，每掷随机旋转防重样）
+- **翻滚 3s**（合法骰面闪切，40→150ms 递减减速）→ **闪三下每次 0.5s（亮 0.4+灭 0.1）**
+  → **定格 5s → 自退**（一次性；journal `dice = N` = 免眼判验证通道）
+- **开机/摇动分流**：「开机是开机的事」——摇动走新 `ringlight-live` 单元
+  （600s 上限，dice 自退、其他效果长演），开机单元只管开机；两者 `Conflicts=`
+  互斥防抢芯
+- **摇动开关单独做**（Motion 卡），免密——密码保护灯与开机自启持久态，
+  开关只是本地响应门（`/var/lib/ringlight/sensor` 文件，tmpfiles 用户可写）
+- **Lights off 右侧加总开关**：checked = armed 态；取消 = Lights off、
+  勾上 = masterOn 恢复上次模式（双向密码对称）；helper off **不再清 mode
+  文件**（上次模式可恢复），GUI preview 恢复改回写文件原值（防灭灯态冲掉记忆）
+
+## 1 · 关键探针事实（设计地基）
+
+- **本机加速度计原始数据只有 libssc 一条通道**：无 IIO sysfs、无 input 加速度
+  设备；plasma 旋屏 = iio-sensor-proxy 的 **ssc 后端**（udev 记录
+  `IIO_SENSOR_PROXY_TYPE=ssc-accel`）→ 摇动检测直接链 **libssc 0.4.4**（proxy
+  同款客户端库，LGPL，-dev 头文件在仓库）
+- 旋屏阈值硬编码在 proxy 的 `orientation.c`（35° 切换门限 + 5° 同类迟滞），
+  35~45° 静握区来回翻 = 「过灵」根因
+- 本机 iio-sensor-proxy = pmaports **temp/ 自己的 fork**（3.9-r3，四枚 liuqin
+  SSC 稳定性补丁 0003-0006 在身）→ 迟滞补丁 = 0007 叠加，pkgrel 4
+
+## 2 · 实现（r11 全件）
+
+| 件 | 内容 |
+|---|---|
+| `src/eff_dice.c` | 一次性序列；种子 time^pid^单调钟（GUI 连点不重样）；定格分 500ms 块响应 SIGTERM（r11：摇动重触发不再排队等满 5s） |
+| `src/main.c` | `ringlight live` = 无开机节律运行模式（dice 自退，600s 单元上限） |
+| `src/ringlight-sensor.c` | libssc accel（new_sync→open_sync→measurement 信号）→ 高通命中 3 次/350ms（Δ≥6 m/s²）→ 冷却 2.5s → `systemctl restart ringlight-live`；守卫序 = 开关缓存(1s) → 冷却 → armed 检查（`is-enabled` 退出码判，防 "disabled" 含 "enabled" 子串坑；r11 捕获子进程 stdout 防 journal 漏行）；启动重试 ~150s（sensorspd 会话晚到） |
+| `ringlight-live.service` | Conflicts=boot；同款 rmmod/modprobe 编排；无 [Install]（永不自启） |
+| `ringlight-boot.service` | +Conflicts=live（arm/preview 自动压停长演） |
+| `led-helper` | arm 白名单 +dice；off = disable+停双单元**保留 mode 文件** |
+| `50-ringlight.rules` | +按调用方放行（subject.systemUnitName==ringlight-sensor 且目标=live）——r6「动作粒度不可控」教训的正确姿势 |
+| GUI | Dice 行（Repeater 复用）+ Motion 卡 FormSwitchDelegate（免密）+ Power 总开关（密码，Qt.binding 重挂）+ RingCtl sensorOn/sensorSet/masterOn + preview 恢复保文件原值 |
+| 打包 | source= 25 项平铺；build 三编译线（引擎显式列表防 sensor 混链）；depends += libssc、makedepends += glib-dev libssc-dev libqmi-dev；preset +enable ringlight-sensor |
+
+## 3 · 验证实录
+
+- **dice 一次性序列**（live 单元）：00:32:25 起 → 00:32:30 `dice = 4` →
+  00:32:35 exit clean，节拍与设计逐秒吻合
+- **Conflicts**：live(flow) active → restart boot → live 瞬间 inactive ✓
+- **摇动实弹**（用户）：开关经 GUI 置 on（免密 ✓）→ 三次摇掷 dice 3/2/2
+  全落 journal，冷却与免密 restart 全通
+- GUI offscreen rc=143；failed=0；mode 文件无损
+- **apk3 小坑**：升级后 `apk info | head -1` 显示的是仓里可用版（Alpine r2），
+  安装真值以 `apk policy` 为准（installed = r4/r11 ✓）
+
+## 4 · 旋屏迟滞（temp/iio-sensor-proxy 3.9-r4）
+
+- 0007 = `orientation.c`：**基阈值 35° 不变 + 10° 离开迟滞**（换向需对侧旋转
+  超 45°），35~45° 静握不再翻；0003-0006 不碰 orientation.c，上下文干净
+- 构建上机一次过，proxy active + HasAccelerometer=true；**手感眼判挂用户**
+  （嫌仍灵/过钝 → 只动 THRESHOLD_HYSTERESIS 一个常数重出 r5）
+
+## 5 · 眼判清单（残面）
+
+1. GUI：Dice 行预览（免密）掷一次；Motion 开关关→摇动不响应、开→摇动触发
+2. 摇动 dice：翻滚 3s → 闪三下 → 定格 5s → 自动灭；连摇重掷
+3. 摇动其他模式（flow 等）：长演至 600s 上限/再摇重开/Lights off 收
+4. 总开关：灭灯→开关勾上恢复上次模式（弹密码）；亮着→取消=全灭（弹密码）
+5. 旋屏手感：35~45° 静握应钉住不翻；换向需明显倾斜
+
+## 6 · 调参位（眼判不满意时动这里）
+
+- 摇动灵敏度：`ringlight-sensor.c` HIT_DELTA(6 m/s²)/HIT_COUNT(3)/
+  HIT_WINDOW_MS(350)/COOLDOWN_MS(2500)
+- 骰子节奏：eff_dice.c 顶部宏（TUMBLE_MS/BLINK_*/HOLD_MS）
+- 旋屏迟滞：temp/iio-sensor-proxy `THRESHOLD_HYSTERESIS`(10)，pkgrel 顺延

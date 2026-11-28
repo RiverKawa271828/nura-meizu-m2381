@@ -20,7 +20,8 @@ FormCard.FormCardPage {
 		{ key: "breath",    name: qsTr("Breath"),    desc: qsTr("Stepped sine, dark hold") },
 		{ key: "alternate", name: qsTr("Alternate"), desc: qsTr("1/3/5 ↔ 2/4/6 blink") },
 		{ key: "breath2",   name: qsTr("Breath2"),   desc: qsTr("1/3/5 vs 2/4/6 anti-phase breath") },
-		{ key: "random",    name: qsTr("Random"),    desc: qsTr("Router-style random blinks") }
+		{ key: "random",    name: qsTr("Random"),    desc: qsTr("Router-style random blinks") },
+		{ key: "dice",      name: qsTr("Dice"),      desc: qsTr("Throw: lit lamps = value, 1-6") }
 	]
 
 	Kirigami.InlineMessage {
@@ -73,12 +74,41 @@ FormCard.FormCardPage {
 		}
 	}
 
+	FormCard.FormHeader { title: qsTr("Motion") }
+
+	FormCard.FormCard {
+		// Shake trigger switch: password-free by design — it only gates
+		// reaction to shakes, no light state or unit enable involved.
+		// The sensor daemon watches this file (default off).
+		FormCard.FormSwitchDelegate {
+			text: qsTr("Shake to play")
+			description: qsTr("Shake the phone: dice throws once, other modes restart")
+			checked: ringctl.sensorOn
+			onToggled: ringctl.sensorSet(checked)
+		}
+	}
+
 	FormCard.FormHeader { title: qsTr("Power") }
 
 	FormCard.FormCard {
 		FormCard.FormButtonDelegate {
 			text: qsTr("Lights off")
-			onClicked: ringctl.lightsOff()
+
+			// Master switch: checked = a mode is armed. Both directions
+			// prompt for the password (arm/off symmetry, r6); re-arm the
+			// binding after the imperative toggle like the mode rows do.
+			trailing: Switch {
+				checked: ringctl.bootMode !== "off"
+				onToggled: {
+					if (checked)
+						ringctl.masterOn()
+					else
+						ringctl.lightsOff()
+					checked = Qt.binding(function() {
+						return ringctl.bootMode !== "off"
+					})
+				}
+			}
 		}
 	}
 }

@@ -1,0 +1,12 @@
+[Unit]
+Description=RingLight shake trigger (libssc accelerometer, switch-gated)
+After=multi-user.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/ringlight-sensor
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

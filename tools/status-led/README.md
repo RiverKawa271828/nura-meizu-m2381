@@ -223,6 +223,7 @@ ringlight-gui                     # GUI（普通用户，抽屉图标 = Meizu20-
 | `ringlight alternate` | 双芯片分组交替（1/3/5=B 芯 ↔ 2/4/6=A 芯，芯片级切换） |
 | `ringlight breath2` | 反相分组对比度（135↔246 交错，峰值 L6） |
 | `ringlight random` | 随机寻址 + 最低档恒流（路由器式） |
+| `ringlight dice` | 一次性序列全链（3s 翻滚 → 闪三下 → 定格 5s → 自退，journal `dice = N` 判值） |
 
 全亮路径另见 §7 驱动 torch（300mA 钳）。灯序异常 → §1 映射表；某颗不亮 →
 该 sink 使能位/接线；整体不亮 → EN/驱动状态（§2）。
@@ -244,6 +245,16 @@ ringlight-gui                     # GUI（普通用户，抽屉图标 = Meizu20-
   `c[]` 首轮未初始化 UB（未选中灯显式写 0）。实弹验证 = 播种全 sink 残留
   17 + 10Hz 采样：全程零条「使能亮+电流 17」，首帧前 0x01=0x08（暗）。
   顺手小坑：probe 后节点名 = `white:flash_1/2`，`grep -c sy7808` 永远 0。
+- **骰子 + 摇动联动（r10/r11）**：dice = 亮灯数即点数（随机旋转防重样），
+  一次性序列（翻滚 3s 减速 → 闪三下 0.4+0.1 → 定格 5s → 自退），种子
+  time^pid^单调钟防连点重样。摇动 = `ringlight-sensor`（libssc 加速度计，
+  本机原始数据只有这一条通道：无 IIO sysfs、无 input 设备）→
+  `systemctl restart ringlight-live`（免密 = polkit 按**调用方** systemUnit
+  精确放行；master-off 时 armed 检查拒触发）。分流 = 摇动走 live 单元
+  （600s 上限；dice 自退、其他效果长演），开机单元只管开机（两者
+  Conflicts= 互斥防抢芯）。开关 = `/var/lib/ringlight/sensor`（tmpfiles
+  用户可写，免密；默认 off，daemon 关时休眠）。守卫律：先电流后使能、
+  判据 = journal（`dice = N` / `shake -> restart`）。
 - pmbootstrap 构建通道 = 宿主环境专用（ZCode 会话容器无 CAP_MKNOD，native
   chroot 起不来）；设备侧 abuild 直构 + 本机签名钥（`/etc/apk/keys/`）受信安装。
 - 二进制勿放 `/usr/local/bin`（影子包内 `/usr/bin`）。

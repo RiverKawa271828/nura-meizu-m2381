@@ -1,6 +1,7 @@
 [Unit]
 Description=RingLight status LED boot animation (SY7808 ring flash)
 After=multi-user.target
+Conflicts=ringlight-live.service
 
 [Service]
 Type=simple

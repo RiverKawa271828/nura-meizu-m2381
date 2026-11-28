@@ -1,0 +1,16 @@
+[Unit]
+Description=RingLight interactive show (shake-triggered, one live run)
+After=multi-user.target
+Conflicts=ringlight-boot.service
+
+[Service]
+Type=simple
+# leds_sy7808 owns the i2c client via leds class; raw i2c needs it gone.
+# Retry: the module may still be mid-autoload at trigger time.
+ExecStartPre=/bin/sh -c 'for i in 1 2 3 4 5; do rmmod leds_sy7808 2>/dev/null && break; sleep 0.5; done; exit 0'
+ExecStart=/usr/bin/ringlight live
+# Always reload the driver on ANY exit (incl. RuntimeMaxSec kill):
+# probe re-initializes registers -> torch/strobe fully back, lamps off.
+ExecStopPost=/bin/sh -c 'modprobe leds_sy7808 2>/dev/null; exit 0'
+RuntimeMaxSec=600
+Restart=no

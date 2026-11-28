@@ -1,18 +1,19 @@
 # Maintainer: nura-meizu-m2381 <dev@nura-meizu-m2381.invalid>
 # Status LED ring effects for Meizu 20 (dual SY7808 ring flash, 6 lamps).
 # Modular C engine: one effect = src/eff_<name>.c + one line in src/effects.c.
-# Canonical dev tree: nura repo tools/status-led/ringlight/ (keep byte-identical,
-# device-meizu-meizu20 r4 overlay-sync convention).
+# Shake trigger = src/ringlight-sensor.c (libssc accel -> systemctl restart
+# ringlight-live). Canonical dev tree: nura repo tools/status-led/ringlight/
+# (keep byte-identical, device-meizu-meizu20 r4 overlay-sync convention).
 pkgname=meizu20-tools
 pkgver=0.2.0
-pkgrel=9
-pkgdesc="Meizu 20 toolbox: LED ring effects (chase/flow/breath) + boot animation + Kirigami GUI"
+pkgrel=11
+pkgdesc="Meizu 20 toolbox: LED ring effects + dice + shake trigger + boot animation + Kirigami GUI"
 url="https://postmarketos.org"
 license="MIT"
 arch="aarch64"
-depends="kirigami kirigami-addons"
+depends="kirigami kirigami-addons libssc"
 options="!check !archcheck !pmb:crossdirect"
-makedepends="qt6-qtbase-dev qt6-qtdeclarative-dev"
+makedepends="qt6-qtbase-dev qt6-qtdeclarative-dev glib-dev libssc-dev libqmi-dev"
 # C tree and GUI sources are declared FLAT in source= on purpose:
 # - abuild 3.18 keys checksums/verify by basename (filename_from_uri =
 #   ${1##*/}) — subdirectory source entries can never checksum-verify;
@@ -26,6 +27,8 @@ source="
 	50-ringlight.rules
 	80-ringlight.preset
 	ringlight-boot.service
+	ringlight-live.service
+	ringlight-sensor.service
 	meizu20-tools.desktop
 	ringlight.conf
 	org.meizu20.tools.policy
@@ -41,6 +44,8 @@ source="
 	eff_alternate.c
 	eff_breath2.c
 	eff_random.c
+	eff_dice.c
+	ringlight-sensor.c
 	main.cpp
 	Main.qml
 	LightShowPage.qml
@@ -49,12 +54,21 @@ srcdir="$startdir/abuild-scratch"
 builddir="$srcdir"
 
 build() {
-	# C engine + Qt GUI from the source= symlinks in $srcdir
-	gcc $CFLAGS -o "$builddir"/ringlight "$srcdir"/*.c
+	# C engine: explicit list — ringlight-sensor.c must NOT glob in (it
+	# links glib/libssc, the engine stays dependency-free)
+	gcc $CFLAGS -o "$builddir"/ringlight \
+		"$srcdir"/core.c "$srcdir"/effects.c "$srcdir"/main.c \
+		"$srcdir"/eff_chase.c "$srcdir"/eff_flow.c "$srcdir"/eff_breath.c \
+		"$srcdir"/eff_alternate.c "$srcdir"/eff_breath2.c \
+		"$srcdir"/eff_random.c "$srcdir"/eff_dice.c
+	# Qt GUI
 	/usr/lib/qt6/libexec/moc "$srcdir"/main.cpp -o "$builddir"/main.moc
 	g++ -O2 $CXXFLAGS -I"$builddir" "$srcdir"/main.cpp \
 		-o "$builddir"/ringlight-gui \
 		$(pkg-config --cflags --libs Qt6Quick Qt6Qml)
+	# shake trigger (glib + libssc; libssc.pc Requires pulls qmi-glib)
+	gcc $CFLAGS -o "$builddir"/ringlight-sensor "$srcdir"/ringlight-sensor.c \
+		$(pkg-config --cflags --libs libssc) -lm
 }
 
 package() {
@@ -62,12 +76,18 @@ package() {
 		"$pkgdir"/usr/bin/ringlight
 	install -Dm755 "$builddir"/ringlight-gui \
 		"$pkgdir"/usr/bin/ringlight-gui
+	install -Dm755 "$builddir"/ringlight-sensor \
+		"$pkgdir"/usr/bin/ringlight-sensor
 	install -Dm644 "$srcdir"/Main.qml \
 		"$pkgdir"/usr/share/ringlight/Main.qml
 	install -Dm644 "$srcdir"/LightShowPage.qml \
 		"$pkgdir"/usr/share/ringlight/LightShowPage.qml
 	install -Dm644 "$srcdir"/ringlight-boot.service \
 		"$pkgdir"/usr/lib/systemd/system/ringlight-boot.service
+	install -Dm644 "$srcdir"/ringlight-live.service \
+		"$pkgdir"/usr/lib/systemd/system/ringlight-live.service
+	install -Dm644 "$srcdir"/ringlight-sensor.service \
+		"$pkgdir"/usr/lib/systemd/system/ringlight-sensor.service
 	install -Dm644 "$srcdir"/80-ringlight.preset \
 		"$pkgdir"/usr/lib/systemd/system-preset/80-ringlight.preset
 	install -Dm644 "$srcdir"/meizu20-tools.desktop \
@@ -83,25 +103,29 @@ package() {
 }
 
 sha512sums="
-cfeba1992c769f4ed1c0f6a9cc1d3a0d89219d0d1f540454e70e61c0422b83d451ba37ce6850ad987ce287ade52a7690f9556939acbd88cd6467eb86fb494d89  50-ringlight.rules
-9e6641abc063299fa0f56acc79c0fa3b9d14ad8f4b183a011c68e39caccf9d092865c427cc4fc6d4e35a2cc8c334c91cc5d3f7311c3d194904237264d243f1df  80-ringlight.preset
-b4243281953cd06e917ca2b67410b37b5e2eeaff98382d9ce85686ec963545fa0709dc710341dc9c3798e13acd4ce2f66818d4b8bf652cf8c9132f29175c7423  ringlight-boot.service
+d0b9ed6a7b1f222a2094c983058a2f6ef1530487b51fc3083c7de880362c71cec0ddb22cb7672c848c6090681e431d556e0c73716ee62df0ac11da54ba33efc5  50-ringlight.rules
+df7cbe893ab5da143f33e2d8006afbed71177a07c12fba5e4f5f4fc808ad413d2a6dda566db4b1c0651af4130ca5b9fe7232a06496b196375e74dc9d94d297b0  80-ringlight.preset
+c88324b77b2c8df4cb1e825abdf2223e3fa2e5c6f8f1c594dec2ebb76f22d1d5b05fb2dafed21e584c8f5d9ceceb633aee36e29a35fb602b40f5d337a0ad51fa  ringlight-boot.service
+4f9f024ba3c9879ad3e349f584880c32e5a48d5910350f02af7ab3fe54d9f01aee3c71077ae94fa9de3de21e6507fd77d68b542b3f08b5b40b30ef1a3ea4f38a  ringlight-live.service
+a9a567a717a4528eb309cac0f89a9168684fc88cdf915b672f8a32a637c5b2a5747e9947736c349f7b43f7f98787b9a6d7ce9f57b442708338479ae56ae5572f  ringlight-sensor.service
 8a56cd04956c7f775275b73f0ce9985c7ac55b3c9940efc7887f9d6a030c3446e2eb013b571cac3620952731c9b0631f8698080acee6720de2155a9c3d101ac1  meizu20-tools.desktop
-bd5d5999c2f2d5e28406139984d3e097f8be4c23bc92490da4a25fae56ed9a7cb19f276ad00017519cc4348efa7ef3d63fb43becde0ea0eea677a75658647d83  ringlight.conf
+ae061295d2b503cf578bb74e5ef68ee0cd6cd911e1e8491fadc9481f94b61c8421aec392ac94773f9a87b6dbe653bab7b437bec4e57c0e643090234b1a602167  ringlight.conf
 d7a1de7baeb339856631e3946deee1d3a01a06349d5b456fed257dd816e7beadcd3c3e266a40d05594ee39119d58a531138c8d438f74848312a188817d10d1f8  org.meizu20.tools.policy
-07c2e8a00c0c1815ce06982c6e66a11662dbafa102b7f0c176f057dff879bc27eae618e162bf28fb06949f7befc5a889b0af36f2e2d0c0c14248e9010e4a328f  led-helper
+d08ac571b26430df3890dec5bacf33acdbd4ca5533f071847dbf7303256046ef0b08cbffad0c9e5344e01090f3d679de56bc4e17bcfcc0d4d2de8aa57104633a  led-helper
 7f4bbfcf2beeeabd2adfb50774fcedde2aadc790b0e721f150b7cb063a0bcf338172840ea0fc84778ccbfae15c5a51bcaa8de975d25343a7371ab945048de21a  core.c
 88e4d4cae6aebb0bea3e77771f9c6d01c8c7089195c6a846d4c6637c2b3abf389b33480969e6a59ccb7fc5f7010cf9364c7bb3e8cb7d6822ef2ca4a9b4234bb5  core.h
-9933f7c4862624b818dae7ab363e59ea3c6705963fc3fda44e3cc6e2ced6fc432ea716b2e7241323e5a66290eab3d8f1d9abc70d6402fcbe7e16c3f4c6dacb72  effects.c
+727c5d66605146c46fc437894c5001c3e2f509785be787c73b4e4534c7e3742d2a80a74f407333dc22fbdf08b6700779473cfbbfd5da0fdf44f73c3c3eda3b16  effects.c
 493ee57bece515a7f481e9489a0c0c0bab5509d99d305f372ba95b80395eee76c7f750feb35112692481f59f0c6c03a064257da1cbf4762df9eef38836471965  effects.h
-c8722d350054a93c09a5c4bac4cfb5b16f7d83e7e85c48ce92d5b1d8ef8b9245cc08b22f4d568ba62a4901a7c1509aedb237e9a912bdc82f35f4c2a7d12ad9ee  main.c
+34a7bdcd665b0156ffaceb1e54a500f9d531cdcbcf293384a15673621dcfd4c17e57c1d33ac5c98d95a0bb65c91df2b8fb91a37b8d8ce228380cef269bc47a31  main.c
 d1668e6cdd0783af232ad632f02bfcea27252cefeaf4fff75b3687ea480543e30849244363894bf094b8d2aa681fe810cec7cc8c78524e1c0a06687a9abd45a9  eff_chase.c
 b47be7e8905f34c9b4bab3e56b6aa80f5761630d160b9d87d95041add417edca9abc359dfdeeb931ea680a0e05a733cb5f37e93bbee01c44ba3c9f76f0b84957  eff_flow.c
 cc61b3bbd98aed602ea6ebe934fd4e9335bf928ea206936106e61b693a8292e0692bd040c31390496a7b07bf92b0d5ad71a88e2da03b3ffeaacd89c156c0eb23  eff_breath.c
 df79b6f5315411faec713648de58b34efea96ead115391d6c1d830abf7a0b12117e08a3e141bef82eaa6b1e9812cf49802b822b3bb4ff3a5f4c47aaec659ce47  eff_alternate.c
 097de7f14d3ff3fc068447f765c5eeca32f0c35288f5a1fbc11867cf37b499f00f43a4a15d3c486648978dbb9767875507b39a9129950e2b8444b18378395d3c  eff_breath2.c
 3acf0ed689955e0d35efae3c0566480899506ad0a50f7b4b90a29a7bb820e5848d140c5dc0c05b33ec1d9b8f8641ab5f49eff92865e2924fdcb38f4b3d98b805  eff_random.c
-404e5cfacd09864ab041f73f09d108f636a48801b1094cbc31454971a8d0e6ed5c9a375717c72808d67a478c26c8555aa824ea25eafe85e6257d5d9ef827d3c2  main.cpp
+3d2f1c367b3d2c1746dd57afea62c53dbd9091014db54fdea6d0a089d25144d86bbadb067d14e91ce3fc40250a2863acc7a84783b8f6abece96ff2bf52c3ee2d  eff_dice.c
+ce15db8b19f7c47629729b7f4bcc549f7067b01a80c42fab19a07bc933190f4804c5f2a0f6df7e06d67863555a4156c041d6131713ad7fd74890a47ee3678afc  ringlight-sensor.c
+beec206e6777fdb59737ef14cc83890623c928d3f7405cbf8c4c62e0818007ec2f330788a04626229fcdfbc802b5e0516e5bd6759e44122926a725899c46c1e6  main.cpp
 187f9dc5065f5d6cff422e3d23918625eba35d47322a18f18bec95732844bbb559704cb88cc71b60d7d6489a61394f57e0759743cb8ff147bcf6f33788a41667  Main.qml
-f3ef3f04b411dbdcc731b906ecc452bdb47f144daad6837eb80272abc96b38736bf606f22738278bf359374347c242f4131704b52750baa272e7bb8e91dbb873  LightShowPage.qml
+0dc71f5e9404c10bdd4180f992f215a82596670ba72bfc8e3e982e251af70e5100ef55940a0db1a55378b00461a724f675a4d9d074fe7cc56683e5b6cb3100e3  LightShowPage.qml
 "
