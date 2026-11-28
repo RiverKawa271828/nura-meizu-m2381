@@ -333,11 +333,27 @@ jobs:
           cp -v $ROOTFS_GZS "$STAGE/"
           cp -v "$MU_IMG" "$ESP_GZ" "$FW_TB" "$LIN_APK" "$STAGE/"
 
-          # 升级包 = linux apk + ESP gz（+ 本轮相对现役钉有变的 device/fw apk）+ UPGRADE.md 抄本
-          UP="$STAGE/upgrade-$TAG"; mkdir -p "$UP"
-          cp "$LIN_APK" "$ESP_GZ" docs/UPGRADE.md "$UP/"
-          if [ "$DREL" -gt "$REL_DEVICE_PKGREL" ]; then cp "$APK/device-meizu-meizu20-1-r$DREL.apk" "$UP/"; fi
-          if [ "$FREL" -gt "$REL_FW_PKGREL" ];     then cp "$APK/firmware-meizu-meizu20-1-r$FREL.apk" "$UP/"; fi
+          # 升级包 = linux apk + ESP gz（+ 未随任何 Release 发布过的 device/fw apk）+ UPGRADE.md 抄本
+          # 2026-11-29 判据修正：原「相对 config.sh 现役钉」在「机上已升但从未随
+          # Release 发布」时漏件——device r90（torch-mirror，手电接线）即此形态：
+          # r131 只把 r63 烤进 rootfs 且无 device apk 资产 ⇒ 旧口径 90>90 为假，
+          # 从 r131 升级的用户拿不到手电接线。改判「该版本是否已出现在任何已发布
+          # Release 资产里」；查询失败退回旧口径（保守）。
+          pub_max() { # <grep -oP 正则> → 已发布资产里该包的最大 pkgrel（无 = 0）
+            local pat="$1" mx=0 v t
+            for t in $(gh release list --repo "$GITHUB_REPOSITORY" --exclude-drafts --limit 10 \
+                         --json tagName --jq '.[].tagName' 2>/dev/null); do
+              v=$(gh release view "$t" --repo "$GITHUB_REPOSITORY" --json assets \
+                    --jq '.assets[].name' 2>/dev/null | grep -oP "$pat" | sort -n | tail -1 || true)
+              [ -n "$v" ] && [ "$v" -gt "$mx" ] && mx="$v"
+            done
+            echo "$mx"
+          }
+          PUB_DEV=$(pub_max '^device-meizu-meizu20-1-r\K[0-9]+')
+          PUB_FW=$(pub_max  '^firmware-meizu-meizu20-1-r\K[0-9]+')
+          echo "已发布上限：device r=$PUB_DEV（兜底现役钉 $REL_DEVICE_PKGREL）/ fw r=$PUB_FW（兜底 $REL_FW_PKGREL）"
+          if [ "$DREL" -gt "$PUB_DEV" ]; then cp "$APK/device-meizu-meizu20-1-r$DREL.apk" "$UP/"; fi
+          if [ "$FREL" -gt "$PUB_FW" ];  then cp "$APK/firmware-meizu-meizu20-1-r$FREL.apk" "$UP/"; fi
           (cd "$STAGE" && zip -qr "upgrade-$TAG.zip" "upgrade-$TAG")
 
           (cd "$STAGE" && sha256sum mu-r*.img esp-recovery-v*.img.gz \
