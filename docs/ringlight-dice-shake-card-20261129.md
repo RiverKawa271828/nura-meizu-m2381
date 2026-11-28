@@ -1,7 +1,8 @@
-# ringlight-dice-shake-card-20261129 — ⓕ 丢骰子 + 摇动联动 + 总开关 + 旋屏迟滞（meizu20-tools 0.2.0-r11 / iio-sensor-proxy 3.9-r4）
+# ringlight-dice-shake-card-20261129 — ⓕ 丢骰子 + 摇动联动 + 旋屏灵敏度战役（meizu20-tools 0.2.0-r17 / iio-sensor-proxy 3.9-r8）
 
-> **状态：✅ 实现/构建/上机/实弹全收官（摇动链路用户实弹打穿：三次摇掷 dice 3→2→2
-> 全落 journal）；残面 = 旋屏手感 + 摇动灵敏度眼判可调**。独立会话，相机线零接触。
+> **状态：✅ 全收官 + 用户验收通过（2026-11-29 深夜：旋屏手感 ✓ / 摇动语义定稿 ✓ /
+> 灵敏度定稿 ✓；途中铁案 = 升级不重启进程致三轮阈值空转，根修 apk trigger +
+> 指纹核验律，见 §8/§9）**。独立会话，相机线零接触。
 
 ## 0 · 设计决策（用户逐条拍板）
 
@@ -106,3 +107,22 @@
    300ms（delta 抓快摆、绝对值筛轻拍，双条件才计命中）。
 4. 构建插曲：r14 重写 QML 后忘重算 checksums → abuild 卡口按位拦下
    （r6 真凶预防网正常工作）→ 重算即过。
+
+## 9 · 铁案收网段（r15→r17，用户「毫无改善」引出的结构性大鱼）
+
+- **用户实测四连否决**（r15 上机后：毫无改善/拿起就触发/摇动鬼畜）与阈值
+  物理极限矛盾（拿起 ≈ 1-2g 根本过不了 3g 门）→ **进程指纹取证**
+  （ExecMainStartTimestamp + /proc/PID/exe md5）：
+  - ringlight-sensor = PID 50537，**昨晚 00:32 启动**（r10！）——三轮阈值全空转
+  - iio-sensor-proxy = PID 934，**昨日 22:35 启动**（r3！）——0007/0008 全没跑
+  - **apk 升级只换文件不重启进程** + 子包钉死依赖孤儿清除（r4 起 proxy 的
+    -systemd/-udev 每次升级被卸，unit 文件一度消失，PID 934 裸奔 r3 代码）
+  - 双说谎源：`apk policy`（装了 ≠ 跑着）+ `systemctl is-active`（残留态）
+- **根修三连**：①双包 **apk trigger**（tools→try-restart ringlight-sensor /
+  proxy→try-restart 自身）；②**部署纪律** = proxy 主包三件子包齐装（单加主包
+  = 孤儿清除，永不单飞）；③**指纹核验律** = 部署后必查
+  ExecMainStartTimestamp > apk 安装时刻 且 /proc/PID/exe md5 == 盘上文件
+- **triggers 首役实弹验证 ✓**：r17/r8 升级零手动干预、双 PIDs 全新（03:02:48）
+- **验收终局**：旋屏手感 ✓（幅值门+迟滞+投票+静默四件套真跑后一次过）；
+  摇动力度 -1/3（Δ27/|a|20/×4，r15 的 40/30/6 用户判过分）在机待手感终判；
+  数据先行通道 = touch /var/lib/ringlight/sensor-debug → journal 1Hz 采样流
