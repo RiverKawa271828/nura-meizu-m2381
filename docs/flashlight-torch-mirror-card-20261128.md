@@ -1,6 +1,6 @@
 # flashlight 快捷开关接线卡 — device r90 torch-mirror
 
-> **状态：✅ 全链实测通过（2026-11-28 深夜）｜⏳ 待用户 plasma 开关眼判**。
+> **状态：✅ 全链实测通过 + 灯光秀共存收口（v2，2026-11-28 深夜）｜⏳ 待用户 plasma 开关眼判**。
 > 附随 r6 线（[meizu20-tools-r6-card](meizu20-tools-r6-card-20261128.md)）的用户追问
 > 「plasma 的 flashlight 开关不能控制闪光灯，没接线吗？」。
 
@@ -52,6 +52,18 @@ udev_enumerate_add_match_sysname(enumerate, "*:flash");
 - pmaports pre-commit 有 checksum 卡口（改包内文件必须同步 sha512sums——
   官方 `pmbootstrap checksum` 在 systemd-run 下输出会被吞，手工 hashlib 直算
   兜底，照 r6 轮先例）。
+
+## 4.5 · 灯光秀共存（v2，pmaports `299945b`，全场景实测）
+
+用户问：「灯光演示期间手动点 flashlight 会怎样？」物理答案 = **零冲突**：
+- 演示 = 裸 i2c（ringlight 先 rmmod leds_sy7808，leds 节点整个消失，芯片独占）；
+  flashlight 写的是 pm8550 死节点（与 sy7808 模块无关、永在场）→ mirror 转投
+  flash_1/2 时**节点缺席，写静默失败** → 演示丝毫无扰、零 i2c 竞争。
+- v1 缺口：演示结束 ExecStopPost modprobe 重初始化（torch 清零）后 mirror 不再
+  动作 → 「plasma 说开、灯却灭」卡死态。**v2 修 = 每 ~4.8s 重申当前值**：
+  演示期写了白写（仍零干扰）；演示结束节点一回来 torch 自动恢复 plasma 所信。
+- 实测全场景：255→17/17 ✓ → 踢 ringlight-boot（mid-show 节点=0 实锤）→ 秀毕
+  **17/17 自动恢复**（ringlight inactive 后 ~5s 内）✓ → 写 0→0/0 灭 ✓。
 
 ## 5 · 残面
 
