@@ -1,6 +1,6 @@
 # flashlight 快捷开关接线卡 — device r90 torch-mirror
 
-> **状态：✅ 互相覆盖语义落地 + v4 空窗 bug 修复（用户实测报告，2026-11-28 深夜）｜⏳ 待用户 plasma 开关眼判**。
+> **状态：✅ 全收官 + 用户验收通过（v4 互相覆盖语义 + 空窗修复，2026-11-28 深夜）**。
 > 附随 r6 线（[meizu20-tools-r6-card](meizu20-tools-r6-card-20261128.md)）的用户追问
 > 「plasma 的 flashlight 开关不能控制闪光灯，没接线吗？」。
 
