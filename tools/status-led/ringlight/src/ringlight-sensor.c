@@ -33,11 +33,13 @@
 #define BOOT_UNIT "ringlight-boot.service"
 #define LIVE_UNIT "ringlight-live.service"
 
-#define HIT_DELTA 15.0f     /* m/s² per-sample high-pass threshold — a
-                             * deliberate vigorous swing (~1.5g); handling
-                             * the phone taps out around 0.5-1g, r12 tune */
+#define HIT_DELTA 25.0f     /* m/s² per-sample high-pass threshold — only a
+                             * deliberate vigorous swing (~2.5g peak-to-peak);
+                             * handling the phone stays below ~1g, r14 tune */
+#define HIT_MAG 18.0f       /* m/s² absolute |a| per hit (belt+braces: rate-
+                             * robust; a real shake spikes 2-4g absolute) */
 #define HIT_COUNT 4
-#define HIT_WINDOW_MS 350
+#define HIT_WINDOW_MS 300
 #define COOLDOWN_MS 2500
 
 static float g_last[3];
@@ -115,6 +117,10 @@ static void measurement_cb(SSCSensorAccelerometer *sensor,
 	g_last[0] = x;
 	g_last[1] = y;
 	g_last[2] = z;
+	/* hit = big swing AND big absolute |a| (a gentle flick fails the
+	 * second one, a slow heavy motion fails the first) */
+	if (sqrtf(x * x + y * y + z * z) < HIT_MAG)
+		return;
 	if (sqrtf(dx * dx + dy * dy + dz * dz) < HIT_DELTA)
 		return;
 	glong t = now_ms();

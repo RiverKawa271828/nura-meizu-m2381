@@ -1,7 +1,9 @@
 // LightShowPage.qml — LED ring settings, FormCard style (plasma-settings
-// look). Contract kept from r6: tapping a row previews it for 10 seconds
-// (password-free, transient), the trailing Switch arms the boot animation
-// (pkexec prompts EVERY time), Lights off is the master off. All state
+// look). Model (r14, user-defined): each mode's Switch IS the master
+// control — ON arms it (boot show plays at boot + shake targets it, one
+// mode at a time), OFF disarms (no boot show, shake silent, live show
+// stopped); no mode armed = everything dark. Row tap previews for 10s
+// (password-free). There is no separate lights-off control. All state
 // lives in ringctl.bootMode (C++ Q_PROPERTY, NOTIFY-driven).
 pragma ComponentBehavior: Bound
 import QtQuick
@@ -30,11 +32,11 @@ FormCard.FormCardPage {
 		visible: true
 		type: Kirigami.MessageType.Information
 		text: ringctl.bootMode === "off"
-			? qsTr("Boot animation: off")
-			: qsTr("Boot animation: %1").arg(ringctl.bootMode)
+			? qsTr("No mode armed")
+			: qsTr("Armed: %1 — boot show + shake target").arg(ringctl.bootMode)
 	}
 
-	FormCard.FormHeader { title: qsTr("Boot animation") }
+	FormCard.FormHeader { title: qsTr("Modes") }
 
 	FormCard.FormCard {
 		autoSeparators: true
@@ -42,11 +44,12 @@ FormCard.FormCardPage {
 		Repeater {
 			model: page.modes
 
-			// Row tap = preview; trailing Switch = arm (password each time).
-			// The Switch consumes its own clicks, so the two affordances
-			// stay independent. Unchecking must not stick: exactly one
-			// switch stays on (or none, after Lights off) — re-arm the
-			// binding (imperative writes break it).
+			// Row tap = preview (10s, password-free); trailing Switch =
+			// master control for this mode: ON = arm (pkexec prompts
+			// every time, r6), OFF = disarm (pkexec too). The Switch
+			// consumes its own clicks, so row-tap and switch stay
+			// independent. Re-arm the binding after the imperative
+			// toggle (imperative writes break it).
 			// Delegate must be a DIRECT instance here: an inline component
 			// DECLARATION inside Repeater is never picked up as the
 			// delegate (its default property only receives instances —
@@ -64,10 +67,11 @@ FormCard.FormCardPage {
 						if (checked) {
 							ringctl.select(modelData.key)
 						} else {
-							checked = Qt.binding(function() {
-								return ringctl.bootMode === modelData.key
-							})
+							ringctl.lightsOff()
 						}
+						checked = Qt.binding(function() {
+							return ringctl.bootMode === modelData.key
+						})
 					}
 				}
 			}
@@ -82,24 +86,9 @@ FormCard.FormCardPage {
 		// The sensor daemon watches this file (default off).
 		FormCard.FormSwitchDelegate {
 			text: qsTr("Shake to play")
-			description: qsTr("Shake the phone: dice throws once, other modes restart")
+			description: qsTr("Shake the phone to play the armed mode once")
 			checked: ringctl.sensorOn
 			onToggled: ringctl.sensorSet(checked)
-		}
-	}
-
-	FormCard.FormHeader { title: qsTr("Power") }
-
-	FormCard.FormCard {
-		// Button only (r13): the per-mode switches are already the master
-		// control (mutually exclusive, one armed = boot show, none = dark),
-		// so a separate on/off master switch added nothing. Lights off
-		// stops EVERYTHING (boot unit + live/shake shows; dice included —
-		// it is a one-shot light effect, the flashlight is the only
-		// out-of-band light and it lives on other drivers entirely).
-		FormCard.FormButtonDelegate {
-			text: qsTr("Lights off")
-			onClicked: ringctl.lightsOff()
 		}
 	}
 }
