@@ -1,12 +1,16 @@
 /* ringlight-sensor.c — shake trigger for Meizu20-Tools (libssc accel).
- * Vigorous shake (3+ high-pass hits inside 350ms, per-sample delta >= 6
- * m/s²) restarts ringlight-live.service via systemctl — password-free by
- * the caller-scoped polkit rule in 50-ringlight.rules. Guards, in order:
+ * Vigorous shake (4 high-pass hits inside 350ms, per-sample delta >= 15
+ * m/s² = ~1.5g, deliberate throws only) restarts ringlight-live.service
+ * via systemctl — password-free by the caller-scoped polkit rule in
+ * 50-ringlight.rules. Guards, in order:
  *   1. /var/lib/ringlight/sensor == "on"  (user switch, no privilege;
  *      cached 1s, one small file read per second)
  *   2. 2.5s cooldown (one throw per shake)
- *   3. boot unit enabled (master off = shake-proof; also skips legacy
- *      mode-file "off" which only exists on disabled units)
+ *   3. boot unit ACTIVE -> stand down (preview/boot animation in
+ *      progress; the Conflicts= restart would kill it mid-play, r12)
+ *   4. master off -> shows stay shake-proof; dice is EXEMPT (one-shot
+ *      utility, self-extinguishing — the shake-to-throw toy works while
+ *      lights are off)
  * The mode split lives in the target unit: dice runs its one-shot
  * sequence there, every other effect plays sustained (600s unit cap).
  * Sensor acquisition retries through early boot (the sensorspd ADSP
@@ -25,11 +29,14 @@
 #include <unistd.h>
 
 #define SWITCH_PATH "/var/lib/ringlight/sensor"
+#define MODE_PATH "/var/lib/ringlight/mode"
 #define BOOT_UNIT "ringlight-boot.service"
 #define LIVE_UNIT "ringlight-live.service"
 
-#define HIT_DELTA 6.0f      /* m/s² per-sample high-pass threshold */
-#define HIT_COUNT 3
+#define HIT_DELTA 15.0f     /* m/s² per-sample high-pass threshold — a
+                             * deliberate vigorous swing (~1.5g); handling
+                             * the phone taps out around 0.5-1g, r12 tune */
+#define HIT_COUNT 4
 #define HIT_WINDOW_MS 350
 #define COOLDOWN_MS 2500
 
@@ -67,6 +74,32 @@ static gboolean boot_armed(void) {
 		&out, NULL, &st, NULL);
 	g_free(out);
 	return WIFEXITED(st) && WEXITSTATUS(st) == 0;
+}
+
+/* preview protection (round 139): while the boot unit runs (GUI preview /
+ * actual boot animation), shakes stand down — the Conflicts= restart would
+ * kill the preview mid-play and taps would read as dead. */
+static gboolean boot_active(void) {
+	gint st = 0;
+	gchar *out = NULL;
+	g_spawn_command_line_sync("systemctl is-active " BOOT_UNIT,
+		&out, NULL, &st, NULL);
+	g_free(out);
+	return WIFEXITED(st) && WEXITSTATUS(st) == 0;
+}
+
+/* dice is exempt from the master-off guard: it is a one-shot utility
+ * (self-extinguishing), not a show resume — throwing while "lights off"
+ * is exactly the dice-app use case. */
+static gboolean dice_mode(void) {
+	gchar *c = NULL;
+	gboolean dice = FALSE;
+	if (g_file_get_contents(MODE_PATH, &c, NULL, NULL)) {
+		g_strstrip(c);
+		dice = strcmp(c, "dice") == 0;
+	}
+	g_free(c);
+	return dice;
 }
 
 static void trigger(void) {
@@ -108,8 +141,11 @@ static void measurement_cb(SSCSensorAccelerometer *sensor,
 		g_hit_len++;
 	if (g_hit_len == HIT_COUNT && t - g_hit_ts[HIT_COUNT - 1] <= HIT_WINDOW_MS) {
 		g_hit_len = 0;
-		if (boot_armed())
-			trigger();
+		if (boot_active())
+			return; /* preview/boot animation in progress: stand down */
+		if (!boot_armed() && !dice_mode())
+			return; /* master off: shows stay dark; dice throws on */
+		trigger();
 	}
 }
 
