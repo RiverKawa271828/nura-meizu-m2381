@@ -36,3 +36,7 @@ package() {
 		"$pkgdir"/usr/lib/systemd/system-preset/80-ringlight.preset
 }
 
+sha512sums="
+1da8ef9f1d5568295e318f26da22f2630ae29d8846339ba92e376cdaa9a1e071c02a50bedd73df91aeb8cff45af5cb598199973907fc37ad3387695696566dbd  80-ringlight.preset
+b4243281953cd06e917ca2b67410b37b5e2eeaff98382d9ce85686ec963545fa0709dc710341dc9c3798e13acd4ce2f66818d4b8bf652cf8c9132f29175c7423  ringlight-boot.service
+"
