@@ -45,12 +45,12 @@ PKG_FIRMWARE="firmware-meizu-meizu20"
 APK_DIR="${NURA_APK_DIR:-$PMB_WORK/packages/edge/aarch64}"   # 随 PMB_WORK 推导（CI 重定向 /mnt 时自动跟随）
 
 # ---- 现役版本（随每个发布轮更新）----
-REL_LINUX_PKGREL="152"     # r152 = sy7808 mode 语义翻案落地（11-29 用户在场活体仲裁）：torch=0x8/flash=0xC（133 REA 判词反了！0xC 无 0x05 bit7 臂被芯片自动摘位）+ 0x05 bit7=LED3 使能 + 0x05[6:0]=LED3 电流 → torch/strobe 双 6/6 眼判收官[fork 2428a75ecc2f]；r151 = csiphy CPHY 时钟推导修（恒 400M）[69028051d62b]；r150 = GN5 总线定谳 cci0 m1 + sy7808 第三 sink 首修 = ACK 实锤轮[2b96c39e4802/82bc774e018c]；r149 及更早留档
+REL_LINUX_PKGREL="156"     # r156 = CSID CSI2 RX capture ctrl 0x208 补写（LONG_PKT_EN 无条件 + CPHY_PKT_EN 当 CPHY，stock ver2 rx_capture_config 语义；主线 gen3 从不写）+ csiphy CPHY 恢复 stock 写序（复位内写表→使能位→公共件→datarate 表→lane 基表→出复位最后 + trio-status 读回检查）[fork c207e22049ae]；r155 = 号段空缺（--bump 撞号）；r154 = CPHY datarate delta stock 2.5GSpS 真值（18 条错档修，marble 树调参≠本机）[e8e5ea1f7489]；r152 = sy7808 mode 语义[2428a75ecc2f]；更早留档
 REL_DEVICE_PKGREL="89"     # r89 = 机上直装件收编（11-27 取证轮回程镜像前置：koko/gwenview/kalk/qrca + gnss-share 两件 + ofono + megapixels + i2c-tools/v4l-utils/strace + libcamera/libcamera-ipa 显式化；world 差分法，详见 APKBUILD r89 注记；注：MP 收尾轮原计划占 r89，顺延为 r90+）；r88 = +xwayland depends（11-27 图标挂死全案根修）；r87 = dma_heap udev 规则 + touch retrigger glob 化；r86/r85 留档
 REL_FW_PKGREL="4"          # r4 = 11-19 蜂窝复燃轮上机（+modem_pr mcfg/so 158 件，pmaports f2885ef；已随 r131 发布）
 REL_MU_IMG="$NURA_ROOT/artifacts/mu-r150-deff56b1.img"     # mu-r150 = GN5 复活轮 DT 件（FdtBlob d67dc98b 与 r150 apk 同源，Mu 树 dc9922ab）；mu-r148-95f9c7d2 = 上一代留档
-REL_ESP_IMG="$NURA_ROOT/artifacts/esp-recovery-v106.img.gz"  # v106 = r152 ESP（裸 f864f6fe…/gz 9834fd70…）；v105 = r151 件留档（裸 90fc93ee，11-29 过机）；v104 = r150 件留档（374c5b85）；⚠构建坑：build-esp 必须等 build-kernel 单元真完 + 定版三写在 verify 前
-REL_KERNEL_VER="#153"      # 实测（11-29 r152 终验：v106 ESP 腿 boot r152 内核 = #153 + failed=0 + GN5 ACK boot 期原生 ×3 连验 + sy7808 torch/strobe 双 6/6 眼判）
+REL_ESP_IMG="$NURA_ROOT/artifacts/esp-recovery-v108.img.gz"  # v108 = r156 ESP（sha 见 build-esp 产物行）；v107 = r154 件留档（裸 dbffe96f）；⚠构建坑：build-esp 必须等 build-kernel 单元真完 + 定版三写在 verify 前
+REL_KERNEL_VER="#157"      # 期望（#N = pkgrel+1 定律；上机实测后回填实绩）
 
 # ---- 回滚锚 ----
 # 已删（2026-10-13 用户拍板：T 时代旧版 bug 多，不再回滚）；rollback.sh 一并删除。
