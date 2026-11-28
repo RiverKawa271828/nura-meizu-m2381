@@ -5,7 +5,7 @@
 # device-meizu-meizu20 r4 overlay-sync convention).
 pkgname=meizu20-tools
 pkgver=0.2.0
-pkgrel=7
+pkgrel=8
 pkgdesc="Meizu 20 toolbox: LED ring effects (chase/flow/breath) + boot animation + Kirigami GUI"
 url="https://postmarketos.org"
 license="MIT"
@@ -103,5 +103,5 @@ df79b6f5315411faec713648de58b34efea96ead115391d6c1d830abf7a0b12117e08a3e141bef82
 f60543c016d53151340fa43486b80b6ab467e0917a4117ec7d3c949136052f788aca02670efc2a8d0b1fc162f19bd529bb7c97de0760e34cf36863e62dfa9891  eff_random.c
 404e5cfacd09864ab041f73f09d108f636a48801b1094cbc31454971a8d0e6ed5c9a375717c72808d67a478c26c8555aa824ea25eafe85e6257d5d9ef827d3c2  main.cpp
 187f9dc5065f5d6cff422e3d23918625eba35d47322a18f18bec95732844bbb559704cb88cc71b60d7d6489a61394f57e0759743cb8ff147bcf6f33788a41667  Main.qml
-8111201e504e037ae9b03b830409619c17789d560afe4706bf23cea38f6c48ee10d156402f27ec60b3f43c563f8445d5e60e6a61f26c5b8f4a3d26daacc85b6a  LightShowPage.qml
+f3ef3f04b411dbdcc731b906ecc452bdb47f144daad6837eb80272abc96b38736bf606f22738278bf359374347c242f4131704b52750baa272e7bb8e91dbb873  LightShowPage.qml
 "

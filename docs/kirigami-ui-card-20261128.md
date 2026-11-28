@@ -1,6 +1,6 @@
-# kirigami-ui-card-20261128 — ⓕ Kirigami 内嵌 + 灯光秀二级菜单化（meizu20-tools 0.2.0-r7）
+# kirigami-ui-card-20261128 — ⓕ Kirigami 内嵌 + 灯光秀二级菜单化（meizu20-tools 0.2.0-r7→r8）
 
-> **状态：✅ 代码/构建/部署/冒烟全收官；残面 = 用户眼判（真机 plasma 会话开箱）**。
+> **状态：✅ 代码/构建/部署/冒烟全收官（r7 用户眼判「选项没了」→ r8 修复件在机；残面 = 用户眼判）**。
 > 独立会话与相机线并行零接触（内核 r156/#157、模块、ESP v108、camss fork 均未碰；
 > experiment-log 不动防冲突，用户可择机折账）。
 > 承接：r6 卡残面「Kirigami 内嵌美化（现为独立窗口）」；用户令「灯光秀页面做成
@@ -79,3 +79,20 @@ plasma-settings 本体就是 Kirigami + FormCard，设备跑 plasma-mobile（kir
 
 - 用户眼判（上节）；呼吸 v8/流光/开关最终眼判 + reboot 全验照旧挂。
 - 后续工具入主菜单 = FormButtonDelegate 一条 + 独立二级页（架构余量已留）。
+
+## 7 · r8 修复段（用户眼判「boot animation 里的选项没了」）
+
+- **诊断实锤（qmlscene 对照复现，先判据后修复）**：Repeater 内写
+  `component ModeDelegate: …` 类型声明**不会**被当成 delegate——Repeater
+  默认属性只收实例；T1（声明式）children=1（只有 Repeater 自身，零行生成）
+  vs T2（直写 delegate 实例）children=4（Repeater+3 项）。r7 症状精确对上：
+  区块/横幅/Power 卡（直写件）都在，六模式行（Repeater 件）全无。
+- **修复 = 直写 `FormCard.FormButtonDelegate { required property var
+  modelData … }` 作 Repeater delegate**（r6 旧 GUI 同款模式，本机验证过整月）；
+  inline component 若要用必须声明在文件顶层 + `delegate: X {}`。
+- **冒烟盲区入册**：offscreen 冒烟只验「QML 加载健康」（rc=143 = 事件循环
+  存活），验不出「内容有没有」——视觉/内容面判据只能真机眼判。
+- r8 = pkgrel 8 + LightShowPage.qml 新 sha；apk 27377B sha512
+  `5f30097a43f1…` 上机直装 ✓（装机 QML md5 `58954906…` 与 dev 树一致 ✓ +
+  旧 `component ModeDelegate` 声明确认已随包消失）+ offscreen 冒烟 rc=143 ✓；
+  r7 留档 = apk sha512 `736424bae134…`（含缺陷件）。

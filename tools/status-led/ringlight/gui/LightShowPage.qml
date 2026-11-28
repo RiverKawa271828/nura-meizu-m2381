@@ -46,7 +46,11 @@ FormCard.FormCardPage {
 			// stay independent. Unchecking must not stick: exactly one
 			// switch stays on (or none, after Lights off) — re-arm the
 			// binding (imperative writes break it).
-			component ModeDelegate: FormCard.FormButtonDelegate {
+			// Delegate must be a DIRECT instance here: an inline component
+			// DECLARATION inside Repeater is never picked up as the
+			// delegate (its default property only receives instances —
+			// r8 blank-list repro, qmlscene children 1 vs 4).
+			FormCard.FormButtonDelegate {
 				required property var modelData
 
 				text: modelData.name
