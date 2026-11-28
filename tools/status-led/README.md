@@ -236,6 +236,14 @@ ringlight-gui                     # GUI（普通用户，抽屉图标 = Meizu20-
   追帧突发）→ 步进帧节奏 = CLOCK_MONOTONIC 绝对时间表 + 混合睡眠/自旋。
 - **寄存器全图**（i2cdump 活体，两芯全等）：0x02=01 0x09=09 0x0A=0F 0x0B=08
   0x0E=18 其余 00；无全局调光键（§3 未探区结论收窄为「翻转矩阵判死」）。
+- **开局爆亮根修（r9）**：旧引导 `enables_set(1)` 在效果首帧前全 sink 使能，
+  亮度 = 寄存器里**上一次残留的电流码**（torch-mirror 还芯重放 torch 17 ≈
+  300mA / 呼吸峰值残留）→ 残留谁高谁爆亮（135 轮「全亮同帧」判词只见到 L1
+  残留的温和形态）。修 = 引导改 `enables_set(0)` + `torch_gate(1)`（从全暗
+  出发、只立模式位，sink_set 先写电流后开使能 → 对残留免疫）；顺修 random
+  `c[]` 首轮未初始化 UB（未选中灯显式写 0）。实弹验证 = 播种全 sink 残留
+  17 + 10Hz 采样：全程零条「使能亮+电流 17」，首帧前 0x01=0x08（暗）。
+  顺手小坑：probe 后节点名 = `white:flash_1/2`，`grep -c sy7808` 永远 0。
 - pmbootstrap 构建通道 = 宿主环境专用（ZCode 会话容器无 CAP_MKNOD，native
   chroot 起不来）；设备侧 abuild 直构 + 本机签名钥（`/etc/apk/keys/`）受信安装。
 - 二进制勿放 `/usr/local/bin`（影子包内 `/usr/bin`）。

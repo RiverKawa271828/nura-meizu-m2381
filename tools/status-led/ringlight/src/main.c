@@ -109,8 +109,14 @@ int main(int argc, char **argv) {
 	signal(SIGHUP, on_sig);
 	signal(SIGQUIT, on_sig);
 
-	sinks_clear();
-	enables_set(1);
+	/* Start from dark, then set only the torch-mode bit: the old
+	 * enables_set(1) here lit ALL sinks at whatever torch currents the
+	 * registers still held (flashlight torch-17 / breath peak leftovers
+	 * = the reported bright flashes at show start, round 139). sink_set
+	 * writes current before enable per lamp, so effects light up from
+	 * this primed cache at their own level, never at leftovers. */
+	enables_set(0);
+	torch_gate(1);
 	eff->run();
 	sinks_clear();
 	enables_set(0);

@@ -22,7 +22,7 @@ static void run(void) {
 	fprintf(stderr, "ringlight: random level=%d tick=%dms\n", level, TICK_MS);
 	srand((unsigned)time(0));
 
-	int c[RING_N];
+	int c[RING_N] = { 0 };
 	while (!ringlight_should_stop()) {
 		/* --- new round --- */
 		int picked[RING_N] = { 0 };
@@ -58,6 +58,11 @@ static void run(void) {
 			if (len > total_ticks)
 				total_ticks = len;
 		}
+		for (int i = 0; i < RING_N; i++)
+			if (state[i] < 0)
+				c[i] = 0; /* unpicked: explicit off — c[] carries
+					   * across rounds and round 1 used to read
+					   * uninitialized stack here */
 		/* --- run the round --- */
 		for (int t = 0; t < total_ticks && !ringlight_should_stop(); t++) {
 			for (int i = 0; i < RING_N; i++) {
