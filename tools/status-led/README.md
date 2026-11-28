@@ -154,36 +154,65 @@ echo 1      > /sys/class/leds/white:flash_2/flash_strobe
 **✅ 已交付（ringlight-boot.service，见 §10）**。剩余：驱动 sink 拆分（每 sink
 独立 leds 节点）→ plasma「状态灯」app（含灯语自检编码）。
 
-## 10 · ringlight — 三模式 C 引擎 + 开机动画（✅ 2026-11-28 收官）
+## 10 · meizu20-tools — LED 环效果引擎 + GUI + 开机动画（✅ 2026-11-28 收官）
 
-**独立 apk 包**（`device/downstream/ringlight`，随镜像自带，`apk add -u ringlight`
-单独升级）。模块化：新增效果 = `src/eff_<name>.c` + `effects.c` 注册表加一行。
+**独立 apk 包 `meizu20-tools`**（`device/downstream/meizu20-tools`，0.2.0；随镜像
+自带[device r90 depends] + `apk add -u meizu20-tools` 单独升级）。应用名
+**Meizu20-Tools**（用户命名，以后加其他功能）；LED 模块二进制仍叫 `ringlight`。
 
 ```sh
-ringlight chase | flow | breath   # 演示跑（Ctrl-C 停，退出自动清灯+modprobe 由调用方管）
-ringlight mode breath             # 选开机模式（写 /etc/default/ringlight）
+ringlight chase | flow | breath   # 演示跑（Ctrl-C 停，退出自动清灯+调用方 modprobe）
+ringlight mode breath             # 选开机模式（root CLI，写 /etc/default/ringlight）
 ringlight boot                    # 开机形态（graphical.target 后 10s 熄灯）
 ringlight off                     # 手动熄灯保险
+ringlight-gui                     # GUI（普通用户，抽屉图标 = Meizu20-Tools）
 ```
 
+- **GUI** = QML 设置开关列表（gui/RingLight.qml + main.cpp 薄壳）：点行 = 预览
+  10s（不改选择，11s 后自动恢复选中态写入），右侧 Switch = 开机模式（互斥，
+  `Qt.binding` 重挂防解绑），底部 Lights off。特权桥 = **无 setuid**（abuild
+  lint 拒）→ `/var/lib/ringlight/mode` 用户可写（tmpfiles）+ polkit 规则
+  `50-ringlight.rules`（仅放行本 unit restart + 活跃本地会话免密）。
 - **开机完成定义** = `graphical.target` active（0.7s 轮询）+ 10s 熄灯；
 - **三层防长亮** = daemon 300s 硬顶 + unit `RuntimeMaxSec=600` + `ExecStopPost`
   无条件 modprobe 回装（任何死法终态 = 灯灭 + 闪光灯通道完好）；
 - 活体实录：`systemctl start ringlight-boot` → flow 亮 10s → exit clean →
   Deactivated successfully → DRIVER-BACK（graphical 已 active 态实测）。
 
+### ★寄存器语义（135+2 大翻案，全引擎的根基）
+
+**寄存器 V 的电流 = (V+1)×17.58mA——寄存器 0 = 17.58mA 最低档，不是零！**
+灭灯唯一正路 = **清使能位**（0x01 b0/b1、0x05 b7）或摘 mode 位（0x01 b3）。
+引擎 codes[] 全部为「档位」语义：0 = 禁用 sink，L≥1 = 寄存器 L-1。
+早期版本把寄存器 0 当 off = 全部「灭灯」实际 17.6mA 常亮 → 流光无对比、
+呼吸无黑暗、历次「太亮」判词的半数根因（§4 表与 §3 公式为准）。
+
+### 效果定版参数（眼判迭代终态）
+
+- **chase** = 对径双珠 level 1（用户拍板从单珠改对称双珠），120ms/步；
+- **flow** = 头 level 2（35.2mA）+ 双尾 level 1 + **三颗真灭**分隔（「尾部留一颗
+  熄灭」眼判 ✅；连贯性判词 = 6 珠空间采样点硬上限）；
+- **breath v8** = 16 采样正弦 100ms/步（level 1↔4 四舍五入）+ 档间奇偶混合帧
+  （空间抖动砍半每级跳变）+ **无真灭段**（用户判「突然灭灯扎眼」→ 谷底改为
+  单对波灭浅 dip，环总亮度 -1/3 从不触零）+ 停止路径分组波灭渐收。
+  迭代坟场：v2 PWM 125Hz 深调制（用户 PWM 敏感，闪）；v3 +暗谷驻留（灭灯
+  突兀）；v4 400Hz pthread 并行（更闪，判死）→ v5+ 采步恒流 = 零 PWM 路线。
+- 通知灯丝滑的本质 = 硬件 kHz PWM；SY7808 无硬件引擎（0x09/0A/0B/0E 翻转
+  矩阵活体：亮度零变化；0x0E 只读、0x09 高位锁）。真丝滑域 = 内核态 hrtimer
+  PWM 驱动（绕用户态 0.53ms/写墙）= ⓕ 驱动线候补。
+
 ### 构建/时序要点（翻过车记录）
 
 - **abuild 会清 `$srcdir`**（默认 = `$startdir/src`，直删源码树！）：APKBUILD 必须
   把 `srcdir`/`builddir` 重定位到专用 scratch 目录（135+ 实毁一次，tar 恢复）。
-- **呼吸节拍**：i2c 满 6 写帧成本 1.9~3.2ms（100kHz）→ fps 285~455；`usleep`
-  粒度粗（曾致 5.5 倍慢 + 抖动突发闪烁）→ 呼吸 = 纯自旋节拍（`sleep_spin`），
-  步进模式（chase/flow）混合睡眠。
+- **呼吸节拍**：i2c 单写 ≈0.53ms（100kHz），满 6 写帧 1.9~3.2ms → 用户态 PWM
+  上限 ~125Hz（深调制 = PWM 敏感眼必闪）；`usleep` 粒度粗（曾致 5.5 倍慢 +
+  追帧突发）→ 步进帧节奏 = CLOCK_MONOTONIC 绝对时间表 + 混合睡眠/自旋。
 - **寄存器全图**（i2cdump 活体，两芯全等）：0x02=01 0x09=09 0x0A=0F 0x0B=08
-  0x0E=18 其余 00；无一眼可识别全局调光键（§3 未探区结论收窄）。
+  0x0E=18 其余 00；无全局调光键（§3 未探区结论收窄为「翻转矩阵判死」）。
 - pmbootstrap 构建通道 = 宿主环境专用（ZCode 会话容器无 CAP_MKNOD，native
   chroot 起不来）；设备侧 abuild 直构 + 本机签名钥（`/etc/apk/keys/`）受信安装。
-- 二进制勿放 `/usr/local/bin`（影子包内 `/usr/bin/ringlight`）。
-- sh 参照件保留：chase.sh（眼判基准）/ flow.sh（v4 过关参数）/ breath.sh
-  （shell 版 = 闪烁反面教材对照组）。
+- 二进制勿放 `/usr/local/bin`（影子包内 `/usr/bin`）。
+- sh 参照件保留：chase.sh（使能位切换正解）/ flow.sh / breath.sh（shell 对照组）。
+
 

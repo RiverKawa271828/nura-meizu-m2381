@@ -1,8 +1,7 @@
-/* eff_breath.c — breath: all lamps, parabolic sine, error-diffusion dither.
- * floor 4/16 (~4.4mA) <-> peak 32/16 (~35mA), 3s period (user-requested longer).
- * Pacing: pure spin — usleep granularity caused visible flicker (jitter bursts);
- * spin keeps the dither carrier >100Hz at the measured ~455fps bus ceiling.
- */
+/* eff_breath.c — v8: stepped sine, NO dark phase (user: full-off = jarring).
+ * Continuous loop between level 1 and the peak, odd/even blend frames between
+ * adjacent level runs (spatial dither halves each hop), and a shallow bottom
+ * dip (one adjacent pair out = ring total -1/3, never zero). Zero PWM. */
 #include "core.h"
 #include "effects.h"
 
@@ -10,45 +9,92 @@
 
 static void run(void);
 
-const effect_t eff_breath = { "breath", "all-lamp breathing, 3s period", run };
+const effect_t eff_breath = { "breath", "all-lamp breathing, stepped sine + wave edges + dark hold", run };
+
+#define FRAMES 96
+struct frame {
+	int lvl[RING_N];
+	int ms;
+};
 
 static void run(void) {
-	const int floorv = 4, peakv = 32, pms = 3000;
+	const int peak_level = 4;   /* register 3 = 70.5mA */
+	const int step_ms = 100;    /* per-frame hold */
+	const int N = 16;           /* sine samples per ramp */
+	const int edge_ms = 90;     /* per-pair ignition/extinction step */
+	static struct frame fr[FRAMES];
+	int nf = 0;
+	int lvl[N];
+	for (int i = 0; i < N; i++) {
+		long long s = (long long)i * i * 100 / ((N - 1) * (N - 1));
+		lvl[i] = 1 + (int)(((peak_level - 1) * s + 50) / 100);
+	}
 
-	/* measure worst-case frame cost (6 forced writes) -> step floor */
-	long long t1 = now_us();
-	for (int k = 0; k < 50; k++)
-		sinks_apply_all(k & 1);
-	long long cost = (now_us() - t1) / 50;
-	int step = (int)cost + 300;
+	/* helper-ish macros over the frame table */
+#define PUSH(hold, ...)                                                        \
+	do {                                                                  \
+		if (nf < FRAMES) {                                            \
+			const int _t[RING_N] = { __VA_ARGS__ };        \
+			for (int j = 0; j < RING_N; j++)                       \
+				fr[nf].lvl[j] = _t[j];                         \
+			fr[nf].ms = (hold);                                      \
+			nf++;                                                  \
+		}                                                             \
+	} while (0)
 
-	/* parabolic sine table over one period, 1/16-code resolution */
-	int half = (int)(((long long)pms * 1000 / 2) / step);
-	if (half < 16)
-		half = 16;
-	if (half > 2048)
-		half = 2048;
-	static int tab[4096];
-	int frames = 0;
-	for (int i = 0; i <= half; i++, frames++)
-		tab[frames] = floorv + (peakv - floorv) * i * (2 * half - i) / (half * half);
-	for (int i = half - 1; i >= 1; i--, frames++)
-		tab[frames] = floorv + (peakv - floorv) * i * (2 * half - i) / (half * half);
-	fprintf(stderr,
-		"ringlight: breath floor=%d/16 peak=%d/16 period=%dms (fps=%d frame_cost=%lldus)\n",
-		floorv, peakv, frames * step / 1000, 1000000 / step, cost);
+	/* rise/fall with one odd/even blend frame between adjacent level runs */
+	int prev = 1;
+	for (int i = 0; i < N; i++) {
+		int L = lvl[i];
+		if (L != prev && nf < FRAMES) { /* blend: even lamps new, odd old */
+			for (int j = 0; j < RING_N; j++)
+				fr[nf].lvl[j] = (j % 2 == 0) ? L : prev;
+			fr[nf].ms = step_ms;
+			nf++;
+		}
+		PUSH(step_ms, L, L, L, L, L, L);
+		prev = L;
+	}
+	for (int i = N - 2; i >= 0; i--) {
+		int L = lvl[i];
+		if (L != prev && nf < FRAMES) {
+			for (int j = 0; j < RING_N; j++)
+				fr[nf].lvl[j] = (j % 2 == 0) ? L : prev;
+			fr[nf].ms = step_ms;
+			nf++;
+		}
+		PUSH(step_ms, L, L, L, L, L, L);
+		prev = L;
+	}
+	/* bottom: partial dip (one pair out = ring total -1/3, never full dark) */
+	PUSH(250, 1, 1, 1, 1, 0, 0);
+	PUSH(250, 1, 1, 1, 1, 1, 1);
+	/* level-1 rest before the next rise */
+	PUSH(250, 1, 1, 1, 1, 1, 1);
+#undef PUSH
 
-	enables_set(1);
-	long long t0 = now_us(), acc = 0, idx = 0;
+	fprintf(stderr, "ringlight: breath stepped-sine v8 frames=%d cycle=%dms peak=L%d (no dark)\n",
+		nf, nf * step_ms + 250 * 3, peak_level);
+
+	long long t0 = now_us();
+	long long k = 0;
 	int n = 0;
 	while (!ringlight_should_stop()) {
-		acc += tab[n % frames]; /* Bresenham error diffusion */
-		int c = (int)(acc / 16);
-		acc -= c * 16;
-		sinks_set_all((unsigned)c);
-		idx++;
-		sleep_spin(t0 + idx * step);
+		for (int i = 0; i < nf; i++) {
+			sinks_apply(fr[i].lvl);
+			sleep_spin(t0 + ++k * fr[i].ms * 1000LL);
+			if (ringlight_should_stop())
+				break;
+		}
 		n++;
+	}
+	/* stop path = same wave-off, no hard cut */
+	for (int g = 0; g < 3; g++) {
+		int c[RING_N];
+		for (int j = 0; j < RING_N; j++)
+			c[j] = (j <= 2 * g + 1) ? 0 : 1;
+		sinks_apply(c);
+		sleep_spin(now_us() + edge_ms * 1000LL);
 	}
 	sinks_clear();
 }

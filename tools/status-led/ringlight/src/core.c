@@ -34,8 +34,16 @@ static const int RING[RING_N][2] = {
 
 static int g_fd[2] = { -1, -1 };
 static unsigned char g_cur[2][3] = { { 0xFF, 0xFF, 0xFF }, { 0xFF, 0xFF, 0xFF } };
+/* cached enable bytes: 0x01 (b0=L1 b1=L2 b3=torch mode), 0x05 (b7=L3) */
+static unsigned char g_en[2] = { 0x00, 0x00 };
+static unsigned char g_en05[2] = { 0x00, 0x00 };
 
 static volatile sig_atomic_t *g_stop_flag; /* points at main's flag */
+
+static void w8raw(int chip, unsigned reg, unsigned val) {
+	unsigned char b[2] = { (unsigned char)reg, (unsigned char)val };
+	write(g_fd[chip], b, 2);
+}
 
 void ringlight_bind_stop(volatile sig_atomic_t *flag) { g_stop_flag = flag; }
 
@@ -111,50 +119,75 @@ void buses_close(void) {
 			close(g_fd[i]);
 }
 
-static void sink_set(int chip, int ri, unsigned v) {
-	if (g_cur[chip][ri] == v)
-		return;
-	unsigned char b[2] = { SREG[ri], (unsigned char)v };
-	if (write(g_fd[chip], b, 2) == 2)
-		g_cur[chip][ri] = (unsigned char)v;
+/* level semantics (round 135+2 arbitration): register value V = (V+1)×17.58mA —
+ * there is NO "zero current" register; OFF = disable the sink's enable bit.
+ * level 0 = sink disabled; level L≥1 = register L-1 (L1 = 17.58mA minimum). */
+static void sink_set(int chip, int ri, unsigned level) {
+	/* current register: only meaningful when enabled */
+	unsigned char reg = level ? (unsigned char)(level - 1) : 0;
+	if (level && g_cur[chip][ri] != reg) {
+		unsigned char b[2] = { SREG[ri], reg };
+		if (write(g_fd[chip], b, 2) == 2)
+			g_cur[chip][ri] = reg;
+	}
+	/* enable bit: the real on/off switch */
+	unsigned char bit, *cache, eaddr;
+	if (ri == 2) {
+		bit = 0x80; cache = &g_en05[chip]; eaddr = 0x05;
+	} else {
+		bit = (unsigned char)(1u << ri); cache = &g_en[chip]; eaddr = 0x01;
+	}
+	unsigned char nv = level ? (*cache | bit) : (unsigned char)(*cache & ~bit);
+	if (nv != *cache) {
+		w8raw(chip, eaddr, nv);
+		*cache = nv;
+	}
 }
 void sinks_apply(const int codes[RING_N]) {
 	for (int i = 0; i < RING_N; i++)
 		sink_set(RING[i][0], RING[i][1], (unsigned)codes[i]);
 }
-void sinks_set_all(unsigned v) {
+void sinks_set_all(unsigned level) {
 	for (int c = 0; c < 2; c++)
 		for (int r = 0; r < 3; r++)
-			sink_set(c, r, v);
+			sink_set(c, r, level);
 }
-void sinks_apply_all(unsigned v) { /* forced: breaks prev-skip (frame cost probe) */
+void sinks_apply_all(unsigned reg) { /* raw register force (frame-cost probe only) */
 	unsigned char b[2];
 	for (int c = 0; c < 2; c++) {
 		for (int r = 0; r < 3; r++) {
 			b[0] = SREG[r];
-			b[1] = (unsigned char)v;
+			b[1] = (unsigned char)reg;
 			if (write(g_fd[c], b, 2) == 2)
-				g_cur[c][r] = (unsigned char)v;
+				g_cur[c][r] = (unsigned char)reg;
 		}
 	}
 }
 void sinks_clear(void) {
 	int z[RING_N] = { 0 };
 	sinks_apply(z);
-	g_cur[0][0] = g_cur[0][1] = g_cur[0][2] = 0xFF;
-	g_cur[1][0] = g_cur[1][1] = g_cur[1][2] = 0xFF;
-	sinks_apply(z);
 }
-static void w8raw(int chip, unsigned reg, unsigned val) {
-	unsigned char b[2] = { (unsigned char)reg, (unsigned char)val };
-	write(g_fd[chip], b, 2);
-}
-void enables_set(int on) {
+void enables_set(int on) { /* mass: torch mode + all sink bits, or full off */
 	unsigned char a = on ? 0x0B : 0x00, l = on ? 0x80 : 0x00;
 	w8raw(0, 0x01, a); w8raw(0, 0x05, l);
 	w8raw(1, 0x01, a); w8raw(1, 0x05, l);
+	g_en[0] = g_en[1] = a;
+	g_en05[0] = g_en05[1] = l;
 	g_cur[0][0] = g_cur[0][1] = g_cur[0][2] = 0xFF;
 	g_cur[1][0] = g_cur[1][1] = g_cur[1][2] = 0xFF;
+}
+void torch_gate(int on) { /* mode-bit PWM gate: currents/sink bits untouched */
+	unsigned char nv = on ? (unsigned char)(g_en[0] | 0x08)
+	                      : (unsigned char)(g_en[0] & ~0x08);
+	if (nv == g_en[0])
+		return;
+	w8raw(0, 0x01, nv);
+	w8raw(1, 0x01, nv);
+	g_en[0] = g_en[1] = nv;
+}
+
+int ringlight_fd(int chip) {
+	return g_fd[chip];
 }
 
 /* ---- boot state machine ---- */

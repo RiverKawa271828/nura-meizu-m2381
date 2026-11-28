@@ -20,8 +20,11 @@ void sinks_set_all(unsigned v);            /* uniform code, prev-skip */
 void sinks_apply_all(unsigned v);          /* uniform code, forced write (measurement) */
 void sinks_clear(void);
 void enables_set(int on); /* all sinks enabled (torch mode + L1/L2/L3 bits) */
+void torch_gate(int on);  /* mode-bit gate: all lamps on/off, 2 writes (PWM edge) */
 
 void boot_arm(long long cap_ms);  /* enable boot state machine (cap + graphical) */
 int ringlight_should_stop(void);  /* signals | boot cap | graphical+10s deadline */
+
+int ringlight_fd(int chip); /* raw i2c fd (breath PWM workers; bypasses caches) */
 
 #endif

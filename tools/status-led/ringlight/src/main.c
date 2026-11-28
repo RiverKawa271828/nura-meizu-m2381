@@ -29,20 +29,29 @@ static void usage(void) {
 }
 
 static void read_boot_mode(char *out, size_t n) {
+	/* mode sources: user-writable /var/lib/ringlight/mode (the GUI writes it)
+	 * first, then /etc/default/ringlight (root CLI); bare word or MODE= both OK */
+	const char *paths[2] = { "/var/lib/ringlight/mode", CFG_PATH };
 	snprintf(out, n, "flow"); /* default */
-	FILE *f = fopen(CFG_PATH, "r");
-	if (!f)
-		return;
-	char line[128];
-	if (fgets(line, sizeof line, f)) {
-		char *p = strstr(line, "MODE=");
-		p = p ? p + 5 : line;
-		for (char *q = p; *q; q++)
-			if (*q == '\n' || *q == '\r' || *q == ' ' || *q == '\t')
-				*q = 0;
-		snprintf(out, n, "%s", p);
+	for (int i = 0; i < 2; i++) {
+		FILE *f = fopen(paths[i], "r");
+		if (!f)
+			continue;
+		char line[128];
+		if (fgets(line, sizeof line, f)) {
+			char *p = strstr(line, "MODE=");
+			p = p ? p + 5 : line;
+			for (char *q = p; *q; q++)
+				if (*q == '\n' || *q == '\r' || *q == ' ' || *q == '\t')
+					*q = 0;
+			if (p[0]) {
+				snprintf(out, n, "%s", p);
+				fclose(f);
+				return;
+			}
+		}
+		fclose(f);
 	}
-	fclose(f);
 }
 
 int main(int argc, char **argv) {
