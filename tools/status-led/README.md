@@ -148,9 +148,42 @@ echo 1      > /sys/class/leds/white:flash_2/flash_strobe
 6. **驱动在位时勿直写**：regmap 缓存会与寄存器实际值脱节（驱动后写可能覆盖你的灯效）；先 rmmod，用完 modprobe。
 7. **EN 线勿动**：gpio49 由驱动管理；卸驱动后它保持 out-high，直写无需碰它，也别往 sysfs export 它（会被 pinctrl 占用拒导出）。
 
-## 9 · 状态灯轮（ⓕ）后续路线
+## 9 · 状态灯轮（ⓕ）路线（2026-11-28 大幅推进）
 
-渐变/呼吸（软件 PWM：60 级电流码阶梯扫描，判词可行）→ 硬件呼吸引擎探测
-（未探寄存器 §3）→ 驱动 sink 拆分（每 sink 独立 leds 节点）→ systemd 开机自检
-灯效 → plasma「状态灯」app（含灯语自检编码）。底档 =
-experiment-log 一百三十五（含两补段）。
+~~渐变/呼吸（软件 PWM 判词可行）~~ **✅ 已交付 C 引擎**；~~systemd 开机自检灯效~~
+**✅ 已交付（ringlight-boot.service，见 §10）**。剩余：驱动 sink 拆分（每 sink
+独立 leds 节点）→ plasma「状态灯」app（含灯语自检编码）。
+
+## 10 · ringlight — 三模式 C 引擎 + 开机动画（✅ 2026-11-28 收官）
+
+**独立 apk 包**（`device/downstream/ringlight`，随镜像自带，`apk add -u ringlight`
+单独升级）。模块化：新增效果 = `src/eff_<name>.c` + `effects.c` 注册表加一行。
+
+```sh
+ringlight chase | flow | breath   # 演示跑（Ctrl-C 停，退出自动清灯+modprobe 由调用方管）
+ringlight mode breath             # 选开机模式（写 /etc/default/ringlight）
+ringlight boot                    # 开机形态（graphical.target 后 10s 熄灯）
+ringlight off                     # 手动熄灯保险
+```
+
+- **开机完成定义** = `graphical.target` active（0.7s 轮询）+ 10s 熄灯；
+- **三层防长亮** = daemon 300s 硬顶 + unit `RuntimeMaxSec=600` + `ExecStopPost`
+  无条件 modprobe 回装（任何死法终态 = 灯灭 + 闪光灯通道完好）；
+- 活体实录：`systemctl start ringlight-boot` → flow 亮 10s → exit clean →
+  Deactivated successfully → DRIVER-BACK（graphical 已 active 态实测）。
+
+### 构建/时序要点（翻过车记录）
+
+- **abuild 会清 `$srcdir`**（默认 = `$startdir/src`，直删源码树！）：APKBUILD 必须
+  把 `srcdir`/`builddir` 重定位到专用 scratch 目录（135+ 实毁一次，tar 恢复）。
+- **呼吸节拍**：i2c 满 6 写帧成本 1.9~3.2ms（100kHz）→ fps 285~455；`usleep`
+  粒度粗（曾致 5.5 倍慢 + 抖动突发闪烁）→ 呼吸 = 纯自旋节拍（`sleep_spin`），
+  步进模式（chase/flow）混合睡眠。
+- **寄存器全图**（i2cdump 活体，两芯全等）：0x02=01 0x09=09 0x0A=0F 0x0B=08
+  0x0E=18 其余 00；无一眼可识别全局调光键（§3 未探区结论收窄）。
+- pmbootstrap 构建通道 = 宿主环境专用（ZCode 会话容器无 CAP_MKNOD，native
+  chroot 起不来）；设备侧 abuild 直构 + 本机签名钥（`/etc/apk/keys/`）受信安装。
+- 二进制勿放 `/usr/local/bin`（影子包内 `/usr/bin/ringlight`）。
+- sh 参照件保留：chase.sh（眼判基准）/ flow.sh（v4 过关参数）/ breath.sh
+  （shell 版 = 闪烁反面教材对照组）。
+
