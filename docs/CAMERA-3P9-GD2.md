@@ -115,16 +115,50 @@ camx/chi-cdk）→ **复燃门 = stock camx 用户态 START_DEV 后的 AE/曝光
 - **T-D（贵路，维持原判）**：sensor FW 交互面 = camx StreamOn 编排 RE（源码在
   /tmp/camx-src 易失可重拉；117 轮 StreamOn 四函数已定位）或 Flyme 窗设备对照。
 
+### 2.35 一百三十九轮增补（2026-11-29，接收侧段收官）
+
+- **T-A 判词修正**：stock `cam_csiphy_cphy_data_rate_config` 只在 `csiphy_3phase`
+  时调用 ⇒ **带表是 C-PHY 专属机制，DPHY 无带表轴**（本文 §2.3 原 T-A 前提修正）。
+  DPHY 真差异 = CTRL7 `0x101C←0x7A`（stock common 数组无条件，双相机皆然；fork
+  曾写 0x02）+ `0x1000←0x02` 出复位（fork 曾留 0x00 = stock 的 2PH-combo 值）+
+  `0x1084/0x108C` common 补写 + 写序对齐 stock start。已落 r158（fork
+  `47510ff56ffc`）上机落硅确认 + 3P9 满帧回归。
+- **deskew 死刑（bin 实证）**：SKEW_CAL 写点由 camx `mipi_flags` 门控
+  （`GetMipiFlags` = bin per-resolution 属性，XSD 枚举 EPDEnabled/DSKEWCalibEnabled）；
+  四 bin 复检 = GN5 节点 1265 处**全值 0**，GD2/3P9/5E9 连节点都没有 ⇒
+  stock 对全部相机 mipi_flags=0，deskew 从未使能。fork 的「deskew disabled
+  (vendor else-branch)」注记方向正确，勿再动。
+- **AON mux 死码排除**：stock sensor 驱动 AON 切换（CPASTOP+0x1E0）由 DT
+  `aon-camera-id` 触发；stock FDT + dtbo 全解 = GD2 节点无此属性，
+  `cam_csiphy_util_update_aon_ops/registration` 全树零调用者。勿再查。
+- **残墙新指纹（接收侧排除后）**：流窗读回落硅全绿（0x101C=0x7A/0x1000=0x02/
+  0x204=0x41 全落）但 CSID 计数器族 + lane MISR（0x230-0x23c）全零；传感器侧
+  0x0100=1 恒真、PLL 头 bin 值在位，**0x0114（MIPI TX 配置）T+4s=0x0300 在位 →
+  T+6~8s 被 FW 擦除泊车**（0x0116=0x1002 故障态指纹恒在）。Exp-A（流中重写
+  0x0114）写读一致但零包 = 寄存器面已非门，**TX 由 FW 内部态主动关闭**。
+  下一手 = patch loader 状态机域（r118「CCI 超时截断 patch = TX 活跃窗」线索
+  重检——当时接收侧错配；现在接收侧已贴 stock）→ 仍零则 stock 活体 sensor
+  I2C dump（0x0114 流中值 = 答案键，需新 Flyme 窗挂用户）。
+- **外部先例**：GD2 主线驱动零先例（主线 7.3 无 GD 系 i2c 驱动；S20 FE mainline
+  相机未通；pmOS/sm8450-mainline 无）——我方 s5kgd2sp03.c = 当前唯一主线形态
+  GD2 驱动，无参照可抄；T-D 无社区捷径。
+
 ### 2.4 仪器遗产（复燃零成本起步）
 
 - 驱动参数族全 0644 在 `s5kgd2sp03.c`：`settle_ms`(15)/`no_patch`/`patch_once`/
-  `no_boot`/`dbg_state`（enable 内 regmap 快照 +5ms/+2s）+ camss `settle_cnt_override`
-  + GN5 轮新增 `cphy_settle_cnt`/`settle_cnt_override`。**恢复 = 刷 r141+ 现役件零重编译**。
+  `no_boot`/`patch_limit`/`dbg_state`（enable 内 regmap 快照 +5ms/+2s）+ camss
+  `settle_cnt_override` + GN5 轮新增 `cphy_settle_cnt`。**恢复 = 刷 r141+ 现役件零重编译**。
 - `tools/camera/gd2-pll-read.sh`（PLL 分页读回）+ BIST 判读修正（PN9 = 传感器协作
   校验器，无传感器单测无效）。
+- **139 轮新增**：`tools/camera/cam-shot-gd2.sh`（GD2 打靶：csiphy4→csid0→rdi0 链 +
+  fmt 读回锚；推机走 devsh base64 单行通道）+ `/root/sweep/gd2base.sh`（流窗三采样：
+  CSID cfg0/1/capture + captured 0x220-228 + lane MISR 0x230-23c + 计数器 0x240-248 +
+  csiphy4 0x1000/0x1014/0x1018/0x101C/0x1084/0x108C + lane status 0x0c0-0xcc0 + sensor
+  0x0100/0x0114/0x0116/0x0304-0x0310 族）。
 - flyme-forensics-20261128/gd2-live/（12 件 stock 活体）+ tools/flyme-forensics/
   06-gd2-fw-dump.sh。
-- 在机现役 = #158 + r157（GD2 链 = r141 真值件血缘延续，DT 未变 mu-r150 续用）。
+- 在机现役 = #159 + r158（fork `47510ff56ffc`；GD2 链 = r141 真值件血缘延续，DT 未变
+  mu-r150 续用）。
 
 ## 3 · 三摄共用资产与陷阱册（每轮开工必读）
 
