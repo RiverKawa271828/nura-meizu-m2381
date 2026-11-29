@@ -55,11 +55,12 @@ done
 
 # 默认 apk = 本地包仓最新三包（linux 必选；device/fw 在位则带上——10-14 首验形态）
 if [ ${#APKS[@]} = 0 ] && [ "$SKIP_APK" = 0 ]; then
-	LINUX_APK=$(ls -t "$APK_DIR"/$PKG_LINUX-*-r*.apk 2>/dev/null | head -1) || true
+	# pipefail 坑：ls 大列表 + head -1 早退 = SIGPIPE rc141，sed -n 1p 读全量
+	LINUX_APK=$(ls -t "$APK_DIR"/$PKG_LINUX-*-r*.apk 2>/dev/null | sed -n 1p) || true
 	[ -n "${LINUX_APK:-}" ] || die "APK_DIR 里找不到 $PKG_LINUX apk（--apk 指定或先 build-device.sh）"
 	APKS+=("$LINUX_APK")
 	for pat in "$PKG_DEVICE"-*-r*.apk "$PKG_FIRMWARE"-*-r*.apk; do
-		f=$(ls -t "$APK_DIR"/$pat 2>/dev/null | head -1)
+		f=$(ls -t "$APK_DIR"/$pat 2>/dev/null | sed -n 1p) || true
 		if [ -n "$f" ]; then APKS+=("$f"); fi
 	done
 fi

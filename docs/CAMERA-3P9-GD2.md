@@ -4,6 +4,9 @@
 > 主摄 GN5 全档 = `docs/archive/gn5-main-camera-card-20261128.md` + experiment-log
 > 一百零八~一百三十七；本文不复述 GN5 叙事，只沉淀**对广角/前摄有用的方法与真值**。
 > 硬律照旧：禁猜参数（先逆向拿真值再写驱动）+ 上游标准形 + 改源先 commit 再 build。
+> **2026-11-29 傍晚 GD2 半收官**：出帧/CFA/方向/模式已定（r160/v112/#161）；
+> GUI 颜色 **红→绿** = libcamera 0.8.0 RGGB/CSI2 路径，留 5E9 轮修；本档 §2 的
+> 复燃作战图 = 历史，现役速查 = `CAMERA-PORTING.md` §5.3 + AGENTS 现态。
 
 ## 0 · 为什么有这份档：GN5 破案方法的平移价值
 
@@ -50,8 +53,10 @@ GN5 零包墙（24 轮）的破案路径 = **stock 源码整个写集差分 → 
 
 ### 1.2 残面与陷阱
 
-- **AWB/寡淡** = soft ISP 无调参 yaml（uncalibrated.yaml 兜底）——与 GN5 同病同治
-  （候补池：调参 yaml 轮，s5k3p9sx + s5kgn5sp 两份一起）。
+- **AE/AWB/soft ISP 调参（过曝/欠曝 + 寡淡）** = soft ISP 无调参 yaml（uncalibrated.yaml
+  兜底）——与 GN5 同病同治（候补池：调参 yaml 轮，s5k3p9sx + s5kgn5sp 两份一起；
+  **11-29 用户拍板以后做；参数源 = Flyme stock chromatix/tuned bin**——vendor-root 已有
+  tuned bin，134 取证归档 style.pcg2/camxoverridesettings）。
 - **长曝连拍后立即重发 = csiphy 上电 async_synchronize_full_domain D 态死锁**（无超时，
   sysrq-b 救；112 轮）。**单发间隔 ≥10s = 硬律**（11-29 GN5 复核保留；连发雷另见 §3）。
 - cam-shot.sh（3P9 原版）ent = `s5k3p9sx [0-9]-002d`；~~cam-shot-p9.sh~~ ent 曾误选

@@ -45,12 +45,12 @@ PKG_FIRMWARE="firmware-meizu-meizu20"
 APK_DIR="${NURA_APK_DIR:-$PMB_WORK/packages/edge/aarch64}"   # 随 PMB_WORK 推导（CI 重定向 /mnt 时自动跟随）
 
 # ---- 现役版本（随每个发布轮更新）----
-REL_LINUX_PKGREL="158"     # r158 = csiphy D-PHY v2.1.2 stock 保真写集（GD2 前摄复燃轮：CTRL7 0x101C←0x7A + 0x1000←0x02 出复位 + 0x1084/0x108C common 补写 + stock 写序对齐；CSID MISR bit6 DPHY 无条件化）[fork 47510ff56ffc]；r157 = CSID C-PHY 协议译码器缺件修复（GN5 首帧）[3b860f14a869]；r156/r154 更早留档
+REL_LINUX_PKGREL="160"     # r160 = GD2 GUI 修复（按 stock：去掉 6528x4896 full-res，binned 3264x2448 主档 + FRONT/90° 方向控制）[fork cbe06e2c31f3]；r159 = 8-bit stream-on + RGGB CFA [058bf000299d] + OTG config；r158 = csiphy D-PHY v2.1.2 stock 保真写集（GD2 前摄复燃轮：CTRL7 0x101C←0x7A + 0x1000←0x02 出复位 + 0x1084/0x108C common 补写 + stock 写序对齐；CSID MISR bit6 DPHY 无条件化）[fork 47510ff56ffc]；r157 = CSID C-PHY 协议译码器缺件修复（GN5 首帧）[3b860f14a869]；r156/r154 更早留档
 REL_DEVICE_PKGREL="90"     # r90 = flashlight 接线（+meizu-torch-mirror 两件，11-28 深夜并行轮，r91 = megapixels conf/Padding 余项）；r89 = 机上直装件收编（11-27 取证轮回程镜像前置：koko/gwenview/kalk/qrca + gnss-share 两件 + ofono + megapixels + i2c-tools/v4l-utils/strace + libcamera/libcamera-ipa 显式化；world 差分法，详见 APKBUILD r89 注记；注：MP 收尾轮原计划占 r89，顺延为 r90+）；r88 = +xwayland depends（11-27 图标挂死全案根修）；r87 = dma_heap udev 规则 + touch retrigger glob 化；r86/r85 留档
 REL_FW_PKGREL="4"          # r4 = 11-19 蜂窝复燃轮上机（+modem_pr mcfg/so 158 件，pmaports f2885ef；已随 r131 发布）
 REL_MU_IMG="$NURA_ROOT/artifacts/mu-r150-deff56b1.img"     # mu-r150 = GN5 复活轮 DT 件（FdtBlob d67dc98b 与 r150 apk 同源，Mu 树 dc9922ab）；mu-r148-95f9c7d2 = 上一代留档
-REL_ESP_IMG="$NURA_ROOT/artifacts/esp-recovery-v110.img.gz"  # v110 = r158 ESP（裸 f34b2db9/gz 27b626f6）；v109 = r157 件留档（裸 d4cb8a2c）；⚠构建坑：build-esp 必须等 build-kernel 单元真完 + 定版三写在 verify 前
-REL_KERNEL_VER="#159"      # 期望（#N = pkgrel+1 定律；上机实测后回填实绩）
+REL_ESP_IMG="$NURA_ROOT/artifacts/esp-recovery-v112.img.gz"  # v112 = r160 ESP（裸 c0e6f598/gz 5ce0421e）；v111 = r159 ESP（裸 c28d87d5/gz 2aef1026）；v110 = r158 ESP（裸 f34b2db9/gz 27b626f6）；v109 = r157 件留档（裸 d4cb8a2c）；⚠构建坑：build-esp 必须等 build-kernel 单元真完 + 定版三写在 verify 前
+REL_KERNEL_VER="#161"      # 期望（#N = pkgrel+1 定律；上机实测后回填实绩）
 
 # ---- 回滚锚 ----
 # 已删（2026-10-13 用户拍板：T 时代旧版 bug 多，不再回滚）；rollback.sh 一并删除。
