@@ -48,7 +48,12 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
 ```
 
 ## ▶ 下会话排面（2026-11-30 深夜更新）：**音频轮 P1.5 收口为主件**
-- **主件 = MM3 TX3 图首读 -EIO 二分 → 非零样本判据**（11-30 音频轮遗留；对照锚 = MM4 VA 图全通[576KB 满长]）。二分方向已记档：①RXTX/TX3 intf 的 DSP 接受性（62 轮时代同 intf 曾数据流过[当时无 codec 组件]——试验 = 机侧临时换 tplg MM3 改 VA/TX0 + 现役 DTS，数据通 = intf 问题）②tx 宏触发链（DAPM 全链已钉：TX DEC1 MUX=MSM_DMIC→TX DMIC MUX1=DMIC1→TX_AIF1_CAP DEC1=on→MM3 连接控件 on[预置已做]；DMIC clk regs 0xC0-CC 流中读=XXXXXXXX 待解；TX_DEC0/1 Volume 已预置 90 防 mute 雷）③判据 = arecord hw:MEIZU20,2 非零样本。⚠黑窗复盘待办：r163 首刷后 ~30min 全通道黑后自愈（慢 boot 或用户硬重启未定谳）——若复现 = 最小 DTS 二分定位。
+- **主件 = MM3 TX3 图 -EIO 收口 → 非零样本判据**（11-30 音频轮遗留；**二分段已跑，intf 已排除**）：
+  - **已排除 = DSP intf**（机侧替身实验：tplg MM3 改 `LPAIF_INTF_TYPE_VA, CODEC_INTF_IDX_TX0` 其余不动 → 仍 -EIO；已恢复生产 tplg 792904d6 并 reboot 复验）。⇒ 62 轮「intf 改 VA/TX0」判词对 mic 域无因果，别重试。
+  - **新判据（关键）= MM3 能到 `state: RUNNING` 但 `hw_ptr` 恒 0**（0.2s×30 采样全零）⇒ 不是 open/trigger 失败，而是 **BE 侧无任何数据事件**（TX3 图整链不出 `DATA_READ_DONE`/watermark）；对照 MM4 同法可跑（576KB/384KB 满长）。
+  - **墙收束 = tx 宏触发链**。下会话二分方向：①`tx_macro_mclk_enable` 末行 `return 0` 吃掉 `regcache_sync` 错误（第 631-633 行）→ 查 DMIC/MCLK 时钟是否真上电 ②流中 regmap 读 `0xC0-0xCC`(CDC_TX_TOP_CSR_SWR_DMICn_CTL) = **XXXXXXXX 不可读**（volatile/mark-dirty 问题）→ 目标 = 读到 dec clk 实际值 ③`TX DEC1/0 MUX` 配置寄存器流前全零（DAPM 拨动后应落值）④mic 供电 = `vdd-micb`（audio-routing 已连，需验 regulator consumer/GPIO 门控高）⑤退路 = 仿 129 stock 的 `qcom,va-dmic-sample-rate`/TX 采样率属性核对。
+  - 判据不变 = `arecord -D hw:MEIZU20,2` 非零样本。
+  - ⚠黑窗复盘待办：r163 首刷后 ~30min 全通道黑后自愈（慢 boot 或硬重启未定谳）——复现则最小 DTS 二分。
 - **拼车 = P2 UCM2 全量重写**（HiFi verb Speaker/Earpiece 工作点 csets[375/3、409/3、12740] + Mic device[shum-elli snippet = 骨架模板，改图位 CapturePCM hw,3/2] + VoiceCall 预埋[129 配方]；route.sh 漂移环退役 + 控件数重验律；破音余量评估拼车）→ **P3 PipeWire 迁移**（PA 退役；remap/默认 sink/滑条重校准；UCM2 conf.d 跨发行版自检）→ **P4 USB DAC 直插澄清**（snd-usb-audio 标准件预期零工作；USB-C 模拟音频硬件缺席结案：fsa4480 未焊+usbc-audio=0+wcd 全禁三证）→ **P5 收官**（AUDIO-METHOD §1.1/§1.3/§7 大翻案修订 + experiment-log 一百四十二）
 - **文档蒸馏轮（11-29 挂账不变，音频轮后点名触发）**：蜂窝 CELLULAR-METHOD + ADSP HEXAGON-METHOD 优先；判据/候选见下方「文档蒸馏轮」节。拼车候补（点名制）：GPS mask 位级比对（20 分钟纯宿主便宜实验，答案键 = 129 轮 `mQmiMask 0x71220e060a24b`）｜Ⓐ tools IP 详情页｜ⓗ IR 驱动（素材 = m2381-gki-modules-src/meizu/pwm-ir/）
 - **相机残面（用户拍板以后做）**：GD2+5E9 GUI 红↔绿互换 + 5E9 CFA 眼判 + AE/AWB yaml + GN5 AF；对拍资源 = m2381 精确 stock camera-kernel 566 文件已归档
