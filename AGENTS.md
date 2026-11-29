@@ -609,6 +609,14 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
     发布的必要条件**[晚同日明确；非触发——完成后发布时机仍用户拍板]，届时候选 =
     r157+[含 GN5 出帧+GUI 全链]）**——重发布前置已清（三坑全修 + 推送清账），可直接
     `gh workflow run build-release.yml`。
+11. **公开仓禁带取证图片/raw（2026-11-29 隐私清洗先例）**：五张相机取证 PNG
+    （首光/红盒/GN5×2/GD2 首帧）曾随历史推送流到远端 master + r131 tag——
+    「commit 不 push」只管当轮，后续推送窗口会把祖先提交整链带走。已
+    filter-repo 全历史摘除 + force-push（新 tip `84d68b8`，r131 tag →
+    `b5d7a29`；旧 SHA 全部失效，备份 bundle =
+    meizu20-m1/nura-git-pre-image-purge-20261129.bundle，GitHub 侧旧提交按
+    SHA 直达直至服务端 GC）。**取证图片/raw 只进私有区勿入仓**；判据 =
+    `git rev-list --objects --all | grep -E '\.(png|raw)$'` 必须为空。
 
 ## Phase-2 发布面（✅ 已全落地；仅剩干净机首航）
 
