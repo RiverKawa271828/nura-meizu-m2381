@@ -105,7 +105,7 @@ Four independently updatable legs: boot_b = Mu image | recovery_a = ESP | apk = 
 Why it looks this way, and what each image contains → **[docs/DESIGN.md](docs/DESIGN.md)**
 (Chinese).
 
-## Hardware status (2026-11-29 @ current #157 / Release r131; current state only, history in the private experiment log)
+## Hardware status (2026-11-29 @ current #162 / Release r131; current state only, history in the private experiment log)
 
 **✅ Working**
 Display (OLED, 60–144Hz multi-rate + backlight/auto-brightness) | touch | GPU
@@ -116,20 +116,17 @@ earpiece reserved for calls) | video hard-decode (H.264/HEVC/VP9) | four sensor
 classes + rotation (magnitude gate / voting gate — no flips mid-motion) | vibration
 (AW8697) | **cellular: 5G NR registered + plug-in-and-go automatic data + dual-SIM
 switch + SMS (China Mobile card; the other card awaits VoLTE provisioning)** |
-**camera: rear wide 3P9 = full plasma-camera GUI capture chain (preview / shutter /
-file / viewer)** | **flashlight (dual SY7808 chips, wired into the plasma quick
-toggle)** | **LED effects via Meizu20-Tools (boot animation / flow / breath / dice /
+**camera: all four sensors capture (3P9 wide = full plasma-camera GUI capture
+chain; GN5 main / GD2 front / 5E9 depth = full-frame raw captures; GUI framing
+directions OK; GD2+5E9 GUI red↔green swap pending tuning)** | **flashlight (dual
+SY7808 chips, wired into the plasma quick toggle)** | **LED effects via Meizu20-Tools (boot animation / flow / breath / dice /
 shake)** | zram | Docker containers | NCM USB network (debug channel) | **suspend
 (s2idle: automatic idle suspend + power button/RTC wake + WoWLAN keeps the link;
 screen-off idle ≈ 0.58 W, s2idle ≈ 0.45 W)**.
 
 **◐ In progress / experimental**
-GN5 50MP main camera (**driver ACK achieved**; remaining wall = MIPI packets: the
-sensor-TX↔PHY-RX lock domain, stock ground truth all on file) | GD2 front camera
-(parameters pinned to stock, still zero packets = FW-internal-state domain, deep
-backlog) | rear depth 5E9 (not started; recipe mirrors GN5) | Waydroid (proven
-zero-patch on the r84 rootfs; not shipped in the plasma rootfs) | USB-C host/docks
-(typec stack lit; spot-check on device).
+Waydroid (proven zero-patch on the r84 rootfs; not shipped in the plasma rootfs) |
+USB-C host/docks (typec stack lit; spot-check on device).
 
 **◐ Suspended (frozen battles with documented verdicts and revival paths)**
 NFC (ST NCI chip alive, a80000 I3C mode verdict; **userspace removed by default**) |
@@ -139,10 +136,13 @@ firmware).
 **✗ Not working**
 Recording/microphone (SWR domain physical break; capture is healthy through three
 layers — honest boundary) | call audio (modem voice-session layer = AGM voice
-session, late-stage; prerequisite = carrier IMS provisioning) | fingerprint | DP
-alt-mode video out (fsa4480 not populated on board — judged dead after final review)
-| deep sleep / MPM-AOSS (late-stage; plain s2idle works, see ✅) | IR/UWB (identity
-unconfirmed). Hardware absent: 3.5mm jack, SD slot.
+session, late-stage; prerequisite = carrier IMS provisioning) | fingerprint
+(QFS4008 under-display ultrasonic, qbt stack, no mainline driver) | proximity
+(dual under-display ToF: VL53L1 + Adaps dToF; driver sources archived, port
+pending) | DP alt-mode video out (fsa4480 not populated on board — judged dead
+after final review) | deep sleep / MPM-AOSS (late-stage; plain s2idle works, see
+✅) | IR/UWB (identity settled: IR = pwm_ir path, sources archived, port pending;
+UWB = NXP SR100 per the stock module list). Hardware absent: 3.5mm jack, SD slot.
 
 > Cellular userspace ships fully automated with the device package (plug in and go,
 > NM standard form); NFC userspace removal by default remains a deliberate
@@ -195,3 +195,31 @@ via `--fetch-release`).
 - Hard laws and operational discipline live in a private workspace repo's AGENTS.md
   (not public); referenced here, never duplicated.
 - Project name: `nura-meizu-m2381` (lowercase kebab; machine references always use it).
+
+## Acknowledgments
+
+- [shum-elli/meizu20-linux](https://github.com/shum-elli/meizu20-linux) — downstream
+  adaptation distro for our r91; primary intelligence source for the cellular
+  data-plane breakthrough (TD-11 IPA IMEM identity mapping) and the MM dialing form.
+- [UniXNU/QcomBaseband](https://github.com/UniXNU/QcomBaseband) — key intel for the
+  cellular data plane: DPM Open Port truth values and the WDS lifecycle state machine.
+- [leluo123/m2468-mainline](https://github.com/leluo123/m2468-mainline) — Meizu 21 Note
+  mainline port; cellular userspace helpers and bind-mux/DMS recipes (pieces collected
+  under `tools/cellular/` originate there).
+- [Project-Silicium/Mu-Silicium](https://github.com/Project-Silicium/Mu-Silicium) —
+  upstream basis of the m2381Pkg UEFI firmware (our fork `meizu20-mars-port`; mars
+  initial support by silime's early work).
+- [silime](https://github.com/silime/linux) — early Meizu 20 mainline research and
+  boot-chain baseline.
+- [meizu20-m2381](https://github.com/meizu20-m2381) — the Meizu 20 GKI 6.18 / Android 17
+  line's vendor driver source collection (modules repo, 8805 files): the SY7808 flash
+  reconstruct closed our register-map reverse-engineering residue; AW8697 factory effect
+  tables/calibration, NFC (st21nfc), IR (pwm_ir), video encode (EVA) and dual
+  under-display ToF proximity drivers all come from there. Its upstream
+  [baizhi958216/android_kernel_meizu_m2391](https://github.com/baizhi958216/android_kernel_meizu_m2391)
+  also provided the exact stock camera-kernel truth source.
+- [meizu-m2381](https://github.com/meizu-m2381) (PixelOS 17 line) — same-device
+  intelligence cross-checks: s2idle deep-sleep fingerprints, AW8697 factory RAM waveform
+  mapping/gain semantics, fingerprint = QFS4008 under-display ultrasonic.
+- Upstream Linux / [postmarketOS](https://postmarketos.org) / Alpine — `drivers/net/ipa`,
+  `rmnet` kernel pieces and the pmbootstrap toolchain base.

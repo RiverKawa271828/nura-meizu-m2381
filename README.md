@@ -85,23 +85,21 @@ XBL → ABL → boot_b: Mu-UEFI (m2381Pkg) ──送核──→ 主线内核 (E
 为什么长这样、每件镜像内部是什么 → **[docs/DESIGN.md](docs/DESIGN.md)**（启动链原理与镜像解剖）；
 启动链完整逆向（stock ABL 反汇编级结论、为什么直刷必死、Mu/BootShim 如何工作、在你设备上的复现指南）→ **[docs/BOOT-CHAIN-RE.md](docs/BOOT-CHAIN-RE.md)**。
 
-## 硬件状态（2026-11-29 @ 现役 #157 / Release r131；本表只保现态，进度叙事在私有工作区 experiment-log）
+## 硬件状态（2026-11-29 @ 现役 #162 / Release r131；本表只保现态，进度叙事在私有工作区 experiment-log）
 
 **✅ 可工作**
 显示（OLED，60–144Hz 多档刷新 + 背光/自动亮度）｜触控｜GPU 加速｜WiFi 双频含 5G（睡眠保连接
 WoWLAN）｜蓝牙（含音频输出 + BLE HID 键鼠/手柄）｜充电（PD）+ 电池电量计（µAh 单位已修）｜
 扬声器播放（直驱路径，干净无杂音；听筒留通话）｜视频硬解（H.264/HEVC/VP9）｜传感器四类 +
 转屏（幅值门/投票门，动中不乱翻）｜震动（AW8697）｜**蜂窝：5G NR registered + 插卡即用全自动
-数据 + 双卡切换 + 短信收发（移动卡；广电卡待 VoLTE 开通）**｜**相机：后置广角 3P9 =
-plasma-camera GUI 拍照全链（预览/快门/落盘/查看）**｜**手电筒/闪光灯（SY7808 双芯，plasma
+数据 + 双卡切换 + 短信收发（移动卡；广电卡待 VoLTE 开通）**｜**相机：四摄全齐出帧**（3P9 广角 GUI 拍照全链 + GN5 主摄/GD2 前摄/5E9 景深直采满帧；
+GUI 取景方向已正；GD2+5E9 GUI 颜色互换挂优化待办）｜**手电筒/闪光灯（SY7808 双芯，plasma
 快捷开关已接线）**｜**状态灯特效 Meizu20-Tools（开机动画/流光/呼吸/骰子/摇动联动）**｜
 zram｜Docker 容器｜NCM USB 网络（调试通道）｜**suspend（s2idle：空闲自动睡 + 电源键/RTC
 唤醒 + WoWLAN 保链路；屏灭底噪 ≈0.58W，s2idle 睡态 ≈0.45W）**。
 
 **◐ 攻坚中/实验态**
-GN5 50MP 主摄（**驱动 ACK 达成**，残墙 = MIPI 出帧：传感器 TX↔PHY 锁定线域，stock 真值
-全在案）｜GD2 前摄（参数面贴 stock 后零包依旧 = FW 内部态域，挂深候补）｜后置景深 5E9
-（未开工，配方同 GN5）｜Waydroid（r84 rootfs 实证零补丁跑通；plasma rootfs 未随装）｜
+Waydroid（r84 rootfs 实证零补丁跑通；plasma rootfs 未随装）｜
 USB-C host/扩展坞（typec 栈已点亮，整机实测随手验）。
 
 **◐ 挂起（战役冻结、判决与素材都在档，复燃有路径）**
@@ -110,8 +108,10 @@ GeneralError 46 = modem 内部 PDS/EFS 域，非固件缺料）。
 
 **✗ 不可工作**
 录音/麦克风（SWR 域物理层断，capture 三层已通如实边界）｜通话音频（modem 语音会话层 =
-AGM voice session，远期；前置 = 运营商 IMS 订阅）｜指纹｜DP 视频外接（板上未焊 fsa4480，
-判负终审）｜深睡 MPM/AOSS（大后期；普通 s2idle 已可用见 ✅）｜IR/UWB（身份未定）。
+AGM voice session，远期；前置 = 运营商 IMS 订阅）｜指纹（QFS4008 屏下超声，qbt 栈，主线
+无驱动）｜距离感应（屏下双 ToF：VL53L1 + Adaps dToF，驱动素材在档待平移）｜DP 视频外接
+（板上未焊 fsa4480，判负终审）｜深睡 MPM/AOSS（大后期；普通 s2idle 已可用见 ✅）｜
+IR/UWB（身份已定：IR = pwm_ir 路径素材在档待移植；UWB = NXP SR100，stock 模块名单坐实）。
 硬件不存在：3.5mm 耳机孔、SD 卡槽。
 
 > 蜂窝用户态已随设备包全自动化（插卡即用，NM 标准形态）；NFC 用户态默认摘除仍是
@@ -171,5 +171,13 @@ AGM voice session，远期；前置 = 运营商 IMS 订阅）｜指纹｜DP 视�
 - [Project-Silicium/Mu-Silicium](https://github.com/Project-Silicium/Mu-Silicium) —— m2381Pkg
   UEFI 固件的上游基础（本仓 fork `meizu20-mars-port`；mars 初始支持出自 silime 的早期工作）。
 - [silime](https://github.com/silime/linux) —— 魅族 20 早期主线研究与启动链基点。
+- [meizu20-m2381](https://github.com/meizu20-m2381) —— 魅族 20 GKI 6.18 / Android 17 移植线
+  的 vendor 驱动源码集（modules 仓 8805 文件）：SY7808 闪光灯重构源码终结了寄存器地图逆向
+  残面，AW8697 原厂效果全表/校准配方、NFC（st21nfc）/IR（pwm_ir）/视频编码（EVA）/屏下
+  双 ToF 距离感应等驱动素材与 219 模块 stock 全名单皆出自该仓；其上游
+  [baizhi958216/android_kernel_meizu_m2391](https://github.com/baizhi958216/android_kernel_meizu_m2391)
+  的 stock 内核源码亦为相机 C-PHY 参数对拍的真值来源。
+- [meizu-m2381](https://github.com/meizu-m2381)（PixelOS 17 移植线）—— 同机情报交叉印证：
+  s2idle 深睡指纹、AW8697 原厂 RAM 波形映射/增益语义、指纹 = QFS4008 屏下超声定谳。
 - 上游 Linux / [postmarketOS](https://postmarketos.org) / Alpine —— `drivers/net/ipa`、`rmnet`
   内核件与 pmbootstrap 工具链底座。
