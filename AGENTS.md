@@ -617,6 +617,12 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
     meizu20-m1/nura-git-pre-image-purge-20261129.bundle，GitHub 侧旧提交按
     SHA 直达直至服务端 GC）。**取证图片/raw 只进私有区勿入仓**；判据 =
     `git rev-list --objects --all | grep -E '\.(png|raw)$'` 必须为空。
+    **二轮（同晚，SSID）**：LZ-5G → REDACTED-SSID 全历史洗（MANIFEST/ARCHIVE×2/
+    rebase 卡共 4 处；tip `d0be2e2`，r91/r131 连动重写 force-push）。**边界
+    （用户拍板）**：192.168.10.x 局域网段/公网 carrier DNS（211.139.5.27/28）/
+    设备密码 1234 均保留不属隐私；commit message 面已扫净（linux fork 的
+    192.168.10.1 = 上游内核提交自带示例文本，不涉我方）。三轮判据 =
+    `git log --all -S'<串>' --oneline` 必须为空。
 
 ## Phase-2 发布面（✅ 已全落地；仅剩干净机首航）
 
