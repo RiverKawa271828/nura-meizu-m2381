@@ -81,7 +81,7 @@ v4l2-ctl --stream-mmap          （用户态）
 | 0x0100 | stream on/off | 0x0103 / 0x0000（16-bit） | 页选后写；**GD2/5E9 = 8-bit 0x01/0x00（dataType=1，必须 CCI_REG8）** |
 | 0x0104 | group hold | 0x01/0x00 | 曝光路径用；GD2/5E9/GN5 dataType=1（8-bit），3P9 16-bit 值 0x0100 |
 | 0x0112 | MIPI data format | 0x0a0a = RAW10 | 全模式恒 |
-| 0x0114 | **MIPI PHY 模式** | **0x0301 = C-PHY 3-lane** | D-PHY 档 = 0x0300（GD2）；5E9 2-lane 待 bin 解码；流中可读回判模式 |
+| 0x0114 | **MIPI PHY 模式** | **0x0301 = C-PHY 3-lane** | D-PHY 4-lane 档 = 0x0300（GD2）；**5E9 = 8-bit 寄存器写 0x01（2-lane，老 die 编码）**；流中可读回判模式 |
 | 0x0118/011a/011c | lane 相关 | 0x0004/0x0001/0x0101 | |
 | 0x0136 | **MCLK 频率 Q8.8 MHz** | 0x1300 = 19.0M | stock FDT 喂 19.2M（1.05% 差，RX 窗宽容忍） |
 | 0x0300-0x0312 | **PLL 块** | 0x0304=0x0002/0x0306=0x00c8/0x030e=0x0003/0x0310=0x00c2/0x0312=0x0000 | 尾部可能被 FW 重写（GD2 指纹）；bin PLL 公式不可信，以 stock dmesg 配对 |
@@ -259,14 +259,24 @@ STREAMON -32 EPIPE  → 图链/fmt（全拆重搭；ent 发现对不对；DT×�
 | GUI 颜色（半收官，2026-11-29） | 方向/模式/驱动侧 CFA 已定；GUI **红→绿** = **libcamera 0.8.0 software ISP 的 RGGB/CSI2 路径**（kernel 侧 `SRGGB10`/`pRAA` 正确；`BayerFormat::RGGB + Packing::CSI2`；`DebayerCpu` RGGB 方法 / `SwStatsCpu` `statsGBRG10PLine0 + swapLines_=true` 为嫌疑；3P9/GN5 的 `pGAA`/GBRG 路径正常）。修 = pmaports `temp/libcamera` 补丁，**搭 5E9 轮一起做**（用户 11-29 拍板；AWB/AE 调参同轮/随后） |
 | 陷阱 | 外部 i2c 8-bit 写可零构建验证；0x0114=0x0300 流中在位；0x0116=0x3000（旧 0x1002 = standby 假象） |
 
-### 5.4 后置景深 5E9（s5k5e9yx04）· 下会话主件
+### 5.4 后置景深 5E9（s5k5e9yx04）✅ 11-29 首帧（r161/v113/mu-r161/#162，一次通过零墙）
 
-0x559b @0x20 / 2592×1944 / csiphy1 DPHY **2-lane 876.8M** / lane `0x10+0x85` / settle 4.8s /
-stock 仅人像模式 START / 无 AF。**头号坑 = stream-on 8-bit**（bin group[2] `0x0100←0x0001`
-dataType=1 → 必须 `CCI_REG8(0x0100)←0x01`；16-bit 会复刻 GD2 零包墙）；group hold `0x0104`
-同 8-bit。驱动未写；配方 = §4 + s5k3p9sx/s5kgd2sp03 模板；解码器先补 dataType；CFA 用
-R/G/B 三色目标定谳。上机 = csiphy1→csid0→rdi0。**拼车（用户 11-29 拍板）** =
-前摄 GUI 颜色（libcamera RGGB/CSI2 路径补丁）+ AWB/AE 调参（Flyme chromatix/tuned bin）。
+| 项 | 值 |
+|---|---|
+| 身份 | 0x559b @0x10 7-bit（stock 0x20 8-bit；**cci1 m0** = gpio114(sda2)/115(scl2) 普通 cci_i2c mux = 上游 cci1_0_default 原样；与 GD2 m1=208/209 aon_cci 同控制器异 master 异 pin 域）；2592×1944@~30（VTS 2030/HTS 3112）|
+| PHY | csiphy1 DPHY **2-lane** 876.8M→**438.4M**（Datarate/2）/ settle **30**（主线 spec 推导满帧；stock 24 = 4.8e9/2e8，RX 窗容忍）|
+| lane | clock-lanes <7> + data-lanes <0 1>；lane_mask 0x83（BIT0+BIT1+BIT7 clk）|
+| 电源序 | rst低 1ms → vio 1ms → vdig 1ms → vana → mclk 19.2M 10ms → rst 高 18ms（bin powerSetting；驱动 vddio→vddd→vdda + 20ms）|
+| 轨/MCLK/reset | vio = pm8008i_l6 1.8V / vdig = pm8008j_l1 1.2V / vana = pm8008i_l4 2.8V（phandle 0x72a/0x72d/0x72e 节点级精解析）；MCLK3 = tlmm103（cam3_default 上游现成）/ RESET3 = tlmm119 |
+| stream-on | **全 bin 159 条记录 dataType=1（8-bit）**；stream-on = `CCI_REG8(0x0101)←0x03` **先** + `CCI_REG8(0x0100)←0x01`（顺序不可换、宽度不可合——16-bit 合并 = 0x03 落 0x0100 + 0x01 落 0x0101）；stop = 0x0100←0；组保持 0x0104 8-bit |
+| 结构差异 | **无 patch / 无 FIFO 窗 / 无 PLL kick**（vs GN5 g15/GD2 g7）；init 45 条 + mode 51 条 verbatim；bin 第二档（g226 = g42+3 条 0x3c02/3c05/3500）不暴露；0x0114←0x01（8-bit 老 die 编码，非 GN5/GD2 的 16-bit 0x030x 族）|
+| CFA | **SRGGB10 初始标签（公开驱动默认），未眼判定谳**——R/G/B 三色目标四变体挂用户窗（GD2 的 Gr 头教训）|
+| 出帧 | cam-shot-5e9 rc=0 **6,314,112B**（bpl 3248=16 对齐×1944；帧内容 100% 非零无撕裂）；3P9 回归 30/30 满帧 rc=0 |
+| 修复史 | 无——probe 首发命中 + 首帧一次通过（8-bit 头号坑规避成功 = GD2 教训直接兑现）|
+| 残面 | CFA 四变体眼判（用户窗）；曝光/增益模型未定谳（bin 无 gain 记录，0x0204 code/1024 族假定，tuning 面）；AE/AWB yaml（与 GN5/3P9/GD2 同治，以后做）|
+| 陷阱 | boot 早期 vdda deferred（14s 自愈常态）；bin 三供应商变体（shinetech 10 组/lce 11 组全 8-bit 同构），用 shinetech（与 stock 四件套自洽）|
+
+**拼车取证（GD2 GUI 红→绿，2026-11-29 晚定性）**：libcamera 0.8.0 RGGB/CSI2 静态路径**源码级 + 精确重放级双排除结构性 bug**（DebayerCpu 10P 四格式分支纯红图全正确 / statsGBRG10PLine0 swapLines_ 数学自洽 / 灰世界 AWB 正常；GD2 raw 四位置统计 R/G=0.75 B/G=0.61 无 IR 泄漏；pmOS 0001/0002/0003 patch 均不触）。**不打无实证补丁**；真凶 = 用户在场窗一次 GUI 日志（`LIBCAMERA_LOG_LEVELS=Debayer:DEBUG,SwStatsCpu:DEBUG,IPASoftIspAwb:DEBUG plasma-camera` 抓 input/output format + gains）。取证坑 = 外部 runuser/sudo 进程无法复刻 logind 会话（QtMultimedia「Failed to find any cameras」掩蔽一切——GUI 相机取证必须用户亲手跑）。
 
 ---
 
