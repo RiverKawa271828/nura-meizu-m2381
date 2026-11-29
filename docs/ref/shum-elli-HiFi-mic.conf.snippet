@@ -1,0 +1,20 @@
+SectionDevice."Mic" {
+	Comment "Internal Microphone"
+
+	EnableSequence [
+		cset "name='VA DEC0 MUX' 0"
+		cset "name='VA DMIC MUX0' 1"
+		cset "name='VA_DEC0 Volume' 90"
+	]
+
+	DisableSequence [
+		cset "name='VA DMIC MUX0' 0"
+	]
+
+	Value {
+		CapturePriority 200
+		CapturePCM "hw:${CardId},2"
+		CaptureChannels 2
+		CaptureRate 48000
+	}
+}
