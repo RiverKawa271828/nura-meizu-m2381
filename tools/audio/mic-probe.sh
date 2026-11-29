@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/bin/sh
 # mic-probe.sh — 设备侧录音域探针（音频轮 2026-11-30 定型；跑在设备上）
 #
 # 用法: mic-probe.sh [tx|va|both]      # 默认 both
