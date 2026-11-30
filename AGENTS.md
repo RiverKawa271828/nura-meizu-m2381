@@ -78,7 +78,7 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
   - **磁力计移植 = 标准 IIO 路线，零自研驱动**：fork 内核 `drivers/iio/magnetometer/mmc5633.c` 已支持 **`memsic,mmc5603` / `mmc5633`**（MMC56x3x 同族）⇒ 要做的是 ①找到总线+地址（芯片默认 0x30；stock 最终 FDT 无节点 = 归 SSC 管，需从 vendor/SSC registry 或 i2c 扫描定位）②`CONFIG_MMC5633=m` ③DT 加节点 ④验证 `/sys/bus/iio/devices/iio:deviceN/in_magn_*_raw`。
   - **★冲突面（下轮必查）**：hexagonrpcd 加载的是 stock 传感器 registry（其中就有 mmc56x3x），AP 侧驱动接管后可能与 SSC 双占用同一 i2c 器件 → 需要在 registry 里摘掉该传感器或确认 SSC 优雅失败；这是移植成败的关键点。
   - 磁力计进 IIO 后：iio-sensor-proxy 有 IIO 指南针后端（Compass）→ QtSensors 的 `iio-sensor-proxy` 后端 → QCompass；**不用自己写传感器层**。
-  - **UI 只借样式**：meizu20-tools 是 **MIT**，借用 GPL 表盘代码需整包改 GPL（用户未拍板）⇒ 优先取**宽松许可**的表盘（Qt 官方 QtSensors Compass 示例 BSD）或自绘极简盘；Kompass/asteroid-compass 仅作视觉参考。
+  - **UI 只借样式 + 许可已拍板（11-30 夜用户「改 gpl，无妨」）**：meizu20-tools 整包改 **GPL-3.0-or-later**（APKBUILD `license=` + 仓内 LICENSE + 源码头三处同改、pkgrel bump 随下一次出包），之后可直接搬 Kompass/asteroid-compass 的 GPL 表盘 QML/样式，不再受限；BSD 的 QtSensors 示例仍可作极简备选。
 
   - **libssc 本身支持 compass/magnetometer**（设备实测 `/usr/lib/libssc.so.2` 里有 compass/magnetometer 符号）⇒ 缺的只是 iio-sensor-proxy 没报 `HasCompass`（我们的 temp/iio-sensor-proxy 已有 6 个 ssc 补丁，下轮先查这一层，可能需要再补一个 compass 暴露补丁）。
   - **QtSensors 已装且带 `libqtsensors_iio-sensor-proxy.so` 后端**（`qt6-qtsensors 6.12.0`）⇒ 一旦 SensorProxy 有 Compass，Qt 系指南针应用**免改**直接拿到 QCompass。
