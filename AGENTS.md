@@ -47,7 +47,7 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
 出帧调研无卡——随下轮立项再立）
 ```
 
-## ▶ 下会话排面（2026-12-01 更新）：**时钟主件 ✅ 收口（翻案 = 测量工件）；新线索 UFS lane-clk 引用泄漏 → 挂 7.4 rebase 等上游；排队 = 灭屏功耗归因（gnss 环等）+ GPS 复燃；并列 = 音频 P1.5**
+## ▶ 下会话排面（2026-12-01 更新）：**主件 = GPS/GNSS 解决（用户 11-30 收官时点名）；时钟线 ✅ 已收口（MDP 翻案 + UFS 挂 7.4 rebase）；并列 = 音频 P1.5**
 
 ### 主件 A = ~~灭屏后 MDP 时钟不关~~ ✅ 已收口（11-30，翻案：测量工件，**不是缺陷**）
 - **判词**：原读数来自 `clk_summary` **自扰动**——`clk_summary_show → clk_pm_runtime_get_all → mdss_runtime_resume → clk_bulk_enable` 临时拉起 mdss 使能 mdp/pll，读完 put → `mdss_runtime_suspend` 回落（ftrace 双栈实证：enable 栈顶 = `cat` 进程，disable = kworker）。同一时刻 **per-clock 计数器（无副作用）= 0/0**：`mdp_clk / mdp_clk_src / lut / vsync / byte0 / pclk0 / esc0 / disp_cc_pll0` 全 0，`ae00000/ae01000/ae94000/ae95000` 全 suspended。⇒ **MDP 无泄漏，0.4W 差额头号嫌疑作废**；`clk_ignore_unused` 只跳过 boot 期 disable_unused 扫描、不增加计数，摘它对本项无意义。
@@ -61,15 +61,17 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
 - 记忆 = `ufs-clk-enable-count-leak-20261130`。
 - **纪律**：灭屏测功率只用 `kscreen-doctor --dpms off/on`（勿手写背光节点）；相机单发间隔 ≥10s。
 
-### 排队次件（用户 11-30 定「本轮先只做时钟」，这条时钟收官后再点名）= GPS 复燃（含 modem-gnss 重启环止血）
+### 主件（下会话，用户 11-30 收官时点名）= GPS 复燃 / 解决 GNSS 问题（含 modem-gnss 重启环止血）
 - **取证底档**：`modem-gnss.service` 每 30s 重启一次，本 boot **2081 次**；根因 = `qmicli -d qrtr://0 --loc-set-nmea-types=all` → `QMI protocol error (94): NotSupported`；unit 自带 `StartLimitInterval=300/StartLimitBurst=10` **未生效（待查）**，`Restart=on-failure/RestartSec=30` 于是无限环。GNSS 现态 = 判负挂起（一百零七：闸门 = modem 内部 PDS/EFS 记录域，AP 用户态无旋钮）；答案键 = 129 stock 四星座室内定位全通 + `mQmiMask 0x71220e060a24b` 对我方 `GeneralError 46`。
-- **步骤**：①`mask` 该 unit 止血，**顺手量化它的功耗贡献**（灭屏底噪前后对拍，估 0.05–0.1W）；②宿主侧 20 分钟便宜实验 = mQmiMask 位级比对（§候补池已在册）；③设备侧手工 LOC 会话：`qmicli --loc-start` / `--loc-follow-position-report`，NMEA 类型不支持的替代 = `--loc-set-operation-mode` + 位置报告通道；④判据 = **拿到 position report/fix**（室内 aid 定位算过）+ journal 无 30s 环；⑤包装 = pmaports 修 unit（失败非致命 / 版本自适应）或改走 gnss-share 路线（机上 0.8.2 已 active）。
-- **纪律**：禁猜律——先拿 stock 答案键再改参数。
+- **本轮补测（11-30）**：`NRestarts=2132`（17.9h ≈ 120/h 稳定 30s 环），`ActiveState=activating / SubState=auto-restart`；`Restart=on-failure` 确实在跑，`StartLimitBurst=10/300s` 仍未熔断（疑 restart counter 语义/`RestartSec` 与 StartLimit 窗口相互作用，开工先定谳）。功耗贡献未量（上轮估算 0.05–0.1W）。
+- **开工顺序**：①止血 + 量化 = `systemctl mask modem-gnss`，灭屏前后各 60–120s 对拍（顺手把 StartLimit 未生效原因查清，写进 pmaports unit 修法）；②宿主侧 20 分钟便宜实验 = `mQmiMask` 位级比对（129 答案键 vs 我方 GeneralError 46 的请求掩码），必要时查上游 qmi/loc API 语义；③设备侧手工 LOC 会话：`qmicli --loc-start` / `--loc-follow-position-report`，NMEA 类型不支持的替代 = `--loc-set-operation-mode` + 位置报告通道（避开 `--loc-set-nmea-types`）；④兜底路线 = gnss-share（机上 0.8.2 已 active）；⑤包装 = pmaports 修 unit（失败非致命 / 版本自适应）或改走 gnss-share。
+- **判据**：**拿到 position report / fix**（室内 aid 定位算过）+ journal 无 30s 环；若拿不到 = 出「结构性判负 + 功耗止损（unit 永久 mask/改造）」的最终判词，不再无限环。
+- **纪律**：禁猜律——先拿 stock 答案键再改参数；任何 unit/包改动以 pmaports 形态回仓（机上手工件只作过渡）。
 
 ### 已由用户裁定（11-30 深夜，翻案前面「待拍板」口径）
 - **AutoSuspend 保持关 = 用户手动关的**：理由 = 从挂起唤醒时**亮屏比较慢**，日用难受；用户后续自己再试再定夺。⇒ **0.5W 底噪是已知取舍，不是缺陷，以后别再当「配置漏开」上报**。真有一天要开，前置 = 先把「唤醒→亮屏可见」时延压下来（历史 resume 0.43s 只是内核侧，观感慢在面板上电 + kwin 重绘）。
 - **120Hz→60Hz**：留独立小评估，不进本轮。
-- 本轮（下会话）**只做时钟一条**：GPS / modem-gnss 环 / 音频 P1.5 都不抢这个窗口（音频照旧并列可做）。
+- **时钟轮已收口（11-30，本会话）**：MDP 时钟翻案（clk_summary 自扰动，非缺陷）+ UFS lane-clk 引用泄漏挂 7.4 rebase（用户拍板不本地 backport）。下轮主件 = GPS/GNSS（用户 11-30 收官时点名）；音频 P1.5 照旧并列。
 
 - **并列（音频线）= P1.5 收口 → 非零样本判据**（维持原判，不与主件抢窗口；下列音频块原样保留）
 - **主件 = MM3 TX3 图 -EIO 收口 → 非零样本判据**（11-30 音频轮遗留；**二分段已跑，intf 已排除**）：
