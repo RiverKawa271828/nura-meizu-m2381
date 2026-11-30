@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: BSD-3-Clause
 # Meizu 20 (m2381, SM8550) AudioReach topology — minimal bring-up set.
 #
-# Graph coverage (音频轮 2026-11-30 stock 真值表):
+# Graph coverage (2026-12-01 收官真值):
 #   MultiMedia1 -> SEC_MI2S_RX        (CS35L45 x2: SPK@0x31 / RCV@0x30, i2c10)
-#   MultiMedia3 <- TX_CODEC_DMA_TX_3  (TX 宏 PDM mic = stock 通话采集链, RXTX TX3)
-#   MultiMedia4 <- VA_CODEC_DMA_TX_0  (VA 宏低功耗 mic, VA TX0)
-#   （MM2/RX0 死图已删：wcd938x stock 全禁无耳机路径，无 DTS 链的图会让
-#    MM2 pcm 创建 -22 且整卡 probe 失败——11-30 上机实证）
+#   MultiMedia3 <- TX_CODEC_DMA_TX_3  (单采集链：codec = VA 宏 DMIC，设备子图 intf
+#                                      LPAIF VA / CODEC_INTF_IDX TX0；采集 hw:0,2)
+#   （MM2/RX0/MM4 死图已删：无 DTS 链的图会让 pcm 创建 -22 且整卡 probe 失败，
+#    11-30 上机实证；PDM 时钟 = stock TX 录音值 2.4MHz → 非零样本，12-01 实证）
 #
 # Naming contract (do not "fix" either side):
 #   - BE DAPM widget for the I2S link = "Secondary MI2S Playback"
@@ -56,16 +56,15 @@ DEVICE_SG_ADD(audioreach/subgraph-device-i2s-playback.m4, `Secondary', SECONDARY
 	`S16_LE', 48000, 48000, 2, 2,
 	LPAIF_INTF_TYPE_LPAIF, I2S_INTF_TYPE_SECONDARY, SD_LINE_IDX_I2S_SD0, DATA_FORMAT_FIXED_POINT,
 	0x00004004, 0x00004004, 0x00006030, `SECONDARY_MI2S_RX')
-dnl TX3 capture device SG (TX macro PDM mic, stock 通话链)
-dnl 【2026-11-30 音频轮定谳翻案：intf 复归 RXTX TX3。A0 时代改 VA/TX0 是在
-dnl 「DTS=TX3 口 + va macro」混搭语境下的补偿——真形态 = TX3 口 ↔ tx macro
-dnl （stock tx_dma_tx3 dai-link + 129 通话 TX DMIC MUX1/2 活体）。
-dnl VA/TX0 域改由 MultiMedia4 独立图承担（VA_CODEC_DMA_TX_0=110）。】
+dnl TX3 capture device SG（收官真值：BE 名/TX3 端口 + codec = VA 宏 DMIC）
+dnl 【2026-12-01 定谳：单采集链 = TX3 BE 名 + VA 宏 codec，设备子图 intf 必须
+dnl LPAIF VA / CODEC_INTF_IDX_TX0（RXTX/TX3 → hw_ptr 恒 0 无数据，11-30 实证）。
+dnl stock 两宏 DMIC 数据线共享（audio-routing TX/VA DMIC0-5 → Digital Mic0-5），
+dnl PDM 时钟 = stock TX 录音值 2.4MHz（qcom,dmic-sample-rate=0x00249F00）。】
 DEVICE_SG_ADD(audioreach/subgraph-device-codec-dma-capture.m4, `TX_CODEC_DMA_TX_3', TX_CODEC_DMA_TX_3,
 	`S16_LE', 48000, 48000, 1, 2,
 	LPAIF_INTF_TYPE_VA, CODEC_INTF_IDX_TX0, 0, DATA_FORMAT_FIXED_POINT,
 	0x00004006, 0x00004006, 0x00006050)
-dnl VA TX0 capture device SG (VA macro low-power mic)
 dnl
 dnl Mixer kcontrols — naming is a CHAIN constraint: the device subgraph
 dnl template bakes an internal route "deviceN.logger1 -> <BE_ID> Audio

@@ -47,7 +47,7 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
 出帧调研无卡——随下轮立项再立）
 ```
 
-## ▶ 下会话排面（2026-12-01 凌晨更新）：**meizu20-tools GNSS/指南针页 ✅ 已落地（r20：GPS 开关 + 实时罗盘 + WGS-84/GCJ-02 双 datum），待用户真机眼判；音频 P1.5（MM3 TX3 -EIO）继续并列**
+## ▶ 下会话排面（2026-12-01 04:00 更新）：**音频 P1.5 ✅ 大捷收官（mic 非零、根因 = 2.4MHz 时钟档；device r98 固化）；meizu20-tools GNSS/指南针页 ✅ 已落地（r20）待用户眼判**
 
 ### 音频 P1.5 半程档（2026-12-01 深夜；在机 = #166 + r168 模块 + mu-r164 + ESP v117 + device r97）
 - **★三个真根因已定谳并修（fork f04472876bbd 系）**：①主线 `lpass-tx-macro` **从不使能 PDM 时钟**（`SWR_DMICn_CTL` bit0；VA 宏与 stock techpack 都写）②把 `TX DMICn` 由 `INPUT` 改 `ADC_E` ⇒ DAPM 里 sink 无输入 ⇒ **整条采集路径不上电**（已改回 INPUT；时钟使能改挂既有 `TX DECn MUX` 电源事件 = stock `lpass_cdc_tx_macro_enable_dmic` 同形，DMIC 号从 `INP_MUX_ADC_MUXn_CFG0` bits7:4 读）③VA 宏 `DMIC_CFG(0x94) bit7` = **全局 DMIC 复位**默认置位（实测 0x80）⇒ 压掉 enable 位；已在 va probe 释放（实测转 0x00）。
