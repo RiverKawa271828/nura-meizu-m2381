@@ -1,0 +1,1 @@
+gui/CompassDial.qml

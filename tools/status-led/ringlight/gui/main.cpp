@@ -22,9 +22,11 @@
  *    geoclue2 plugin additionally failed with UnknownSourceError on this
  *    build. Reading MM's NMEA is the same data geoclue would read, with one
  *    moving part fewer — and we own the switch anyway.
- *  - Compass: libssc's rotation-vector sensor ("rotv"), which the ADSP
- *    sensor stack already fuses from accel+gyro+magnetometer. No IIO
- *    driver, no DT node, no iio-sensor-proxy patch.
+ *  - Compass: our own heading from the raw MMC56x3x magnetometer plus the
+ *    accelerometer (tilt-compensated). The SSC rotation vector was measured
+ *    to be ~69 deg off on this port while the raw field matched reference
+ *    phones, so the fused vector is NOT used. No IIO driver, no DT node,
+ *    no iio-sensor-proxy patch.
  */
 /* libssc/glib FIRST and inside extern "C": the libssc headers have no own
  * extern "C" guards (C++ would mangle ssc_sensor_compass_* and fail to
@@ -33,7 +35,7 @@
  * the Qt headers were parsed first — include order is load bearing. */
 extern "C" {
 #include <libssc-sensor.h>
-#include <libssc-sensor-compass.h>
+#include <libssc-sensor-accelerometer.h>
 #include <libssc-sensor-magnetometer.h>
 }
 #include <QGuiApplication>
@@ -233,12 +235,11 @@ static NmeaFix parse_nmea(const QString &nmea) {
 	return fix;
 }
 
-/* Compass: libssc's rotation-vector sensor ("rotv") = the heading the ADSP
- * sensor stack already fuses from accel+gyro+magnetometer. libssc is GLib
+/* Compass: raw magnetometer + accelerometer, both at 25 Hz. libssc is GLib
  * based and its sync helpers iterate the GLOBAL default main context, so a
  * worker thread deadlocks inside the synchronous open (r20 first attempt:
- * "worker start" then silence). Instead this runs on the GUI thread and a
- * 30ms QTimer pumps g_main_context_iteration(nullptr, FALSE) while the page
+ * "worker start" then silence). Instead this runs on the GUI thread and an
+ * 8ms QTimer pumps g_main_context_iteration(nullptr, FALSE) while the page
  * is open — the classic Qt/GLib bridge, and the only consumer of that
  * context in the process. Opening is retried every 3s because the SSC
  * session can lag (early boot / sensorspd restarts). */
@@ -248,6 +249,9 @@ class GnssCtl : public QObject {
 	Q_PROPERTY(bool compassReady MEMBER m_compassReady NOTIFY compassReadyChanged)
 	Q_PROPERTY(double heading MEMBER m_heading NOTIFY headingChanged)
 	Q_PROPERTY(double rawHeading MEMBER m_rawHeading NOTIFY headingChanged)
+	Q_PROPERTY(double headingVel MEMBER m_headingVel NOTIFY headingChanged)
+	Q_PROPERTY(double pitch MEMBER m_pitch NOTIFY tiltChanged)
+	Q_PROPERTY(double roll MEMBER m_roll NOTIFY tiltChanged)
 	Q_PROPERTY(QString notice MEMBER m_notice NOTIFY noticeChanged)
 	Q_PROPERTY(bool fix MEMBER m_fix NOTIFY posChanged)
 	Q_PROPERTY(double lat MEMBER m_lat NOTIFY posChanged)
@@ -302,6 +306,7 @@ signals:
 	void gpsOnChanged();
 	void compassReadyChanged();
 	void headingChanged();
+	void tiltChanged();
 	void noticeChanged();
 	void posChanged();
 
@@ -430,10 +435,26 @@ private:
 		m_updated = QTime::currentTime().toString(QStringLiteral("HH:mm:ss"));
 		emit posChanged();
 	}
-	/* the rotv stream is 5 Hz (mag/accel/gyro are 25 Hz) and jitters by a
-	 * few tenths of a degree; a first-order low-pass on the unwrapped angle
-	 * kills the wobble; the QML side redraws at 60 Hz from a smoothed
-	 * angle, so the displayed motion no longer depends on the sensor rate */
+	/* angular velocity estimate (deg/s) between raw sensor samples: the
+	 * render loop uses it as a feed-forward so the dial keeps moving at the
+	 * real rate between samples instead of easing-and-stalling on each one
+	 * (that "breathing" was the fast-rotation stutter) */
+	static void track_velocity(GnssCtl *ctl, double h) {
+		const qint64 now = QDateTime::currentMSecsSinceEpoch();
+		if (ctl->m_lastSampleMs > 0) {
+			const double dt = (now - ctl->m_lastSampleMs) / 1000.0;
+			if (dt > 0.005 && dt < 0.4) {
+				const double inst = angle_diff(h, ctl->m_lastHeading) / dt;
+				ctl->m_headingVel = 0.65 * ctl->m_headingVel + 0.35 * inst;
+			}
+		}
+		ctl->m_lastSampleMs = now;
+		ctl->m_lastHeading = h;
+	}
+	/* angular velocity estimate (deg/s) between raw sensor samples: the
+	 * render loop uses it as a feed-forward so the dial keeps turning at
+	 * the real rate between samples instead of easing-and-stalling on each
+	 * one (that "breathing" was the fast-rotation stutter) */
 	static double angle_diff(double a, double b) {
 		double d = std::fmod(a - b, 360.0);
 		if (d > 180.0)
@@ -446,95 +467,107 @@ private:
 		a = std::fmod(a, 360.0);
 		return a < 0.0 ? a + 360.0 : a;
 	}
-	/* Two-rate fusion, because the rotv stream is only 5 Hz while the
-	 * magnetometer/accelerometer run at 25 Hz. On every mag sample we take
-	 * the RELATIVE motion of the horizontal field (atan2(-mx, my) tracks
-	 * the device's yaw rate whatever the tilt is, over 40ms) and integrate
-	 * it into the heading; every 5 Hz rotv sample then pulls the integral
-	 * back onto the authoritative, ADSP-calibrated azimuth. Result: 25 Hz
-	 * smoothness with 5 Hz accuracy. Below the 0.12 deg noise floor the
-	 * deltas are dropped so the needle does not shiver when standing still.
-	 * Sign convention verified on device: rotv == atan2(-mx, my) (flat). */
-	static void on_mag_sample(SSCSensorMagnetometer *self, gfloat x, gfloat y,
-		gfloat z, gpointer user_data) {
-		(void) self;
-		(void) z;
-		auto *ctl = static_cast<GnssCtl *>(user_data);
-		const double h = angle_norm(atan2(-x, y) * 180.0 / M_PI);
-		if (ctl->m_haveMag) {
-			const double d = angle_diff(h, ctl->m_magHeading);
-			if (fabs(d) > 0.12)
-				ctl->m_rawHeading = angle_norm(ctl->m_rawHeading
-					+ 0.45 * d);
-			/* tilt changes make the flat formula biased, so the fused
-			 * value may not run away from the last authoritative rotv
-			 * sample: clamp the deviation to 10 deg and bleed the excess
-			 * (r22 first try let an 11 deg excursion through in 3s) */
-			if (ctl->m_haveHeading) {
-				const double dev = angle_diff(ctl->m_rawHeading,
-					ctl->m_rotvHeading);
-				if (fabs(dev) > 10.0)
-					ctl->m_rawHeading = angle_norm(ctl->m_rotvHeading
-						+ (dev > 0 ? 10.0 : -10.0));
-			}
-		}
-		ctl->m_magHeading = h;
-		ctl->m_haveMag = true;
-		ctl->m_heading = ctl->m_rawHeading;
-		emit ctl->headingChanged();
-	}
-	static void on_compass_sample(SSCSensorCompass *self, gfloat azimuth,
-		gpointer user_data) {
-		(void) self;
-		auto *ctl = static_cast<GnssCtl *>(user_data);
-		const double h = angle_norm(azimuth);
-		ctl->m_rotvHeading = h;
+	/* ---- compass: our own, from raw magnetometer + accelerometer ------
+	 * Measured 2026-12-01 (phone flat): raw-MMC56x3x tilt-compensated
+	 * heading 93.6 deg vs the ADSP rotation-vector azimuth 24.5 deg, while
+	 * two reference phones read 85 / 91 on the same heading — so the SSC
+	 * rotation vector is the wrong source on this port (its magnetometer
+	 * calibration does not take effect) and the raw magnetometer is right.
+	 * Heading = atan2(-Bh.x, Bh.y), Bh = B projected onto the plane
+	 * perpendicular to measured gravity (flat screen-up accel = (0,0,+9.8)
+	 * on this device; that formula matched the reference phones). */
+	static void compute_heading(GnssCtl *ctl) {
+		const double an = sqrt(ctl->m_ax * ctl->m_ax + ctl->m_ay * ctl->m_ay
+			+ ctl->m_az * ctl->m_az);
+		if (an < 1.0)
+			return; /* free fall / bad accel sample */
+		const double gx = ctl->m_ax / an, gy = ctl->m_ay / an,
+			gz = ctl->m_az / an;
+		const double dot = ctl->m_mx * gx + ctl->m_my * gy + ctl->m_mz * gz;
+		const double bx = ctl->m_mx - dot * gx;
+		const double by = ctl->m_my - dot * gy;
+		if (fabs(bx) < 1e-3 && fabs(by) < 1e-3)
+			return;
+		const double h = angle_norm(atan2(-bx, by) * 180.0 / M_PI);
+		track_velocity(ctl, h);
 		if (!ctl->m_haveHeading) {
 			ctl->m_rawHeading = h;
 			ctl->m_haveHeading = true;
 		} else {
+			/* 25 Hz stream: light low-pass is enough, the render loop
+			 * covers the rest */
 			ctl->m_rawHeading = angle_norm(ctl->m_rawHeading
-				+ 0.6 * angle_diff(h, ctl->m_rawHeading));
+				+ 0.35 * angle_diff(h, ctl->m_rawHeading));
 		}
 		ctl->m_heading = ctl->m_rawHeading;
 		emit ctl->headingChanged();
 	}
+	static void on_mag_sample(SSCSensorMagnetometer *self, gfloat x, gfloat y,
+		gfloat z, gpointer user_data) {
+		(void) self;
+		auto *ctl = static_cast<GnssCtl *>(user_data);
+		ctl->m_mx = x;
+		ctl->m_my = y;
+		ctl->m_mz = z;
+		ctl->m_haveMag = true;
+		if (ctl->m_haveAccel)
+			compute_heading(ctl);
+	}
+	static void on_acc_sample(SSCSensorAccelerometer *self, gfloat x, gfloat y,
+		gfloat z, gpointer user_data) {
+		(void) self;
+		auto *ctl = static_cast<GnssCtl *>(user_data);
+		ctl->m_ax = x;
+		ctl->m_ay = y;
+		ctl->m_az = z;
+		ctl->m_haveAccel = true;
+		/* tilt for the 3D dial: roll = left/right lean, pitch = top/bottom
+		 * lean; flat screen-up (0,0,+9.8) gives 0/0 */
+		const double horiz = sqrt(ctl->m_ax * ctl->m_ax + ctl->m_az * ctl->m_az);
+		ctl->m_roll = atan2(ctl->m_ax, ctl->m_az) * 180.0 / M_PI;
+		ctl->m_pitch = atan2(-ctl->m_ay, horiz) * 180.0 / M_PI;
+		emit ctl->tiltChanged();
+		if (ctl->m_haveMag)
+			compute_heading(ctl);
+	}
 	void tryOpenCompass() {
-		if (m_sensor)
+		if (m_ready)
 			return;
 		g_autoptr(GError) err = nullptr;
-		m_sensor = ssc_sensor_compass_new_sync(nullptr, &err);
-		if (!m_sensor) {
-			g_message("compass: sensor not available: %s",
+		m_magSensor = ssc_sensor_magnetometer_new_sync(nullptr, &err);
+		if (!m_magSensor) {
+			g_message("compass: no magnetometer: %s",
 				err ? err->message : "?");
+			g_clear_error(&err);
 			return;
 		}
-		g_signal_connect(m_sensor, "measurement",
-			G_CALLBACK(&GnssCtl::on_compass_sample), this);
-		/* no error check: if the magnetometer is missing the needle just
-		 * moves at the 5 Hz rotv rate */
-		m_magSensor = ssc_sensor_magnetometer_new_sync(nullptr, &err);
-		if (m_magSensor) {
-			g_signal_connect(m_magSensor, "measurement",
-				G_CALLBACK(&GnssCtl::on_mag_sample), this);
-			if (!ssc_sensor_magnetometer_open_sync(m_magSensor, nullptr,
-					&err))
-				g_message("compass: magnetometer open failed: %s",
-					err ? err->message : "?");
-		} else {
-			g_message("compass: no magnetometer, 5 Hz only");
+		g_clear_error(&err);
+		m_accelSensor = ssc_sensor_accelerometer_new_sync(nullptr, &err);
+		if (!m_accelSensor) {
+			g_message("compass: no accelerometer: %s",
+				err ? err->message : "?");
+			g_object_unref(m_magSensor);
+			m_magSensor = nullptr;
+			g_clear_error(&err);
+			return;
 		}
 		g_clear_error(&err);
-		if (!ssc_sensor_compass_open_sync(m_sensor, nullptr, &err)) {
+		g_signal_connect(m_magSensor, "measurement",
+			G_CALLBACK(&GnssCtl::on_mag_sample), this);
+		g_signal_connect(m_accelSensor, "measurement",
+			G_CALLBACK(&GnssCtl::on_acc_sample), this);
+		if (!ssc_sensor_magnetometer_open_sync(m_magSensor, nullptr, &err)
+			|| !ssc_sensor_accelerometer_open_sync(m_accelSensor, nullptr,
+				&err)) {
 			g_message("compass: open failed: %s",
 				err ? err->message : "?");
-			g_object_unref(m_sensor);
-			m_sensor = nullptr;
+			g_clear_error(&err);
 			return;
 		}
 		if (m_retry)
 			m_retry->stop();
-		g_message("compass: ready");
+		g_message("compass: ready (mag+accel)");
+		m_ready = true;
 		m_compassReady = true;
 		emit compassReadyChanged();
 	}
@@ -561,15 +594,15 @@ private:
 			m_retry->deleteLater();
 			m_retry = nullptr;
 		}
+		if (m_accelSensor) {
+			ssc_sensor_accelerometer_close_sync(m_accelSensor, nullptr, nullptr);
+			g_object_unref(m_accelSensor);
+			m_accelSensor = nullptr;
+		}
 		if (m_magSensor) {
 			ssc_sensor_magnetometer_close_sync(m_magSensor, nullptr, nullptr);
 			g_object_unref(m_magSensor);
 			m_magSensor = nullptr;
-		}
-		if (m_sensor) {
-			ssc_sensor_compass_close_sync(m_sensor, nullptr, nullptr);
-			g_object_unref(m_sensor);
-			m_sensor = nullptr;
 		}
 		if (m_pump) {
 			m_pump->stop();
@@ -582,17 +615,28 @@ private:
 		}
 		m_haveHeading = false;
 		m_haveMag = false;
+		m_haveAccel = false;
+		m_ready = false;
+		m_headingVel = 0.0;
+		m_lastSampleMs = 0;
 	}
 
 	bool m_gpsOn = true;
 	bool m_compassReady = false;
 	double m_heading = 0.0;      /* smoothed, offset applied */
-	double m_rawHeading = 0.0;   /* fused heading (25 Hz mag deltas) */
-	double m_rotvHeading = 0.0;  /* last authoritative 5 Hz azimuth */
+	double m_rawHeading = 0.0;   /* smoothed tilt-compensated heading */
+	double m_headingVel = 0.0;   /* deg/s, low-passed */
+	double m_pitch = 0.0, m_roll = 0.0;  /* deg, from accel */
+	qint64 m_lastSampleMs = 0;
+	double m_lastHeading = 0.0;
 	bool m_haveHeading = false;
 	bool m_haveMag = false;
-	double m_magHeading = 0.0;
+	bool m_haveAccel = false;
+	bool m_ready = false;
+	double m_mx = 0.0, m_my = 0.0, m_mz = 0.0;   /* last field, uT */
+	double m_ax = 0.0, m_ay = 0.0, m_az = 0.0;   /* last gravity, m/s2 */
 	SSCSensorMagnetometer *m_magSensor = nullptr;
+	SSCSensorAccelerometer *m_accelSensor = nullptr;
 	QString m_notice;
 	bool m_fix = false;
 	double m_lat = 0.0;
@@ -607,7 +651,6 @@ private:
 	QTimer *m_poll = nullptr;
 	QTimer *m_pump = nullptr;      /* GLib context pump */
 	QTimer *m_retry = nullptr;     /* SSC open retry */
-	SSCSensorCompass *m_sensor = nullptr;
 };
 
 int main(int argc, char **argv) {

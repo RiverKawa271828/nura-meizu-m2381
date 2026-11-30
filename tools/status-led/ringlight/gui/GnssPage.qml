@@ -116,118 +116,15 @@ FormCard.FormCardPage {
 			: qsTr("Searching for satellites — a fix needs a view of the sky")
 	}
 
-	// ---- middle: the compass -------------------------------------------
-	// Style + rotation logic adapted from AsteroidOS asteroid-compass
-	// (src/main.qml, GPL-3.0-or-later, © 2017 Florent Revest, 2022 Darrel
-	// Griët, 2026 Timo Könnecke): the letter ring is one Item rotated by
-	// -heading while each glyph is rotated back by +heading to stay
-	// upright, and a fixed caret at the top marks where the phone points.
-	// Only the data source differs: instead of QtSensors it is gnssctl's
-	// libssc rotation-vector azimuth (ADSP-fused, already calibrated).
-	Item {
-		id: compassItem
+	// ---- middle: the compass (own control, see CompassDial.qml) --------
+	CompassDial {
 		Layout.fillWidth: true
 		Layout.preferredHeight: Kirigami.Units.gridUnit * 15
-
-		readonly property real dialSize: Math.min(width, height) - Kirigami.Units.largeSpacing * 2
-		readonly property real ringRadius: dialSize * 0.36
-		// sensor target (15-25 Hz) and the angle actually drawn (60 Hz).
-		// The dial used to animate with a Behavior while every glyph
-		// counter-rotated instantly, so ring and letters fought each other
-		// — that was the "not smooth" part, not the sensor rate. One
-		// smoothed value now drives ring AND glyphs, updated by a 16 ms
-		// timer, so motion is decoupled from the sensor cadence.
-		readonly property real target: gnssctl.compassReady ? gnssctl.heading : 0
-		property real head: 0
-
-		function stepDisplay() {
-			var d = target - head;
-			while (d > 180) d -= 360;
-			while (d < -180) d += 360;
-			if (Math.abs(d) < 0.05)
-				head = target;
-			else
-				head = ((head + d * 0.3) % 360 + 360) % 360;
-		}
-
-		Component.onCompleted: head = target
-		Timer {
-			interval: 8
-			running: true
-			repeat: true
-			onTriggered: compassItem.stepDisplay()
-		}
-
-		Rectangle {
-			anchors.centerIn: parent
-			width: compassItem.dialSize
-			height: width
-			radius: width / 2
-			color: Kirigami.Theme.alternateBackgroundColor
-			border.width: 1.5
-			border.color: Kirigami.Theme.disabledTextColor
-		}
-
-		// rotating rose: 8 cardinal labels on a circle
-		Item {
-			id: outerRing
-			anchors.fill: parent
-			rotation: -compassItem.head
-
-			Repeater {
-				model: 8
-				Label {
-					required property int index
-					readonly property var angle: (index / 8) * 2 * Math.PI
-					readonly property var ticks: ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]
-					rotation: compassItem.head // keep glyphs upright
-					text: ticks[index]
-					color: index === 0 ? "#e01b24" : Kirigami.Theme.textColor
-					font.pixelSize: index % 2 ? Kirigami.Units.gridUnit * 0.9
-						: Kirigami.Units.gridUnit * 1.2
-					font.bold: true
-					anchors.centerIn: parent
-					anchors.verticalCenterOffset: -Math.cos(angle) * compassItem.ringRadius
-					anchors.horizontalCenterOffset: Math.sin(angle) * compassItem.ringRadius
-				}
-			}
-		}
-
-		// centre readout
-		Kirigami.Heading {
-			anchors.centerIn: parent
-			level: 1
-			visible: gnssctl.compassReady
-			text: Math.round(compassItem.head) + "°"
-		}
-		Kirigami.Heading {
-			anchors.centerIn: parent
-			level: 1
-			visible: !gnssctl.compassReady
-			text: "—"
-		}
-		Label {
-			anchors {
-				centerIn: parent
-				verticalCenterOffset: Kirigami.Units.gridUnit * 2.1
-			}
-			visible: gnssctl.compassReady
-			text: page.cardinal(compassItem.head)
-			opacity: 0.7
-		}
-
-		// fixed index at the top = the phone's heading reference
-		Kirigami.Icon {
-			anchors {
-				top: parent.top
-				horizontalCenter: parent.horizontalCenter
-				topMargin: (parent.height - compassItem.dialSize) / 2
-			}
-			source: "arrow-up"
-			width: Kirigami.Units.iconSizes.small
-			height: width
-			color: Kirigami.Theme.highlightColor
-		}
+		target: gnssctl.compassReady ? gnssctl.heading : 0
+		velocity: gnssctl.headingVel
+		pitch: gnssctl.pitch
+		roll: gnssctl.roll
+		available: gnssctl.compassReady
 	}
 
 	Kirigami.InlineMessage {
@@ -309,7 +206,7 @@ FormCard.FormCardPage {
 		FormCard.FormTextDelegate {
 			text: qsTr("Heading")
 			description: gnssctl.compassReady
-				? Math.round(compassItem.head) + "° " + page.cardinal(compassItem.head)
+				? Math.round(gnssctl.heading) + "° " + page.cardinal(gnssctl.heading)
 				: qsTr("compass not ready")
 		}
 	}

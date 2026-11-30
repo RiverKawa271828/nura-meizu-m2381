@@ -103,6 +103,25 @@
   唯一正路 = **QMI LOC 的 GNSS SV info 指示**（libqmi `QmiClientLoc`，复用 GPS 轮 AFW 注册配方
   `/tmp/loc_client` 骨架）→ 分星座卫星数；判据 = 与 stock Android 星座表粗略对拍。
 
+## 4.9 · r27-r29 补段（快转卡顿 + 方向不准：罗盘重写）
+
+- **方向不准的根因（实测坐实）= 读错了源**：同一时刻手机平放，
+  原始 mmc56x3x + 加速度倾斜补偿算出的朝向 **93.6°**，libssc `rotv` 给的是 **24.5°**，
+  而用户两台参考机读 85° / 91° ⇒ **SSC 旋转矢量在本移植上是错的**（内部磁校准不生效/语义为游戏旋转矢量），
+  **原始磁场是对的**。
+- **罗盘重写（r27-r29）**：
+  - C++ 抛弃 rotv，改 **mag+accel 倾斜补偿**：`Bh = B - (B·ĝ)ĝ`，`heading = atan2(-Bh.x, Bh.y)`，
+    25 Hz 原生（不再需要 5Hz 融合），实测 93.1° 与参考机吻合。
+  - **渲染环 = FrameAnimation(vsync, 逐帧) + 角速度前馈 + 比例修正**（C++ 估算 vel 随样本下发）；
+    `CompassDial.qml` 成为独立控件：环/字母/读数全部绑同一个 `disp`，不可能失步；
+    刻度用 Canvas 画一次后整体旋转（不再是几十个 QML item）。
+  - **3D 化（r29，用户要求「像安卓那样跟水平仪动」）**：C++ 从加速度计出 `pitch/roll`，
+    `CompassDial` 对表盘做 X/Y 轴 3D 旋转 ⇒ 表盘随手机倾斜。**符号方向待用户真机眼判**
+    （不对就翻 `angle` 的正负号）。
+- 参考：没有现成的「3D 倾斜 QML 罗盘」可直接抄——Qt 官方 `sensorsshowcase/compass.qml` 是 2D 旋转，
+  Qt 论坛 surface-level 帖只给气泡水平仪数学，BriFuture/Compass 是 QtCanvas3D+gl-matrix 的桌面 3D 玩具；
+  结论 = 用 Qt Quick 自带 3D `Rotation`（无需 QtQuick3D 依赖）自己搭。
+
 ## 5 · 残面
 
 - 户外真 fix 眼判（需天空视野，用户自测）。
