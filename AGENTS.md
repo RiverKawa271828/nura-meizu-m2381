@@ -47,7 +47,7 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
 出帧调研无卡——随下轮立项再立）
 ```
 
-## ▶ 下会话排面（2026-11-30 深夜更新）：**GPS/GNSS ✅ 收官（标准路线 = ModemManager 下游补丁 + XTRA 注入助手，device r96 / temp/modemmanager；geoclue 出位置）；时钟线 ✅ 已收口；下轮主件 = 音频 P1.5（MM3 TX3 -EIO）**
+## ▶ 下会话排面（2026-11-30 深夜更新）：**GPS/GNSS ✅ 收官（标准路线 = ModemManager 下游补丁 + XTRA 注入助手，device r96 / temp/modemmanager；geoclue 出位置）；时钟线 ✅ 已收口；下轮主件 = meizu20-tools GNSS/指南针页（用户 11-30 点名：经纬/海拔 + GPS 开关 + 指南针）；音频 P1.5 并列**
 
 ### 主件 A = ~~灭屏后 MDP 时钟不关~~ ✅ 已收口（11-30，翻案：测量工件，**不是缺陷**）
 - **判词**：原读数来自 `clk_summary` **自扰动**——`clk_summary_show → clk_pm_runtime_get_all → mdss_runtime_resume → clk_bulk_enable` 临时拉起 mdss 使能 mdp/pll，读完 put → `mdss_runtime_suspend` 回落（ftrace 双栈实证：enable 栈顶 = `cat` 进程，disable = kworker）。同一时刻 **per-clock 计数器（无副作用）= 0/0**：`mdp_clk / mdp_clk_src / lut / vsync / byte0 / pclk0 / esc0 / disp_cc_pll0` 全 0，`ae00000/ae01000/ae94000/ae95000` 全 suspended。⇒ **MDP 无泄漏，0.4W 差额头号嫌疑作废**；`clk_ignore_unused` 只跳过 boot 期 disable_unused 扫描、不增加计数，摘它对本项无意义。
@@ -69,6 +69,13 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
 - **⑤修法（用户 11-30 拍板「按上游标准，不留技术债」）**：位置交回 **ModemManager**（标准组件）——`temp/modemmanager` 打 Fairphone 下游补丁（AFW 注册 + position-report→NMEA；补丁非上游合并，唯一现成方案，已 rebase 到 1.25.95 并适配本机 libqmi 命名 `set_client_string_id`，删掉 1.25.95 已重构的 `mm_location_cache_update_from_nmea`）。实测 `mmcli --location-status` 出现 **gps-raw/gps-nmea/agps-msa/agps-msb**，`--location-get` 出真 fix，geoclue 走 **modem-gps** 源直接可用。device r97 另加 `meizu-gnss-qrtr-wait`（`Before=ModemManager`，等 QRTR LOC 服务出现再起 MM——修冷启动「首探无 GPS 能力」竞态，实测冷启动后能力表即含 gps-raw/gps-nmea）；device 包只留 `meizu-gnss-xtra`（oneshot 注入 XTRA，Linux 无上游等价物，注明为 AGPS 扩展；curl 重试 + 失败重启，修掉 boot 早期 DNS 报错）+ timer（boot 90s / 12h）；preset 仍禁 `modem-gnss`（本引擎不适用）与 `gnss-share`（无 /dev/gnss0）。自研 `meizu-gnss-loc` 守护（r94/r95）已删——它是 MM 补丁的等价物，留着才是技术债。
 - **⑥环境判据（重要）**：室内深处（WiFi -36dBm 贴路由）54 星 SNR 全 0.0（扫过 SV 29B 记录全部偏移无 SNR 样字段）⇒ **SNR 0 是环境不是故障**；窗边 max_snr≈40 dBHz 即 fix。**GPS 定位必须有天空视野，室内 aid 也救不了（XTRA 只解决星历/时间，不解决遮挡）**。
 - **纪律**：LOC 取证别再用 qmicli 单发（AFW 门前必败）；用 `/tmp/loc_client`（C）或 `/tmp/loc_raw.py`（纯 Python AF_QIPCRTR，indication **flg=4**，msg id reg 0x21/start 0x22/opmode 0x4A）。`pkill -f loc_client` 会杀掉 ssh 会话自身（命令行含同串）→ `pkill -x`。记忆 = `gnss-afw-gate-20261130`。
+
+### 主件 B（下会话，用户 11-30 点名）= meizu20-tools GNSS/指南针页
+- **需求（用户原话）**：meizu20-tools 里加一个小工具——显示当前经纬度 + 海拔、可关闭 GPS、**指南针随手机转动**，下方显示经纬/海拔。
+- **数据面已就绪（本轮完成）**：位置 = geoclue `org.freedesktop.GeoClue2`（modem-gps 源，实测出 fix）；GPS 开关 = ModemManager 标准 D-Bus（`mmcli -m any --location-disable-gps-raw --location-disable-gps-nmea`，只关 GPS 不动 3GPP/IP；或 `Location.Setup`）。
+- **★指南针硬件事实**：stock 传感器表有 **MEMSIC MMC56x3x 磁力计**（0x15/0x16 + 未校准 0x8d/0x8e + `sns_geomag_rv` geomagnetic_rotation_vector）；**当前 pmOS 的 iio-sensor-proxy 只暴露 Accelerometer/Light/Proximity**（`HasCompass` 不在），所以下轮第一件事 = 查 libssc/iio-sensor-proxy 是否支持该磁力计（SSC 侧传感器是否枚举到、registry 是否加载）。接通 = 真指南针；不通的兜底 = GNSS course/heading（仅移动时有值）。
+- **实现要点**：新页 Kirigami（沿用 Main.qml → 二级页模式）；特权面 = 复用 meizu20-tools 的 pkexec 助手 + 新增 polkit action（如 `org.meizu20.tools.gnss-control`）；geoclue 读取可走 D-Bus（`/usr/libexec/geoclue-2.0/demos/where-am-i` 为行为参考）；指南针用 SensorProxy Compass 属性（若接通）或 libssc 直读。
+- **验收**：页面显示实时经纬/海拔；开关关掉后 `mmcli --location-status` 的 GPS 源消失、开回来恢复；指南针转动跟手（无磁力计时明确标注降级为 GNSS 航向）。
 
 ### 已由用户裁定（11-30 深夜，翻案前面「待拍板」口径）
 - **AutoSuspend 保持关 = 用户手动关的**：理由 = 从挂起唤醒时**亮屏比较慢**，日用难受；用户后续自己再试再定夺。⇒ **0.5W 底噪是已知取舍，不是缺陷，以后别再当「配置漏开」上报**。真有一天要开，前置 = 先把「唤醒→亮屏可见」时延压下来（历史 resume 0.43s 只是内核侧，观感慢在面板上电 + kwin 重绘）。
