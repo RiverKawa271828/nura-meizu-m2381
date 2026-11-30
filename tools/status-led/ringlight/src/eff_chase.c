@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* eff_chase.c — chase: TWO symmetric (diametrically opposite) lamps, code 1,
  * stepping clockwise 120ms (user round 135+2: single-lamp chase -> pair). */
 #include "core.h"

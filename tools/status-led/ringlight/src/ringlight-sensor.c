@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* ringlight-sensor.c — shake trigger for Meizu20-Tools (libssc accel).
  * Vigorous shake (6 hits inside 700ms, each = per-sample delta >= 40
  * m/s² (~4g swing) AND absolute |a| >= 30 m/s² (~3g) — walking pulses

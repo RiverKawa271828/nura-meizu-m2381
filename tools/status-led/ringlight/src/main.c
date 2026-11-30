@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* main.c — CLI, config, lifecycle.
  * All user-facing text is English (user request 2026-11-28). Package name:
  * ringlight (user delegated naming; rename = touch Makefile + unit + config).

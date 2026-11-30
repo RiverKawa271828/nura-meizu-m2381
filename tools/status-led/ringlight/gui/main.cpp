@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* main.cpp — Meizu20-Tools GUI shell: loads the QML UI and applies modes.
  * Arm and Lights-off are password-gated through `pkexec led-helper`
  * (polkit action org.meizu20.tools.led-control, auth_admin: prompts EVERY
@@ -7,15 +8,53 @@
  * The UI state only updates after the password succeeds, so every press
  * has visible feedback. Row-click preview stays password-free: transient
  * 10s, no state change (its unit restart is allowed by 50-ringlight.rules
- * for active local sessions). Armed state = unit enabled + mode file. */
+ * for active local sessions). Armed state = unit enabled + mode file.
+ *
+ * GNSS/compass backend (r20) — no new privileged surface:
+ *  - GPS switch: ModemManager Location.Setup over the system bus. Its
+ *    polkit action org.freedesktop.ModemManager1.Location defaults to
+ *    allow_active=yes, so the active session toggles it with no prompt —
+ *    only the GPS bits move, 3GPP cell-id info is left alone.
+ *  - Position: ModemManager's own Location property (gps-nmea entry),
+ *    parsed here (GGA). NOT geoclue: this modem rejects the AGPS bits that
+ *    geoclue asks for in the same Setup call ("Failed to receive operation
+ *    mode indication"), so geoclue can never enable GPS itself, and Qt's
+ *    geoclue2 plugin additionally failed with UnknownSourceError on this
+ *    build. Reading MM's NMEA is the same data geoclue would read, with one
+ *    moving part fewer — and we own the switch anyway.
+ *  - Compass: libssc's rotation-vector sensor ("rotv"), which the ADSP
+ *    sensor stack already fuses from accel+gyro+magnetometer. No IIO
+ *    driver, no DT node, no iio-sensor-proxy patch.
+ */
+/* libssc/glib FIRST and inside extern "C": the libssc headers have no own
+ * extern "C" guards (C++ would mangle ssc_sensor_compass_* and fail to
+ * link), and glib's gdbusintrospection.h has a struct member literally
+ * named "signals" which Qt's `signals` macro (Q_SIGNALS) would mangle if
+ * the Qt headers were parsed first — include order is load bearing. */
+extern "C" {
+#include <libssc-sensor.h>
+#include <libssc-sensor-compass.h>
+}
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
 #include <QQmlContext>
+#include <QCoreApplication>
+#include <QDBusArgument>
+#include <QDBusConnection>
+#include <QDBusInterface>
+#include <QDBusMessage>
+#include <QDBusReply>
+#include <QDBusVariant>
 #include <QDir>
 #include <QFile>
 #include <QProcess>
+#include <QDateTime>
+#include <QRegularExpression>
+#include <QSettings>
+#include <QTime>
 #include <QObject>
 #include <QTimer>
+#include <atomic>
 
 static const QString MODE_PATH = QStringLiteral("/var/lib/ringlight/mode");
 static const QString SENSOR_PATH = QStringLiteral("/var/lib/ringlight/sensor");
@@ -131,12 +170,365 @@ private:
 	bool m_sensorOn = false;
 };
 
+/* ---------------------------------------------------------------------- */
+/* GNSS/compass backend                                                    */
+/* ---------------------------------------------------------------------- */
+
+static const QString MM_SERVICE = QStringLiteral("org.freedesktop.ModemManager1");
+static const QString MM_LOCATION_IFACE =
+	QStringLiteral("org.freedesktop.ModemManager1.Modem.Location");
+/* ModemManager MMModemLocationSource bits */
+static const uint MM_SRC_3GPP = 1u << 0;
+static const uint MM_SRC_GPS_RAW = 1u << 1;
+static const uint MM_SRC_GPS_NMEA = 1u << 2;
+
+/* NMEA GGA fields: 0=id 1=time 2=lat 3=N/S 4=lon 5=E/W 6=quality
+ * 7=sats 8=hdop 9=altitude(M) — quality 0 = no fix (indoors: satellite
+ * signals are blocked, not a bug; XTRA helps with ephemeris only). */
+struct NmeaFix {
+	bool valid = false;
+	double lat = 0.0;
+	double lon = 0.0;
+	double alt = 0.0;
+	double hdop = 0.0;
+	int sats = 0;
+};
+
+static double nmea_deg(const QString &val, const QString &hemi) {
+	bool ok = false;
+	const double v = val.toDouble(&ok);
+	if (!ok)
+		return 0.0;
+	const int deg = int(v / 100.0);
+	const double min = v - deg * 100.0;
+	double d = deg + min / 60.0;
+	if (hemi == QLatin1String("S") || hemi == QLatin1String("W"))
+		d = -d;
+	return d;
+}
+
+static NmeaFix parse_nmea(const QString &nmea) {
+	NmeaFix fix;
+	static const QRegularExpression sep(QStringLiteral("\r\n|\n|\r"));
+	const QStringList lines = nmea.split(sep, Qt::SkipEmptyParts);
+	for (const QString &line : lines) {
+		if (!line.startsWith(QLatin1Char('$')))
+			continue;
+		const QStringList f = line.mid(1).split(QLatin1Char(','));
+		if (f.size() < 10 || !f.at(0).endsWith(QLatin1String("GGA")))
+			continue;
+		if (f.at(6).toInt() <= 0) { /* 0 = no fix */
+			fix = NmeaFix();
+			continue;
+		}
+		fix.valid = true;
+		fix.lat = nmea_deg(f.at(2), f.at(3));
+		fix.lon = nmea_deg(f.at(4), f.at(5));
+		fix.sats = f.at(7).toInt();
+		fix.hdop = f.at(8).toDouble();
+		fix.alt = f.at(9).toDouble();
+	}
+	return fix;
+}
+
+/* Compass: libssc's rotation-vector sensor ("rotv") = the heading the ADSP
+ * sensor stack already fuses from accel+gyro+magnetometer. libssc is GLib
+ * based and its sync helpers iterate the GLOBAL default main context, so a
+ * worker thread deadlocks inside the synchronous open (r20 first attempt:
+ * "worker start" then silence). Instead this runs on the GUI thread and a
+ * 30ms QTimer pumps g_main_context_iteration(nullptr, FALSE) while the page
+ * is open — the classic Qt/GLib bridge, and the only consumer of that
+ * context in the process. Opening is retried every 3s because the SSC
+ * session can lag (early boot / sensorspd restarts). */
+class GnssCtl : public QObject {
+	Q_OBJECT
+	Q_PROPERTY(bool gpsOn MEMBER m_gpsOn NOTIFY gpsOnChanged)
+	Q_PROPERTY(bool compassReady MEMBER m_compassReady NOTIFY compassReadyChanged)
+	Q_PROPERTY(double heading MEMBER m_heading NOTIFY headingChanged)
+	Q_PROPERTY(QString notice MEMBER m_notice NOTIFY noticeChanged)
+	Q_PROPERTY(bool fix MEMBER m_fix NOTIFY posChanged)
+	Q_PROPERTY(double lat MEMBER m_lat NOTIFY posChanged)
+	Q_PROPERTY(double lon MEMBER m_lon NOTIFY posChanged)
+	Q_PROPERTY(double alt MEMBER m_alt NOTIFY posChanged)
+	Q_PROPERTY(double accuracy MEMBER m_accuracy NOTIFY posChanged)
+	Q_PROPERTY(int sats MEMBER m_sats NOTIFY posChanged)
+	Q_PROPERTY(QString updated MEMBER m_updated NOTIFY posChanged)
+public:
+	using QObject::QObject;
+	/* called once from main(): load the persisted switch (default on) */
+	void load_pref() {
+		QSettings s;
+		m_gpsOn = s.value(QStringLiteral("gps/enabled"), true).toBool();
+		emit gpsOnChanged();
+	}
+	/* page opened: assert the GPS state against ModemManager in BOTH
+	 * directions (geoclue cannot do it — see the file header), start the
+	 * compass and the NMEA poller; page closed: release everything. */
+	Q_INVOKABLE void pageOpened() {
+		startCompass();
+		m_modemPath = modemPath();
+		applyGps(m_gpsOn);
+		if (!m_poll) {
+			m_poll = new QTimer(this);
+			m_poll->setInterval(1000);
+			connect(m_poll, &QTimer::timeout, this, &GnssCtl::pollPosition);
+		}
+		m_poll->start();
+		pollPosition();
+	}
+	Q_INVOKABLE void pageClosed() {
+		stopCompass();
+		if (m_poll)
+			m_poll->stop();
+		clearFix();
+		/* the page is the only GPS consumer: release the engine */
+		if (m_gpsOn)
+			applyGps(false);
+	}
+	Q_INVOKABLE void setGps(bool on) {
+		m_gpsOn = on;
+		QSettings s;
+		s.setValue(QStringLiteral("gps/enabled"), on);
+		emit gpsOnChanged();
+		applyGps(on);
+		if (!on)
+			clearFix();
+		pollPosition();
+	}
+signals:
+	void gpsOnChanged();
+	void compassReadyChanged();
+	void headingChanged();
+	void noticeChanged();
+	void posChanged();
+
+private:
+	void setNotice(const QString &text) {
+		if (m_notice == text)
+			return;
+		m_notice = text;
+		emit noticeChanged();
+	}
+	void clearFix() {
+		if (!m_fix && m_lat == 0.0 && m_lon == 0.0)
+			return;
+		m_fix = false;
+		m_lat = m_lon = m_alt = m_accuracy = 0.0;
+		m_sats = 0;
+		m_updated.clear();
+		emit posChanged();
+	}
+	/* this ModemManager build has no Manager.GetDevices (1.25.95 temp
+	 * patch set), so probe the standard object numbering instead */
+	static QString modemPath() {
+		QDBusConnection bus = QDBusConnection::systemBus();
+		for (int i = 0; i < 4; i++) {
+			const QString path =
+				QStringLiteral("/org/freedesktop/ModemManager1/Modem/%1").arg(i);
+			QDBusInterface props(MM_SERVICE, path,
+				QStringLiteral("org.freedesktop.DBus.Properties"), bus);
+			QDBusReply<QDBusVariant> r = props.call(QStringLiteral("Get"),
+				MM_LOCATION_IFACE, QStringLiteral("Enabled"));
+			if (r.isValid())
+				return path;
+		}
+		return QString();
+	}
+	/* move only the GPS bits: 3GPP (cell-id) location stays as it was */
+	void applyGps(bool on) {
+		if (m_modemPath.isEmpty())
+			m_modemPath = modemPath();
+		if (m_modemPath.isEmpty()) {
+			setNotice(tr("No modem found"));
+			return;
+		}
+		QDBusConnection bus = QDBusConnection::systemBus();
+		QDBusInterface props(MM_SERVICE, m_modemPath,
+			QStringLiteral("org.freedesktop.DBus.Properties"), bus);
+		QDBusReply<QDBusVariant> cur = props.call(QStringLiteral("Get"),
+			MM_LOCATION_IFACE, QStringLiteral("Enabled"));
+		uint mask = cur.isValid() ? cur.value().variant().toUInt() : MM_SRC_3GPP;
+		const uint gpsBits = MM_SRC_GPS_RAW | MM_SRC_GPS_NMEA;
+		const uint want = on ? (mask | gpsBits) : (mask & ~gpsBits);
+		if (want == mask && on) {
+			setNotice(tr("GPS on — a fix needs a view of the sky"));
+			return;
+		}
+		QDBusInterface loc(MM_SERVICE, m_modemPath, MM_LOCATION_IFACE, bus);
+		QDBusMessage r = loc.call(QStringLiteral("Setup"), want, want != 0);
+		if (r.type() == QDBusMessage::ErrorMessage) {
+			setNotice(tr("GPS switch failed: %1").arg(r.errorMessage()));
+			return;
+		}
+		setNotice(on ? tr("GPS on — a fix needs a view of the sky")
+			     : tr("GPS off (cell-id location untouched)"));
+	}
+	/* pull the gps-nmea entry out of MM's Location dictionary (a{uv}) */
+	QString readNmea() {
+		if (m_modemPath.isEmpty())
+			return QString();
+		QDBusConnection bus = QDBusConnection::systemBus();
+		QDBusInterface props(MM_SERVICE, m_modemPath,
+			QStringLiteral("org.freedesktop.DBus.Properties"), bus);
+		QDBusReply<QDBusVariant> r = props.call(QStringLiteral("Get"),
+			MM_LOCATION_IFACE, QStringLiteral("Location"));
+		if (!r.isValid())
+			return QString();
+		const QVariant v = r.value().variant();
+		if (!v.canConvert<QDBusArgument>())
+			return QString();
+		const QDBusArgument arg = v.value<QDBusArgument>();
+		QString nmea;
+		arg.beginMap();
+		while (!arg.atEnd()) {
+			uint key = 0;
+			QDBusVariant val;
+			arg.beginMapEntry();
+			arg >> key >> val;
+			arg.endMapEntry();
+			if (key == MM_SRC_GPS_NMEA)
+				nmea = val.variant().toString();
+		}
+		arg.endMap();
+		return nmea;
+	}
+	void pollPosition() {
+		if (!m_gpsOn) {
+			clearFix();
+			return;
+		}
+		if (m_modemPath.isEmpty())
+			m_modemPath = modemPath();
+		/* MM keeps the LAST NMEA in the property even after the engine
+		 * stops producing (e.g. the last outdoor fix), so a fix only
+		 * counts while the sentence is still changing: every live GGA
+		 * carries a fresh time field. Unchanged for >3s = stale, not a
+		 * position. */
+		const QString nmea = readNmea();
+		const qint64 now = QDateTime::currentMSecsSinceEpoch();
+		if (nmea != m_lastNmea) {
+			m_lastNmea = nmea;
+			m_lastNmeaChangeMs = now;
+		}
+		const bool fresh = !nmea.isEmpty() && (now - m_lastNmeaChangeMs) < 3000;
+		const NmeaFix fix = fresh ? parse_nmea(nmea) : NmeaFix();
+		if (!fix.valid) {
+			clearFix();
+			return;
+		}
+		m_fix = true;
+		m_lat = fix.lat;
+		m_lon = fix.lon;
+		m_alt = fix.alt;
+		/* HDOP is dimensionless; ~5 m UERE is the usual L1 GPS figure, so
+		 * hdop*5 is a rough 1-sigma estimate, shown as "accuracy" */
+		m_accuracy = fix.hdop * 5.0;
+		m_sats = fix.sats;
+		m_updated = QTime::currentTime().toString(QStringLiteral("HH:mm:ss"));
+		emit posChanged();
+	}
+	static void on_compass_sample(SSCSensorCompass *self, gfloat azimuth,
+		gpointer user_data) {
+		(void) self;
+		auto *ctl = static_cast<GnssCtl *>(user_data);
+		ctl->m_heading = azimuth;
+		emit ctl->headingChanged();
+	}
+	void tryOpenCompass() {
+		if (m_sensor)
+			return;
+		g_autoptr(GError) err = nullptr;
+		m_sensor = ssc_sensor_compass_new_sync(nullptr, &err);
+		if (!m_sensor) {
+			g_message("compass: sensor not available: %s",
+				err ? err->message : "?");
+			return;
+		}
+		g_signal_connect(m_sensor, "measurement",
+			G_CALLBACK(&GnssCtl::on_compass_sample), this);
+		if (!ssc_sensor_compass_open_sync(m_sensor, nullptr, &err)) {
+			g_message("compass: open failed: %s",
+				err ? err->message : "?");
+			g_object_unref(m_sensor);
+			m_sensor = nullptr;
+			return;
+		}
+		if (m_retry)
+			m_retry->stop();
+		g_message("compass: ready");
+		m_compassReady = true;
+		emit compassReadyChanged();
+	}
+	void startCompass() {
+		if (m_pump)
+			return;
+		m_compassReady = false;
+		emit compassReadyChanged();
+		m_pump = new QTimer(this);
+		m_pump->setInterval(30);
+		connect(m_pump, &QTimer::timeout, this, [] {
+			g_main_context_iteration(nullptr, FALSE);
+		});
+		m_pump->start();
+		m_retry = new QTimer(this);
+		m_retry->setInterval(3000);
+		connect(m_retry, &QTimer::timeout, this, &GnssCtl::tryOpenCompass);
+		m_retry->start();
+		tryOpenCompass();
+	}
+	void stopCompass() {
+		if (m_retry) {
+			m_retry->stop();
+			m_retry->deleteLater();
+			m_retry = nullptr;
+		}
+		if (m_sensor) {
+			ssc_sensor_compass_close_sync(m_sensor, nullptr, nullptr);
+			g_object_unref(m_sensor);
+			m_sensor = nullptr;
+		}
+		if (m_pump) {
+			m_pump->stop();
+			m_pump->deleteLater();
+			m_pump = nullptr;
+		}
+		if (m_compassReady) {
+			m_compassReady = false;
+			emit compassReadyChanged();
+		}
+	}
+
+	bool m_gpsOn = true;
+	bool m_compassReady = false;
+	double m_heading = 0.0;
+	QString m_notice;
+	bool m_fix = false;
+	double m_lat = 0.0;
+	double m_lon = 0.0;
+	double m_alt = 0.0;
+	double m_accuracy = 0.0;
+	int m_sats = 0;
+	QString m_updated;
+	QString m_modemPath;
+	QString m_lastNmea;
+	qint64 m_lastNmeaChangeMs = 0;
+	QTimer *m_poll = nullptr;
+	QTimer *m_pump = nullptr;      /* GLib context pump */
+	QTimer *m_retry = nullptr;     /* SSC open retry */
+	SSCSensorCompass *m_sensor = nullptr;
+};
+
 int main(int argc, char **argv) {
 	QGuiApplication app(argc, argv);
+	QCoreApplication::setOrganizationName(QStringLiteral("meizu20"));
+	QCoreApplication::setApplicationName(QStringLiteral("meizu20-tools"));
 	QQmlApplicationEngine engine;
 	RingCtl ctl;
+	GnssCtl gnss;
 	ctl.refresh();
+	gnss.load_pref();
 	engine.rootContext()->setContextProperty(QStringLiteral("ringctl"), &ctl);
+	engine.rootContext()->setContextProperty(QStringLiteral("gnssctl"), &gnss);
 	engine.load(QStringLiteral("/usr/share/ringlight/Main.qml"));
 	if (engine.rootObjects().isEmpty())
 		return 1;

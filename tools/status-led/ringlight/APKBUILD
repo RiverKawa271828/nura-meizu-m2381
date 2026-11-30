@@ -1,15 +1,21 @@
 # Maintainer: nura-meizu-m2381 <dev@nura-meizu-m2381.invalid>
-# Status LED ring effects for Meizu 20 (dual SY7808 ring flash, 6 lamps).
+# Status LED ring effects + GNSS/compass page for Meizu 20 (dual SY7808 ring
+# flash, 6 lamps). License: GPL-3.0-or-later (user decision 2026-11-30: lets
+# the compass dial reuse GPL QML style code from Kompass / asteroid-compass
+# instead of hand-drawing everything).
 # Modular C engine: one effect = src/eff_<name>.c + one line in src/effects.c.
 # Shake trigger = src/ringlight-sensor.c (libssc accel -> systemctl restart
-# ringlight-live). Canonical dev tree: nura repo tools/status-led/ringlight/
+# ringlight-live). GNSS page = gui/GnssPage.qml + GnssCtl/CompassThread in
+# gui/main.cpp (QtPositioning geoclue2 for position, ModemManager
+# Location.Setup for the GPS switch, libssc rotation vector for the compass).
+# Canonical dev tree: nura repo tools/status-led/ringlight/
 # (keep byte-identical, device-meizu-meizu20 r4 overlay-sync convention).
 pkgname=meizu20-tools
 pkgver=0.2.0
-pkgrel=19
-pkgdesc="Meizu 20 toolbox: LED ring effects + dice + shake trigger + boot animation + Kirigami GUI"
+pkgrel=20
+pkgdesc="Meizu 20 toolbox: LED ring effects + dice + shake trigger + boot animation + GNSS/compass + Kirigami GUI"
 url="https://postmarketos.org"
-license="MIT"
+license="GPL-3.0-or-later"
 arch="aarch64"
 triggers="meizu20-tools.trigger=/usr/bin"
 depends="kirigami kirigami-addons libssc"
@@ -50,6 +56,8 @@ source="
 	main.cpp
 	Main.qml
 	LightShowPage.qml
+	GnssPage.qml
+	LICENSE
 	meizu20-tools.trigger
 "
 srcdir="$startdir/abuild-scratch"
@@ -63,11 +71,12 @@ build() {
 		"$srcdir"/eff_chase.c "$srcdir"/eff_flow.c "$srcdir"/eff_breath.c \
 		"$srcdir"/eff_alternate.c "$srcdir"/eff_breath2.c \
 		"$srcdir"/eff_random.c "$srcdir"/eff_dice.c
-	# Qt GUI
+	# Qt GUI (links libssc for the SSC rotation-vector compass: the GUI
+	# itself opens the sensor, no helper daemon, no IIO/proxy layer)
 	/usr/lib/qt6/libexec/moc "$srcdir"/main.cpp -o "$builddir"/main.moc
 	g++ -O2 $CXXFLAGS -I"$builddir" "$srcdir"/main.cpp \
 		-o "$builddir"/ringlight-gui \
-		$(pkg-config --cflags --libs Qt6Quick Qt6Qml)
+		$(pkg-config --cflags --libs Qt6Quick Qt6Qml Qt6DBus libssc)
 	# shake trigger (glib + libssc; libssc.pc Requires pulls qmi-glib)
 	gcc $CFLAGS -o "$builddir"/ringlight-sensor "$srcdir"/ringlight-sensor.c \
 		$(pkg-config --cflags --libs libssc) -lm
@@ -84,6 +93,10 @@ package() {
 		"$pkgdir"/usr/share/ringlight/Main.qml
 	install -Dm644 "$srcdir"/LightShowPage.qml \
 		"$pkgdir"/usr/share/ringlight/LightShowPage.qml
+	install -Dm644 "$srcdir"/GnssPage.qml \
+		"$pkgdir"/usr/share/ringlight/GnssPage.qml
+	install -Dm644 "$srcdir"/LICENSE \
+		"$pkgdir"/usr/share/licenses/$pkgname/LICENSE
 	install -Dm644 "$srcdir"/ringlight-boot.service \
 		"$pkgdir"/usr/lib/systemd/system/ringlight-boot.service
 	install -Dm644 "$srcdir"/ringlight-live.service \
@@ -115,22 +128,24 @@ a9a567a717a4528eb309cac0f89a9168684fc88cdf915b672f8a32a637c5b2a5747e9947736c349f
 8a56cd04956c7f775275b73f0ce9985c7ac55b3c9940efc7887f9d6a030c3446e2eb013b571cac3620952731c9b0631f8698080acee6720de2155a9c3d101ac1  meizu20-tools.desktop
 ae061295d2b503cf578bb74e5ef68ee0cd6cd911e1e8491fadc9481f94b61c8421aec392ac94773f9a87b6dbe653bab7b437bec4e57c0e643090234b1a602167  ringlight.conf
 d7a1de7baeb339856631e3946deee1d3a01a06349d5b456fed257dd816e7beadcd3c3e266a40d05594ee39119d58a531138c8d438f74848312a188817d10d1f8  org.meizu20.tools.policy
-d08ac571b26430df3890dec5bacf33acdbd4ca5533f071847dbf7303256046ef0b08cbffad0c9e5344e01090f3d679de56bc4e17bcfcc0d4d2de8aa57104633a  led-helper
-6d869aa3cab17518a39af77b786e61c9a30c44a961ad75e02dba9c19ea4d5d3f1742e03659e36b9f7b345abda68088c153fbc82795cee28bf375509133cf47d4  core.c
-08e279e051005ce8d841fdd4669a6208257062d34469e3b9f85b3eb0c21978e23ee1009517bb01f1b145fd831a188ca1869791d1fceb04568a1919f61f3d39c6  core.h
-727c5d66605146c46fc437894c5001c3e2f509785be787c73b4e4534c7e3742d2a80a74f407333dc22fbdf08b6700779473cfbbfd5da0fdf44f73c3c3eda3b16  effects.c
-493ee57bece515a7f481e9489a0c0c0bab5509d99d305f372ba95b80395eee76c7f750feb35112692481f59f0c6c03a064257da1cbf4762df9eef38836471965  effects.h
-731517855921a12af2ce19c34db72bdf2c46135dc1b4f4f5f0771bdf04e38f32929f6b1de748ffdee1994f2a887fd1f8dd77b4ee30013256d630d2ab676024e6  main.c
-d1668e6cdd0783af232ad632f02bfcea27252cefeaf4fff75b3687ea480543e30849244363894bf094b8d2aa681fe810cec7cc8c78524e1c0a06687a9abd45a9  eff_chase.c
-b47be7e8905f34c9b4bab3e56b6aa80f5761630d160b9d87d95041add417edca9abc359dfdeeb931ea680a0e05a733cb5f37e93bbee01c44ba3c9f76f0b84957  eff_flow.c
-cc61b3bbd98aed602ea6ebe934fd4e9335bf928ea206936106e61b693a8292e0692bd040c31390496a7b07bf92b0d5ad71a88e2da03b3ffeaacd89c156c0eb23  eff_breath.c
-df79b6f5315411faec713648de58b34efea96ead115391d6c1d830abf7a0b12117e08a3e141bef82eaa6b1e9812cf49802b822b3bb4ff3a5f4c47aaec659ce47  eff_alternate.c
-097de7f14d3ff3fc068447f765c5eeca32f0c35288f5a1fbc11867cf37b499f00f43a4a15d3c486648978dbb9767875507b39a9129950e2b8444b18378395d3c  eff_breath2.c
-3acf0ed689955e0d35efae3c0566480899506ad0a50f7b4b90a29a7bb820e5848d140c5dc0c05b33ec1d9b8f8641ab5f49eff92865e2924fdcb38f4b3d98b805  eff_random.c
-3d2f1c367b3d2c1746dd57afea62c53dbd9091014db54fdea6d0a089d25144d86bbadb067d14e91ce3fc40250a2863acc7a84783b8f6abece96ff2bf52c3ee2d  eff_dice.c
-a46c6b0c38748507e993248af7d122716fd2bda025d1ee72bb08ac3d1f14c95060d73aee69b1ac84874e20129c7d865da092791336862f553755b809a1a9a6dc  ringlight-sensor.c
-9b27c9973b3973e720194644c87bb558d938f4b8f6d48e84b851a0fd9a5dcc9e18742d14c95b4910313a76918c6946de02d9c1f72fc1944597295f49b41318f2  main.cpp
-187f9dc5065f5d6cff422e3d23918625eba35d47322a18f18bec95732844bbb559704cb88cc71b60d7d6489a61394f57e0759743cb8ff147bcf6f33788a41667  Main.qml
-4da418439085a1c559490b670f57a4190b6afdd6f0853e101fa91b1a11ec68742f69dfdca4697834eb9f1bc64739e053440e6b21d6a3ee3cd698a46ee99f0317  LightShowPage.qml
-7c965e24832625445ac2364f48720e84af0c81e8020a1c5313f4f09bc7b5be12c69d14eb2d29d647aff6fcacf0c80a74cc078d0e1e3f5915263ce224f9c66003  meizu20-tools.trigger
+1fc4ae5029cc335decc394525a5331a97bd1fdab2da23905f1772dbfda9ad999bb4a02a7f41551c6524dafa4c23ff700ddc67e0ef15f064871209e3ce7eb5205  led-helper
+f5d5760039190084ea3c7c70c27948c0375727cce390c33d360295a24c196edbbcb679f92e0045e5e011da001a96689603facca56dd83f7d291bdcf1a96e196a  core.c
+fc09963340896a70b378731b3b7ce38d400d1f746f38e9c7c79e35acd8d5434c8062529d12617fb2df6dabd9d9a1da0ff42918cd389dfb45f926155e88147a82  core.h
+cf364f2c341eec75db2f9c4962e13b50adb6229b60190b0bb1e5a71f02ee289e2f7c7fad1eaa28b2e3862fd78ae8727ec63b4e1bc56342541ba0c55a95fe0d66  effects.c
+e9e2262f34c1398016f3acdb1d508722a3dc42b1cf6c06794d5b83e0f11cc8a824724d62391fa1468f81ce5028d2a7e7defa59e8a16f2118c81f02ec21a671de  effects.h
+d9c9a842c2376b7fa143bf4bb925ff6eaf27fb807f95473d83093032e97fd3c49a2b60400ccc250d9b8bad32002d6c62d7926832309407ff70be1c6e7fda1819  main.c
+f50c3dafa8e5ecfc896f51b62e8a8be32233f99083bee982c179e1943a7910071525598fa8af2f4b397b028c33dfcab678ba605ed42b2a7d767c415bc539c526  eff_chase.c
+8e49288943ef026f572836286719bcdaeb74dcc3c148ae9a684f316e7c9e70e1f82e265d4f8835ffd5f9aa3434f06a18776739a12cffa19252bb1872048d45f9  eff_flow.c
+afa33075dc746f5149809939d44a55531778081c376242b0e33bd196cacc28482b2f1d1ffb7454bae5134b338a3a083a5d6a8e76599bb2ed7b416c340317df2b  eff_breath.c
+f66886d1a49b4a696362807f8645ce7c78720d120bb7daa16e3401b9de25e6d051ccb2d34cd8b1f5b860f1400f0b7e5adbf2310fdf489ff7e440104c3375d60b  eff_alternate.c
+f32255f469a04364d4f39e11d6a448d606622bd0b1ea51ff52c11c1668a555d5679eca2805fa25800b5fa36798d12dff08b92aa8ca214d226d33481d79479d62  eff_breath2.c
+e3560e0094e0c6b40ab1f8e2d8196964c8dd0ce65e0efd661e5c50e1ff987b3de6f93a976c6f5e1b2ec77952a92ef48dc85861163f16d17f774dd460c9281219  eff_random.c
+bba6bf39f97110afd2d61fe1d0ce4cadc8f38102781336065484bf84acd38457e2059915560e7c0edb6e071c704d5d14c9e385abed1635e51496da5ab92d7f0a  eff_dice.c
+91ac1f8cb38737e4fa2d8eefe176ff17cb9eedab4958158e9de94806d365c1528a1d3c578fb90493d89e6dc3542c5bd6860ff4b21c9417e215af43a20edabe0e  ringlight-sensor.c
+cdedc9f90e8a91702fa1fed3a1ee5629c870ec05176755b7704a5cdd887111afd9156e86e8add108e50d20462d859e644dc35348915b19fcee7ca5e06362509f  main.cpp
+74a30e2099e37cb5a3cf43fad2be423095bd5076db81a545c0dca0e4543fbb87cdac64ab30709d7cff316ef46b835306d864926a1b58cfca88a2ae5815776a24  Main.qml
+2ef99b98956f5639eaca3818f3bc0af9d07a4df1a58bac081d7d46aada6c32aee4068280d1404b7e54c5437d02832a73b2848162f6c82334abd7b8892a0b951b  LightShowPage.qml
+a7facea88eacbf2cf63868b003761dcb6ac515fff6c32094a6c9cdfdb44319f9003389e5a36565eac1b0dfc166ef6ea1d8eb4edd4e40927574142d376ff08b6b  GnssPage.qml
+d361e5e8201481c6346ee6a886592c51265112be550d5224f1a7a6e116255c2f1ab8788df579d9b8372ed7bfd19bac4b6e70e00b472642966ab5b319b99a2686  LICENSE
+f2853ef43dfac0379cc6238cc9f0dfbde7d666ce6bf7afb73bf8826c91d35bb4e1ca08412d7279bfd5b0b4c39b5c0f52f777b2056887b079bd2725aa0eb5b666  meizu20-tools.trigger
 "

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* eff_breath.c — v13: symmetric sine, peak capped at level 6 (105.5mA;
  * v12's peak 8 = 140.5mA read too bright — the smoothness comes from the 50ms
  * symmetric sampling, not from ladder length). 24 samples, 6 rungs.

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* core.h — ringlight hardware/pacing/boot core (shared by all effects) */
 #ifndef RINGLIGHT_CORE_H
 #define RINGLIGHT_CORE_H

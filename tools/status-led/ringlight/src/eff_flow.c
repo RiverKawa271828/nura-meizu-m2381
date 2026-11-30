@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* eff_flow.c — flow: comet with bright head, dim tail and a dark gap. */
 #include "core.h"
 #include "effects.h"

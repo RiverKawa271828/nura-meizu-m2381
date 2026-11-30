@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* effects.c — the registry. New effects: define eff_<name> in its own file,
  * add one line here. */
 #include "effects.h"

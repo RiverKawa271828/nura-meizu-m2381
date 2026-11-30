@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // LightShowPage.qml — LED ring settings, FormCard style (plasma-settings
 // look). Model (r14, user-defined): each mode's Switch IS the master
 // control — ON arms it (boot show plays at boot + shake targets it, one

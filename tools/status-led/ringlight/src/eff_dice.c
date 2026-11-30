@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* eff_dice.c — dice throw (user round 139): the lit-lamp COUNT is the die
  * value (1..6 lamps clockwise, instantly readable, random rotation per
  * throw so repeats don't look identical). One full sequence per run:

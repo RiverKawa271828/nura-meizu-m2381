@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
 // Main.qml — Meizu20-Tools shell: Kirigami page stack with one menu entry
 // per tool, FormCard style (= plasma-settings look, addons are in the
 // plasma-mobile stack already). The LED ring lives one level down so future
@@ -30,6 +31,13 @@ Kirigami.ApplicationWindow {
 				icon.name: "weather-clear"
 				onClicked: applicationWindow().pageStack.push(
 					Qt.resolvedUrl("LightShowPage.qml"))
+			}
+			FormCard.FormButtonDelegate {
+				text: qsTr("GNSS & Compass")
+				description: qsTr("Position, GPS switch, compass")
+				icon.name: "crosshairs"
+				onClicked: applicationWindow().pageStack.push(
+					Qt.resolvedUrl("GnssPage.qml"))
 			}
 		}
 	}

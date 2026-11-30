@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* eff_breath2.c — alternating group breath (user round 135+2): lamps 1/3/5
  * and 2/4/6 breathe in ANTI-PHASE (180° offset). NOTE: interleaved adjacent
  * groups in anti-phase keep the ring TOTAL constant — the visible signal is

@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* core.c — i2c register access, pacing, boot state machine
  * Hardware map (round 135 calibration): dual SY7808 @0x63,
  * A = i2c master 98c000, B = 988000 (bus numbers drift; probe via of_node).

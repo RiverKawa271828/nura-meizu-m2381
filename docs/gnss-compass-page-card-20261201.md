@@ -1,0 +1,58 @@
+# meizu20-tools r20 执行卡 — GNSS/指南针页（GPS 开关 + 实时罗盘 + WGS-84/GCJ-02 双datum）
+
+> 状态：✅ 代码/构建/落机/离线数据面验收完成（2026-12-01 凌晨）；
+> **待用户真机会话眼判**（页面观感、开关手感、户外真 fix、指南针跟手）。
+> 在机 = **meizu20-tools 0.2.0-r20**（device r97 / 内核 r163 未动）。
+
+## 1 · 三个原计划判词被实测推翻/简化（省掉整条驱动线）
+
+| 原排面假设 | 实测判词 |
+|---|---|
+| 需移植磁力计 IIO 驱动（mmc5633 + DT + CONFIG） | **不需要**。libssc 的 `rotv`（旋转矢量）在本机直接出数：`ssc_sensor_compass_new_sync/open` → `measurement` 给 azimuth（度）。ADSP 已把磁力计+陀螺融合好。原始 `mag` 也出数（≈80µT 量级正常）。**普通用户身份即可读**，无需任何权限面 |
+| iio-sensor-proxy 可能要补 compass 暴露补丁 | **不需要**（走 libssc 直读，绕过 proxy/QtSensors 整层）；QtSensors 也无需 |
+| 位置走 geoclue（QtPositioning geoclue2 插件） | **geoclue 在本机无法开 GPS**：它把 AGPS bit 与 GPS raw/nmea 放在同一次 `Location.Setup` 里，本引擎 AGPS 恒失败（`Failed to receive operation mode indication`）⇒ Enabled 永远 0。Qt 插件另有 `UnknownSourceError`（err=3）。**改为：我们自己开 GPS（只有 GPS bit），位置直接读 MM `Location` 属性的 `gps-nmea` 项并按 GGA 解析**——与 geoclue 拿的是同一份数据，少一个活动部件 |
+
+## 2 · 实现要点
+
+- **GPS 开关 = ModemManager `Location.Setup`**，只动 GPS bit（`3GPP` 小区定位原样保留）。
+  polkit 动作 `org.freedesktop.ModemManager1.Location` 默认 `allow_active=yes` ⇒ **会话内免密**，零新特权面。
+- **位置**：`gnssctl` 每 1s 读 MM `Location`（a{uv}）字典里的 `gps-nmea`（key=4），解析 `GGA`
+  （lat/lon/alt/sats/HDOP→±m）。**staleness 判据**：MM 会保留最后一条 NMEA（关机/丢星后仍是旧值），
+  所以只有当语句在 3s 内变化过才算 fix —— 室内实测稳定判 `fix=false`（不谎报旧坐标）。
+- **指南针 = AsteroidOS asteroid-compass 的样式+转动逻辑移植**（GPL-3.0-or-later，
+  见 QML 头注）：字母环整体 `rotation: -heading`，每个字形再 `rotation: +heading` 保持正立，
+  顶部固定指针 = 机头朝向；`Behavior on rotation` + `RotationAnimation{Shortest}` = 走最短角。
+- **整包许可改 GPL-3.0-or-later**（用户 11-30 夜拍板）：APKBUILD `license=` + 仓内 `LICENSE`
+  （随包安装到 `/usr/share/licenses/meizu20-tools/`）+ 全部源文件 SPDX 头。
+- **布局（用户 12-01 定）**：顶部 Location 开关 → 中部可动罗盘 → 底部数据（WGS-84 一组 +
+  GCJ-02 一组，**每组都标 datum**；GCJ-02 用 Krasovsky 标准变换，仅中国框内生效，框外无偏移）。
+  GCJ-02 数值已用北京天安门参考点自检（39.908692,116.397477 → 39.910095,116.403721，与公开实现一致）。
+
+## 3 · 三个构建/运行坑（新入册）
+
+1. **glib ↔ Qt `signals` 宏冲突**：`libssc-sensor.h` → gio `gdbusintrospection.h` 里有成员
+   名为 `signals`，若 Qt 头先解析（`#define signals Q_SIGNALS`）直接编译失败
+   `expected unqualified-id before 'public'` → **libssc 头必须最先 include**。
+2. **libssc 没有 `extern "C"` 保护**：C++ 下 `ssc_sensor_compass_*` 会被 name-mangle，
+   链接期 `undefined reference to ssc_sensor_compass_new_sync(_GCancellable*, _GError**)`
+   → 头文件必须包 `extern "C" { }`。
+3. **libssc 只能用主线程**：其 sync 助手明确 `g_main_context_iteration(g_main_context_default())`
+   （`libssc-common.c`）。放 worker 线程 → `g_main_context_push_thread_default(default)` 触发
+   GLib 断言且 open 永久卡死（实测只打了 "worker start" 就没了）。**正解 = 主线程 + 30ms QTimer
+   泵 `g_main_context_iteration(nullptr,FALSE)`**（经典 Qt/GLib 桥，页面打开期间才跑）。
+4. 小坑：**本机 ModemManager 1.25.95（temp 补丁版）没有 `Manager.GetDevices`**
+   （`No such method`）→ 探头枚举改为按 `/Modem/0..3` 试探 `Properties.Get(Enabled)`。
+
+## 4 · 离线验收实录（rooffscreen + 落机）
+
+- 指南针：`compass: ready`，`heading` 跨多轮实测 53.9°→7.9°（随手转机变化，证明在跑）。
+- GPS 开：MM `Enabled` 70（含 GPS raw+nmea）→ 解析出 MM 缓存 NMEA 的 REDACTED-LAT/REDACTED-LON/1830m/6 星。
+- staleness 生效后：室内 = `fix=false`、数据全 "—"、横幅「Searching for satellites…」（不谎报）。
+- GPS 关：`Enabled` 70 → 64（GPS bit 清掉，其余不动），notice「GPS off (cell-id location untouched)」。
+- 页面 QML 无 TypeError/引用错误（Kirigami/FormCard/Icon.Label 全解析通过）。
+
+## 5 · 残面
+
+- 用户真机会话眼判：页面观感（罗盘大小/字号）、开关手感、户外真 fix、GCJ-02 与国内地图对拍。
+- 若户外 ins 显示 HDOP 换算的 ±m 偏乐观，可在 `pollPosition()` 里换 HDOP 系数（当前 ×5）。
+- 固件侧待办不变：UFS lane-clk 7.4 rebase、MM3 TX3 -EIO 音频线。

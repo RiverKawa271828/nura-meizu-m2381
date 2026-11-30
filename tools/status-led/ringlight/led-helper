@@ -1,4 +1,5 @@
 #!/bin/sh
+# SPDX-License-Identifier: GPL-3.0-or-later
 # led-helper — root helper for Meizu20-Tools (invoked via pkexec; polkit
 # action org.meizu20.tools.led-control, auth_admin every time).
 #   arm <effect> : write the mode file, enable + restart the boot unit

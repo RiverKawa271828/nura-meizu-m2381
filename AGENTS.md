@@ -47,7 +47,7 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
 出帧调研无卡——随下轮立项再立）
 ```
 
-## ▶ 下会话排面（2026-11-30 深夜更新）：**GPS/GNSS ✅ 收官（标准路线 = ModemManager 下游补丁 + XTRA 注入助手，device r96 / temp/modemmanager；geoclue 出位置）；时钟线 ✅ 已收口；下轮主件 = meizu20-tools GNSS/指南针页（用户 11-30 点名：经纬/海拔 + GPS 开关 + 指南针）；音频 P1.5 并列**
+## ▶ 下会话排面（2026-12-01 凌晨更新）：**meizu20-tools GNSS/指南针页 ✅ 已落地（r20：GPS 开关 + 实时罗盘 + WGS-84/GCJ-02 双 datum），待用户真机眼判；音频 P1.5（MM3 TX3 -EIO）继续并列**
 
 ### 主件 A = ~~灭屏后 MDP 时钟不关~~ ✅ 已收口（11-30，翻案：测量工件，**不是缺陷**）
 - **判词**：原读数来自 `clk_summary` **自扰动**——`clk_summary_show → clk_pm_runtime_get_all → mdss_runtime_resume → clk_bulk_enable` 临时拉起 mdss 使能 mdp/pll，读完 put → `mdss_runtime_suspend` 回落（ftrace 双栈实证：enable 栈顶 = `cat` 进程，disable = kworker）。同一时刻 **per-clock 计数器（无副作用）= 0/0**：`mdp_clk / mdp_clk_src / lut / vsync / byte0 / pclk0 / esc0 / disp_cc_pll0` 全 0，`ae00000/ae01000/ae94000/ae95000` 全 suspended。⇒ **MDP 无泄漏，0.4W 差额头号嫌疑作废**；`clk_ignore_unused` 只跳过 boot 期 disable_unused 扫描、不增加计数，摘它对本项无意义。
@@ -70,22 +70,15 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
 - **⑥环境判据（重要）**：室内深处（WiFi -36dBm 贴路由）54 星 SNR 全 0.0（扫过 SV 29B 记录全部偏移无 SNR 样字段）⇒ **SNR 0 是环境不是故障**；窗边 max_snr≈40 dBHz 即 fix。**GPS 定位必须有天空视野，室内 aid 也救不了（XTRA 只解决星历/时间，不解决遮挡）**。
 - **纪律**：LOC 取证别再用 qmicli 单发（AFW 门前必败）；用 `/tmp/loc_client`（C）或 `/tmp/loc_raw.py`（纯 Python AF_QIPCRTR，indication **flg=4**，msg id reg 0x21/start 0x22/opmode 0x4A）。`pkill -f loc_client` 会杀掉 ssh 会话自身（命令行含同串）→ `pkill -x`。记忆 = `gnss-afw-gate-20261130`。
 
-### 主件 B（下会话，用户 11-30 点名）= meizu20-tools GNSS/指南针页
-- **需求（用户原话）**：meizu20-tools 里加一个小工具——显示当前经纬度 + 海拔、可关闭 GPS、**指南针随手机转动**，下方显示经纬/海拔。
-- **数据面已就绪（本轮完成）**：位置 = geoclue `org.freedesktop.GeoClue2`（modem-gps 源，实测出 fix）；GPS 开关 = ModemManager 标准 D-Bus（`mmcli -m any --location-disable-gps-raw --location-disable-gps-nmea`，只关 GPS 不动 3GPP/IP；或 `Location.Setup`）。
-- **★指南针硬件事实**：stock 传感器表有 **MEMSIC MMC56x3x 磁力计**（0x15/0x16 + 未校准 0x8d/0x8e + `sns_geomag_rv` geomagnetic_rotation_vector）；**当前 pmOS 的 iio-sensor-proxy 只暴露 Accelerometer/Light/Proximity**（`HasCompass` 不在），所以下轮第一件事 = 查 libssc/iio-sensor-proxy 是否支持该磁力计（SSC 侧传感器是否枚举到、registry 是否加载）。接通 = 真指南针；不通的兜底 = GNSS course/heading（仅移动时有值）。
-- **★用户定调（11-30 夜）= 只借指南针「样式代码」+ 自己做磁力计移植**：
-  - **磁力计移植 = 标准 IIO 路线，零自研驱动**：fork 内核 `drivers/iio/magnetometer/mmc5633.c` 已支持 **`memsic,mmc5603` / `mmc5633`**（MMC56x3x 同族）⇒ 要做的是 ①找到总线+地址（芯片默认 0x30；stock 最终 FDT 无节点 = 归 SSC 管，需从 vendor/SSC registry 或 i2c 扫描定位）②`CONFIG_MMC5633=m` ③DT 加节点 ④验证 `/sys/bus/iio/devices/iio:deviceN/in_magn_*_raw`。
-  - **★冲突面（下轮必查）**：hexagonrpcd 加载的是 stock 传感器 registry（其中就有 mmc56x3x），AP 侧驱动接管后可能与 SSC 双占用同一 i2c 器件 → 需要在 registry 里摘掉该传感器或确认 SSC 优雅失败；这是移植成败的关键点。
-  - 磁力计进 IIO 后：iio-sensor-proxy 有 IIO 指南针后端（Compass）→ QtSensors 的 `iio-sensor-proxy` 后端 → QCompass；**不用自己写传感器层**。
-  - **UI 只借样式 + 许可已拍板（11-30 夜用户「改 gpl，无妨」）**：meizu20-tools 整包改 **GPL-3.0-or-later**（APKBUILD `license=` + 仓内 LICENSE + 源码头三处同改、pkgrel bump 随下一次出包），之后可直接搬 Kompass/asteroid-compass 的 GPL 表盘 QML/样式，不再受限；BSD 的 QtSensors 示例仍可作极简备选。
-
-  - **libssc 本身支持 compass/magnetometer**（设备实测 `/usr/lib/libssc.so.2` 里有 compass/magnetometer 符号）⇒ 缺的只是 iio-sensor-proxy 没报 `HasCompass`（我们的 temp/iio-sensor-proxy 已有 6 个 ssc 补丁，下轮先查这一层，可能需要再补一个 compass 暴露补丁）。
-  - **QtSensors 已装且带 `libqtsensors_iio-sensor-proxy.so` 后端**（`qt6-qtsensors 6.12.0`）⇒ 一旦 SensorProxy 有 Compass，Qt 系指南针应用**免改**直接拿到 QCompass。
-  - 候选应用：**Kompass**（KDE Invent，Kirigami/Plasma Mobile 原生，GPL；现状 = 直接读 libiio 的 lis3mdl，需改走 SensorProxy/QtSensors 或在 IIO 层出现磁力计）；**asteroid-compass**（Alpine 仓现成包 2.1.0_git20260512，AsteroidOS 默认指南针，拉 mapplauncherd/qml-asteroid）；**pinephone-compass**（GTK3，仅 LIS3MDL/AF8133J 且拉 py3-pandas，**不适用**）。
-  - 决策：**优先复用**（目标 = SensorProxy 出 Compass → asteroid-compass 或 Kompass 免写表盘；tools 页只做经纬/海拔 + GPS 开关 + 复用组件的宿主），确无合适件才自己画。
-- **实现要点**：新页 Kirigami（沿用 Main.qml → 二级页模式）；特权面 = 复用 meizu20-tools 的 pkexec 助手 + 新增 polkit action（如 `org.meizu20.tools.gnss-control`）；geoclue 读取可走 D-Bus（`/usr/libexec/geoclue-2.0/demos/where-am-i` 为行为参考）；指南针用 SensorProxy Compass 属性（若接通）或 libssc 直读。
-- **验收**：页面显示实时经纬/海拔；开关关掉后 `mmcli --location-status` 的 GPS 源消失、开回来恢复；指南针转动跟手（无磁力计时明确标注降级为 GNSS 航向）。
+### 主件 B = meizu20-tools GNSS/指南针页 ✅ **已完成（r20，2026-12-01 凌晨；待用户真机眼判）**
+- **需求（用户 11-30 原话）**：经纬度 + 海拔、可关闭 GPS、**指南针随手机转动**；下方显示经纬/海拔。
+- **布局（用户 12-01 定稿）**：顶部 Location/GPS 开关 → 中部可动罗盘 → 底部数据，**WGS-84 与 GCJ-02 两组都展示且每组标 datum**（GCJ-02 = Krasovsky 标准变换，仅中国框内生效，已用天安门参考点自检）。
+- **★三个原假设被实测推翻（省掉整条驱动线）**：①**磁力计不用移植** —— libssc 的 `rotv`（ADSP 融合后的旋转矢量）在本机直接出 azimuth，普通用户可读；②iio-sensor-proxy / QtSensors 整层不用碰；③**geoclue 在本机开不了 GPS**（它把 AGPS bit 与 GPS 位放同一次 `Location.Setup`，本引擎 AGPS 恒失败 ⇒ Enabled 恒 0；Qt geoclue2 插件另报 `UnknownSourceError`）⇒ 改我们自己开 GPS（只 GPS bit）+ **直读 MM `Location` 的 `gps-nmea` 按 GGA 解析**（同一份数据，少一个活动部件）。
+- **实现**：`gnssctl`（C++）＝ MM `Location.Setup` 开关（polkit `org.freedesktop.ModemManager1.Location` 默认 allow_active=yes ⇒ **免密**，只动 GPS bit 不动 3GPP）+ 1s 轮询 NMEA（**staleness 3s 判据**：MM 会留最后一条 NMEA，室内实测稳定判 `fix=false` 不谎报旧坐标）+ libssc 罗盘；罗盘样式与转动逻辑**移植 AsteroidOS asteroid-compass**（字母环 `-heading`、字形 `+heading` 正立、顶部固定指针、`RotationAnimation{Shortest}`）；整包许可改 **GPL-3.0-or-later**（APKBUILD + 仓内 LICENSE + 全源 SPDX 头）。
+- **坑（新入册）**：glib `gdbusintrospection.h` 的 `signals` 成员 vs Qt `signals` 宏 → **libssc 头必须最先 include**；libssc 头无 `extern "C"` → C++ 链接期 undefined；**libssc 只能主线程**（其 sync 迭代 `g_main_context_default()`，worker 线程会永久卡死）→ 主线程 + 30ms QTimer 泵 GLib context；本机 MM 1.25.95 **没有 `Manager.GetDevices`** → 按 `/Modem/0..3` 试探。
+- **离线验收实录**：罗盘 `ready` + heading 随手转机变化（53.9°→7.9°）；GPS 开 → MM Enabled 70（含 GPS raw+nmea）、GPS 关 → 64（仅 GPS bit 清除）；室外缓存 NMEA 能解出 REDACTED-LAT/REDACTED-LON/1830m/6 星，室内 staleness 生效判 no-fix。
+- **残面**：用户真机会话眼判（观感 / 开关手感 / 户外真 fix / GCJ-02 与国内地图对拍）。详录 = `docs/gnss-compass-page-card-20261201.md`。
+- 历史假设（留档，勿再按此开工）：~~磁力计 IIO 驱动移植（mmc5633 + DT + SSC 双占用冲突）~~ 作废；~~geoclue 出位置~~ 作废。
 
 ### 已由用户裁定（11-30 深夜，翻案前面「待拍板」口径）
 - **AutoSuspend 保持关 = 用户手动关的**：理由 = 从挂起唤醒时**亮屏比较慢**，日用难受；用户后续自己再试再定夺。⇒ **0.5W 底噪是已知取舍，不是缺陷，以后别再当「配置漏开」上报**。真有一天要开，前置 = 先把「唤醒→亮屏可见」时延压下来（历史 resume 0.43s 只是内核侧，观感慢在面板上电 + kwin 重绘）。

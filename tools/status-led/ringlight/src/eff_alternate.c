@@ -1,3 +1,4 @@
+/* SPDX-License-Identifier: GPL-3.0-or-later */
 /* eff_alternate.c — 1/3/5 ↔ 2/4/6 alternating blink (user round 135+2).
  * Neat hardware coincidence: lamps 1/3/5 = chip B, 2/4/6 = chip A, so each
  * phase is exactly one chip lit. Level 1 (17.6mA), 400ms per phase.
