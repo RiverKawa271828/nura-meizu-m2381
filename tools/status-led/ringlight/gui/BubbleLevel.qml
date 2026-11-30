@@ -23,10 +23,10 @@ Item {
 	Rectangle {
 		id: tube
 		anchors.centerIn: parent
-		width: level.vertical ? Kirigami.Units.gridUnit * 0.85
-			: parent.width - Kirigami.Units.smallSpacing
-		height: level.vertical ? parent.height - Kirigami.Units.smallSpacing
-			: Kirigami.Units.gridUnit * 0.85
+		// the visible bar spans the whole slot: the page sizes the slot to the
+		// compass diameter, so the tube must not be inset or it reads short
+		width: level.vertical ? Kirigami.Units.gridUnit * 0.85 : parent.width
+		height: level.vertical ? parent.height : Kirigami.Units.gridUnit * 0.85
 		radius: Math.min(width, height) / 2
 		color: Kirigami.Theme.alternateBackgroundColor
 		border.width: 1
