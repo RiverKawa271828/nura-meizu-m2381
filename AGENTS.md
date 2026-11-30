@@ -56,6 +56,13 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
 - **事故与恢复（重要）**：①r164 首版驱动 probe 顺序 bug（`tx->dev` 未赋值就解引用）⇒ 模块 autoload oops + cmdline `oops=panic` ⇒ **整机卡死在早期 systemd**（USB/WiFi/fastboot 全无，连试三次）；journal 铁证 `NULL pointer dereference at 00000000000002b0`（= `struct device.of_node` 偏移）。②救活路径 = 应急 Mu（DTB 里 tx 宏节点 `status=disabled`，`artifacts/mu-rescue-txoff-469a7708.img` 诊断件勿日用）→ 起来装修好的 apk → 刷回正式件。③**`/dev/mem` 直写 LPASS 宏寄存器会整机复位**（poke `0x6ae00c0` 实弹一次，uptime 归零）⇒ 宏寄存器只走 regmap/debugfs 或驱动侧。
 - **记忆**：`lpass-tx-macro-two-traps-probe-order-dapm-adc` / `lpass-macro-devmem-write-resets-device`。
 - **下一步（点名制）**：a) q6apm/q6apm-dai 插桩抓 MM3 的 GPR **发送**侧（现只有 RX），确认 graph/port start 是否发出、是否被拒；b) tplg TX3 设备子图单变量变体（intf / BE id / device IID）重验；c) 退路 = mic 走 VA 域（VA 采集数据面已通，仍需 VA DMIC 真数据）。
+- **▶ 下一轮任务（2026-12-01 用户点名）：历史残留清零**（把"误把 vendor 场景表当硬件拓扑"留下的东西一次清干净）：
+  1. **驱动插桩回收**：`f04472876bbd`(tx 宏 DMICCLK dev_info) / `16413a7ee4af`(va 宏 VADMIC) / `8c803b298fd1`(audioreach ARCMD + q6apm prepare/trigger) —— 墙定谳后全部 revert，只留行为修复。
+  2. **DTS 残留**：`qcom,tx-dmic-sample-rate` 与 `audio-routing "TX DMIC1/2"←"vdd-micb"`（TX 宏已不承载板载麦，判 keep/remove）；确认 va-dai-link = TX3 + vamacro 后 `lpass_txmacro` 是否还需要 pinctrl/status。
+  3. **tplg**：`tools/audio/meizu20-test-*.m4`（intf/MM3-VA 变体）与 `MEIZU20-tplg-r93.bin` 留档件归位；生产 m4 已是单采集链，记得同步 device 包（r98）+ 更新 bin sha。
+  4. **device 包**：HiFi.conf 补 `SectionDevice."Mic"`（`VA DEC0 MUX=VA_DMIC` / `VA DMIC MUX0=DMIC1` / `VA_DEC0 Volume` / `CapturePCM hw:0,2` = 上游+社区同形），并把 meizu-audio-route.sh 里已失效的 TX/MM4 相关 pin 行清掉。
+  5. **文档**：AUDIO-METHOD §1.1/§1.3/§7 大翻案（"mic 域 = TX 宏"判词作废 → VA 宏 + TX3 端口；vendor 多链表 ≠ 主线单图）；AGENTS「音频 P1.5 半程档」压成收官一行；`artifacts/mu-rescue-txoff-*` 标为诊断件并注明用途。
+
 
 ### 主件 A = ~~灭屏后 MDP 时钟不关~~ ✅ 已收口（11-30，翻案：测量工件，**不是缺陷**）
 - **判词**：原读数来自 `clk_summary` **自扰动**——`clk_summary_show → clk_pm_runtime_get_all → mdss_runtime_resume → clk_bulk_enable` 临时拉起 mdss 使能 mdp/pll，读完 put → `mdss_runtime_suspend` 回落（ftrace 双栈实证：enable 栈顶 = `cat` 进程，disable = kworker）。同一时刻 **per-clock 计数器（无副作用）= 0/0**：`mdp_clk / mdp_clk_src / lut / vsync / byte0 / pclk0 / esc0 / disp_cc_pll0` 全 0，`ae00000/ae01000/ae94000/ae95000` 全 suspended。⇒ **MDP 无泄漏，0.4W 差额头号嫌疑作废**；`clk_ignore_unused` 只跳过 boot 期 disable_unused 扫描、不增加计数，摘它对本项无意义。
