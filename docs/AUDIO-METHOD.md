@@ -456,8 +456,18 @@ regmap/debugfs 或驱动侧）；**风暴期禁 rmmod wcd**（整机冻结，（
 
 **已知非问题**（勿追）：开流瞬间 amp IRQ1 电平挂死计数（报错通路死，音频路径
 不依赖；（七十一）降级为观察项）；boot 早期 `gpr_do_rx_callback: N callbacks
-suppressed` 刷屏（GPR 噪音，污染 dmesg 环是已知副作用）；Elisa/flatpak 播放
-卡顿 = Qt Multimedia 21ms 紧缓冲（上游议题，日用 mpv）。
+suppressed` 刷屏（GPR 噪音，污染 dmesg 环是已知副作用）。
+
+**Elisa/flatpak 播放「卡」（2026-12-01 已解，翻案本节旧结论）**：根因不是 Qt
+「21ms 紧缓冲」不可修——客户端 tlength 23.4 ms < ALSA sink 最小周期 50 ms
+（PA 25 ms 片段不被 q6apm 10 ms 步进整除→取整 50 ms），每周期补 27 ms 静音 =
+**46% 慢放**（判据：MPRIS Position 增量/墙钟≈0.46；硬件边界录音每 50 ms 一个
+26.8 ms 全零缺口）。修法 = `flatpak override --user --env=PULSE_LATENCY_MSEC=200
+org.kde.elisa`（实际 tlength 130–140 ms；实测 1.00×、缺口 0）。上游依据 =
+q6apm v5「fix under runs and fragment sizes」（2025-03-31 进 ASoC for-next，
+已在我们 7.3 基线内）+ 上游明确记录 PulseAudio 侧有回归。
+**大音量「人声杂音/颗粒」另案**：扬声器过驱动（缺原厂 DSP 保护链），
+见执行卡 [audio-protection-revival-card-20261201.md](audio-protection-revival-card-20261201.md)。
 
 **遗留队列**（全部优化/大后期档）：WCD/SWR（耳机 + 通话链，§1.3；**录音已不依赖
 它**）；fast-switch

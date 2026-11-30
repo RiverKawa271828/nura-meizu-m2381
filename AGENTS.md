@@ -49,7 +49,14 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
 出帧调研无卡——随下轮立项再立）
 ```
 
-## ▶ 下会话排面（2026-12-01 更新）：**音频 P1.5 ✅ 收官 + 残留清零轮 ✅ 已上机（#175 + r174 模块 + ESP v118 + mu-r173；mic 非零 103447/max 473，failed=0）；meizu20-tools GNSS/指南针页 ✅ r34 收官**
+## ▶ 下会话排面（2026-12-01 更新）：**★下会话主件 = 复活功放 DSP 扬声器保护（用户拍板 C 路；根治大音量人声杂音）**；音频 P1.5 ✅ 收官 + 残留清零轮 ✅ 已上机（#175 + r174 模块 + ESP v118 + mu-r173；mic 非零 103447/max 473，failed=0）；meizu20-tools GNSS/指南针页 ✅ r34 收官
+
+### ★下会话主件（用户 2026-12-01 拍板）= 播放「人声杂音/颗粒」根治 → 复活 CS35L45 原厂保护链（C 路）
+- **判词（12-01 实测，非猜）**：一切客户端（flatpak Elisa / mpv / pacat）都「人声发毛」= **扬声器被过驱动（削顶）**，不是数据链 bug。机载麦纯音判据：PA 50% 时 **THD+N −7.5 dB**（3rd 谐波 −10.7），35% 时 **−30.9 dB**（3rd −48.7）→ 3 dB 电平差对应 38 dB 失真跳变。
+- **为什么 Android 同硬件干净**：stock 的扬声器振幅/热保护跑在**功放 DSP**（`cs35l45-spk-dsp1-spk-prot.wmfw` + Meizu 自己的 `...\piano-noise\...\right.bin`），我们「直驱」把它整层绕开；直驱态 DSP 根本没运行（`DSP1 Protection * STATE` 读即 `EPERM`）。
+- **已排除（勿重跑）**：数字链路（0 缺口/满 16-bit/8 路满载仍净）、重采样（48k 原生 + speex-float-10）、内容 >16 kHz（低通版同）、PA 周期粒度（50→20 ms）、增益/垫片重排、功放错误中断（short/global/boost/DSP watchdog 全 0）、PLL（仅起流 unlock）、保护环限幅（`cd ATTENUATION=0x7fffff`≈1.0 未动）。
+- **C 路现场（12-01）**：①与 stock 混音器对拍（`~/work/meizu20-m1/flyme-forensics-20261127/audio-post/mix-controlC0.txt`，418 控件）→ `DSP_RX5/6/7` 语义错（ERR_VOL/VDD_BATTMON/TEMPMON vs stock VDD_BATTMON/VDD_BSTMON/CLASSH_TGT）**已按 stock 改正**；②切 `DACPCM Source=DSP_TX1` 固件正常加载但输出**雪花噪**（纯音 fund≈0）；③再写 stock 的 `cd CAL_R=9599/CAL_CHECKSUM=9600/CAL_AMBIENT=30` → 变**静音** ⇒ 保护算法按 Re 判异常即静音，**CAL_R 必须逐机实测**；④主线 `cs35l45.c` 有 cs_dsp/HALO 与 calibration-error IRQ，但**无校准流程**，也不暴露 stock 的 `DSP Set`/`Preload`/`Boot` 控件。
+- **执行卡 = [docs/audio-protection-revival-card-20261201.md](docs/audio-protection-revival-card-20261201.md)**（步骤/判据/仪器 `tools/audio/thd-probe.sh` 全在内）；**用户已明确「不压音量、修好才算」**，别用降音量当交付。
 
 ### 音频 P1.5 ✅ 收官（2026-12-01）——mic 非零；同日完成「历史残留清零」轮
 - **成果**：`arecord -D hw:MEIZU20,2` 出非零样本（10s：nonzero 73082 / max 5806 /
