@@ -95,8 +95,16 @@
      显示与传感器解耦。
 - 工具账：`Main-test.qml` 里数 `onHeadingChanged` 频率 + 记录 maxDelta，是这次定根因的关键仪器。
 
+## 4.8 · 收官（2026-12-01 用户判定）
+
+- 用户：卡顿好了很多 → 罗盘/GPS 双双可收官。r26 = 收官件。
+- **偏置功能已撤**（用户不要），只保留「About the compass」画 ∞ 字说明。
+- **北斗星座分解 = 可做，挂待办**：本引擎 NMEA 只出 RMC/GGA（无 GSV/GSA），MM gps-raw 只有汇总 ⇒
+  唯一正路 = **QMI LOC 的 GNSS SV info 指示**（libqmi `QmiClientLoc`，复用 GPS 轮 AFW 注册配方
+  `/tmp/loc_client` 骨架）→ 分星座卫星数；判据 = 与 stock Android 星座表粗略对拍。
+
 ## 5 · 残面
 
-- 用户真机会话眼判：页面观感（罗盘大小/字号）、开关手感、户外真 fix、GCJ-02 与国内地图对拍。
+- 户外真 fix 眼判（需天空视野，用户自测）。
 - 若户外 ins 显示 HDOP 换算的 ±m 偏乐观，可在 `pollPosition()` 里换 HDOP 系数（当前 ×5）。
 - 固件侧待办不变：UFS lane-clk 7.4 rebase、MM3 TX3 -EIO 音频线。
