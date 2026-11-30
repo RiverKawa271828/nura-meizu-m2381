@@ -45,12 +45,12 @@ PKG_FIRMWARE="firmware-meizu-meizu20"
 APK_DIR="${NURA_APK_DIR:-$PMB_WORK/packages/edge/aarch64}"   # 随 PMB_WORK 推导（CI 重定向 /mnt 时自动跟随）
 
 # ---- 现役版本（随每个发布轮更新）----
-REL_LINUX_PKGREL="168"     # r168 = 音频轮 P1.5（TX 宏 PDM DMIC 时钟：DEC 事件使能 + VA DMIC_CFG 全局复位释放 + 临时回读插桩）[fork f04472876bbd]；r165/r166/r167 = 同线中间版（r165 = 首次时钟使能，probe 顺序 bug 致 oops 已修 b74d3a8fec1e；r166 = DEC 事件版 7c55ef08f8f7；r167 = VA 复位位 f7decd0de91a）；r163 = 音频轮 P1（TX 宏 PDM 采集链）[fork 575c5c9f6942]
+REL_LINUX_PKGREL="173"     # ★r173 = 待刷（VA PDM 时钟 600k→2400k 试验，下轮第一件事）；在机 = r171 模块（r172 只换 DTB/无模块差异）；同日 r165-r171 均音频 P1.5 中间件（tx 宏 DMIC 使能/DEC 事件/VA 全局复位/插桩），fork tip 见 git log
 REL_DEVICE_PKGREL="97"     # r97 = r96 + meizu-gnss-qrtr-wait（冷启动等 QRTR LOC 服务再起 MM，修「首探无 GPS 能力」竞态）；r96 = GNSS 标准路线收尾（位置交 ModemManager 补丁版 temp/modemmanager：AFW 门 + position-report→NMEA；device 包只留 meizu-gnss-xtra 注入助手 + timer；preset 禁 modem-gnss/gnss-share）；r95/r94 = 自研 loc 守护过渡件（已删）；r93 = tplg r92 内容（TX3=RXTX TX3 复归 + MM4 VA 图 + 砍 MM2/RX0 死图）+ sndcard-bind 修序（tx 宏探针挪 va 后，fsgen 依赖）；r92 = 同 tplg + bind 首版（序错）；r91 = tplg 初版（22092B 含死图）[pmaports e6a2cc2/1a10055]；r90 = flashlight；更早留档
 REL_FW_PKGREL="4"          # r4 = 11-19 蜂窝复燃轮上机（+modem_pr mcfg/so 158 件，pmaports f2885ef；已随 r131 发布）
-REL_MU_IMG="$NURA_ROOT/artifacts/mu-r164-51481522.img"     # mu-r164 = 音频轮 P1.5 DT 件（tx 宏节点 + qcom,tx-dmic-sample-rate=2400000，stock FDT 真值 0x249f00 ⇒ DIV4）；mu-r163-116fa6e9 = 上一代留档；mu-rescue-txoff-469a7708 = 应急诊断件（tx 宏节点 disabled，勿刷用）
+REL_MU_IMG="$NURA_ROOT/artifacts/mu-r172-9bb08629.img"     # 在机 mu-r172 = VA 宏+TX3 采集链 DTB（已删 tx-dai-link 与 TX DMIC 残留路由）；★mu-r173-*.img = 待刷（含 dmic rate 2400k 试验）；mu-r164/mu-r171/mu-rescue-* = 中间件/诊断件（下轮归位）
 REL_ESP_IMG="$NURA_ROOT/artifacts/esp-recovery-v117.img.gz"  # v117 = r165 ESP（裸 0c99b244/gz 1e42a192，在机）；v116 = r164 ESP（裸 059539fc）；v115 = r163 留档（裸 e033758e）
-REL_KERNEL_VER="#166"      # 实绩（在机 uname #166 = r164 内核构建；r168 为模块-only 变更，重启后仍 #166）
+REL_KERNEL_VER="#166"      # 在机实绩（ESP v117 内核）；r173 待刷后应为 #174
 
 # ---- 回滚锚 ----
 # 已删（2026-10-13 用户拍板：T 时代旧版 bug 多，不再回滚）；rollback.sh 一并删除。
