@@ -69,7 +69,7 @@ fastboot reboot
   连接（设备包自带 `meizu-wowlan.service`，零配置）。
 - **插 SIM 卡即自动注册上网**（蜂窝全自动：MM enabled + NM autoconnect + keeper 自愈；
   短信可收发；语音未通见 README 状态表）。
-- 验收清单照 **§5** 过一遍（本轮期望 `uname -v` = `7.3.0_rc6-r131` → `#132`）。
+- 验收清单照 **§5** 过一遍（示例：r131 件期望 `uname -v` = `#132`，即 pkgrel+1）。
 - `systemctl --failed` 里的非零项先对照 MANIFEST「已知非回归失败」表（首 boot 三件
   竞态 / 首会话白块等），不用慌。
 - **正常直刷不需要动 misc**：ABL 重试计数在 boot_x 的 GPT 属性位（`set_active b`
@@ -193,7 +193,7 @@ NFC 用户态默认摘除照旧（设备包 mask，README 状态表）。
 ## 5. 首 boot 验收清单（刷完必过一遍）
 
 ```bash
-ssh user@172.16.42.1 'uname -v'                    # ① #N = pkgrel+1（本轮 = r131 → #132）
+ssh user@172.16.42.1 'uname -v'                    # ① #N = pkgrel+1（示例 r131 → #132）
 ssh user@172.16.42.1 'cat /proc/asound/cards'      # ② 卡名 MEIZU20 注册
 ssh user@172.16.42.1 'ls /sys/class/backlight'     # ③ 背光在
 ssh user@172.16.42.1 'systemctl --failed'          # ④ 非零项对照 MANIFEST「已知非回归失败」表

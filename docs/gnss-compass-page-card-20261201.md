@@ -46,7 +46,7 @@
 ## 4 · 离线验收实录（rooffscreen + 落机）
 
 - 指南针：`compass: ready`，`heading` 跨多轮实测 53.9°→7.9°（随手转机变化，证明在跑）。
-- GPS 开：MM `Enabled` 70（含 GPS raw+nmea）→ 解析出 MM 缓存 NMEA 的 REDACTED-LAT/REDACTED-LON/1830m/6 星。
+- GPS 开：MM `Enabled` 70（含 GPS raw+nmea）→ 解析出 MM 缓存 NMEA 的坐标/高度（已脱敏，约 1800m 级）/6 星。
 - staleness 生效后：室内 = `fix=false`、数据全 "—"、横幅「Searching for satellites…」（不谎报）。
 - GPS 关：`Enabled` 70 → 64（GPS bit 清掉，其余不动），notice「GPS off (cell-id location untouched)」。
 - 页面 QML 无 TypeError/引用错误（Kirigami/FormCard/Icon.Label 全解析通过）。

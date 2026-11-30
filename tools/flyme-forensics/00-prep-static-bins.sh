@@ -2,7 +2,7 @@
 # 00-prep-static-bins.sh — 宿主侧：pmbootstrap chroot 内 -static 自建取证小工具
 # （pmOS apk 二进制 = musl 动态，Android 跑不起来；必须 -static。禁外来二进制。）
 # 用法：在宿主跑（沙箱 = systemd-run --user 重入，同 wrapper 守卫形态）：
-#   export NURA_WORK=~/work
+#   export NURA_WORK="$HOME/work"
 #   systemd-run --user --collect --wait --setenv=NURA_WORK=$NURA_WORK \
 #     --working-directory=<repo> bash tools/flyme-forensics/00-prep-static-bins.sh
 # 产物：tools/flyme-forensics/out/{media-dump,v4l-fmt,tiny-mix,i2c-scan}（aarch64 静态）
@@ -12,10 +12,10 @@ set -euo pipefail
 NURA_ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 SRC="$NURA_ROOT/tools/flyme-forensics/src"
 OUT="$NURA_ROOT/tools/flyme-forensics/out"
-PMB="${NURA_WORK:-~/work}/pmos_linux/pmos/pmbootstrap/pmbootstrap.py"
+PMB="${NURA_WORK:-$HOME/work}/pmos_linux/pmos/pmbootstrap/pmbootstrap.py"
 CFG=/tmp/pmx-forensics.ini
-PMB_WORK="${NURA_WORK:-~/work}/pmos_linux/pmos/.pmbootstrap"
-APORTS="${NURA_WORK:-~/work}/pmos_linux/pmos/pmaports"
+PMB_WORK="${NURA_WORK:-$HOME/work}/pmos_linux/pmos/.pmbootstrap"
+APORTS="${NURA_WORK:-$HOME/work}/pmos_linux/pmos/pmaports"
 TOOLS="media-dump v4l-fmt tiny-mix i2c-scan"
 
 mkdir -p "$OUT"

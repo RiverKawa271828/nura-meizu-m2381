@@ -591,7 +591,7 @@ artifacts/       本仓自产产物：mu 现役/次级锚裸镜像 + esp .img.gz
   不 push（推送窗口 = 用户）。
 - **▶ 2026-10-19 晚 窗口期轮第 1 段（（九十一）；零设备纯宿主；执行卡 0/1/3 项收官）**：
   ①**窗口检查 = stable 未出**（ls-remote 只到 v7.3-rc7 `ec8bf828`，rc8 未出 → 不转正式
-  rebase 轮，下会话开工须重跑检查）；②**蒸馏③ = [docs/AUDIO-METHOD.md](docs/AUDIO-METHOD.md)
+  rebase 轮，下会话开工须重跑检查）；②**蒸馏③ = [docs/AUDIO-METHOD.md](AUDIO-METHOD.md)
   成文**（~460 行：硬件地图/路线判别[CLASH 挂起史]/**§2 出声必需清单可平移**[DTS→config→固件→服务串→tplg→UCM→pulse 七层，按包内实文件点名]/§3 probe 竞态四层[r48 机制无关重试环现形]/§4 ADSP 域要/不要[audiopd B2 判负入册]/§5 工作点与响度封卷[409/457/251 域+r46 校准+四维回退纪律+fast-switch 判负]/§6 UCM 三坑/§7 录音腿边界[断在 DMIC 物理域，复燃=WCD/SWR bring-up]/§8 五层排查序；stock 提取件零入仓；蒸馏不改判词[S2 四维改判/r63 勘正形态照写]）；
   ③**wrapper 守卫固化**（pmbootstrap-meizu.sh 加 build-kernel.sh 同款 NURA_INSIDE_UNIT
   →systemd-run 守卫 + 三坑注释 + NURA_*/PMB_* 钉子 --setenv 透传；沙箱 checksum 冒烟
@@ -665,9 +665,9 @@ artifacts/       本仓自产产物：mu 现役/次级锚裸镜像 + esp .img.gz
   等 7.3 stable 再推（用户 10-13 拍板）。
 
 - **▶ 公开蒸馏队列进行中（10-12 用户拍板；执行卡 = pmos_linux docs/meizu20/public-distill-queue-20261012.md）**：
-  先例 [docs/BOOT-CHAIN-RE.md](docs/BOOT-CHAIN-RE.md)（启动链逆向全集）+ [tools/abl-re/](tools/abl-re/)
-  五脚本已推（`39df1a0`）；**队列① [docs/SUSPEND-S2IDLE.md](docs/SUSPEND-S2IDLE.md)（睡眠/s2idle
-  破案全集）+ ② [docs/PANEL-CORRUPTION.md](docs/PANEL-CORRUPTION.md)（面板花屏 case 包）已推（10-12）**；
+  先例 [docs/BOOT-CHAIN-RE.md](BOOT-CHAIN-RE.md)（启动链逆向全集）+ [tools/abl-re/](../tools/abl-re/)
+  五脚本已推（`39df1a0`）；**队列① [docs/SUSPEND-S2IDLE.md](SUSPEND-S2IDLE.md)（睡眠/s2idle
+  破案全集）+ ② [docs/PANEL-CORRUPTION.md](PANEL-CORRUPTION.md)（面板花屏 case 包）已推（10-12）**；
   待续：③音频方法论 ④GPU/IFPC——纯宿主写作零设备，格式标准与 stock 件不外发政策红线见执行卡。
 - **✅ phosh 回归轮 + 发布面切换（10-12（八十七），用户在场验收全过）**：steamos「起不来」
   = **竞争刷写污染**定谳（彼线并行 fastboot 互踩；新操作律 = **fastboot 单通道，两侧刷写

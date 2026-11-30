@@ -1,0 +1,22 @@
+# 统一换行 + 二进制识别（避免 diff 噪音与平台换行漂移）
+* text=auto eol=lf
+
+# 交付件 / 固件 / 拓扑等二进制
+*.img binary
+*.img.gz binary
+*.apk binary
+*.bin binary
+*.dtb binary
+*.ko binary
+*.wav binary
+*.efi binary
+*.tar.gz binary
+*.zip binary
+artifacts/unixnu-reader/vmlinuz-* binary
+
+# 脚本与文档强制 LF
+*.sh text eol=lf
+*.py text eol=lf
+*.md text eol=lf
+*.yml text eol=lf
+*.conf text eol=lf

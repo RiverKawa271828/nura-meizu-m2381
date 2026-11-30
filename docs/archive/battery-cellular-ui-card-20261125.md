@@ -68,7 +68,7 @@ AliDNS 223.5.5.5**（carrier 中立）。FallbackDNS 仅在所有口无 DNS 时�
 - r78 上机（先删 11-22 手工件再装包）→ restart NM → **qrtr0 managed**、
   两枚 profile 可见（AUTOCONNECT=no）、无循环签名。
 - **P2 全通（无既有 call 时）**：`nmcli con up cmnet` 1 秒激活 → NM 自建
-  qmapmux0.0@rmnet_ipa0（IP 10.x.x.x/27）+ 表 1430 标准路由（policy conf
+  qmapmux0.0@rmnet_ipa0（IP 10.x.x.x/27，已脱敏）+ 表 1430 标准路由（policy conf
   自动生效，无需手工 metric）+ `ping -I` 4/4 @41ms + 绑口 TCP/HTTP 实弹 ✓。
   **"NM 不认 qmapmux"旧判词翻案**——r75 的 unmanaged conf 才是当年 blocker
   （TD-11 死窗时代遗留误伤）。
@@ -112,8 +112,8 @@ AliDNS 223.5.5.5**（carrier 中立）。FallbackDNS 仅在所有口无 DNS 时�
    systemctl --user is-active pmx-nura-build-kernel-191712     # 等到 inactive/failed
    ls -l ~/work/pmos_linux/pmos/.pmbootstrap/packages/edge/aarch64/linux-meizu-meizu20-7.3.0_rc6-r132.apk
    ```
-   ⚠ 沙箱 shell 的 `HOME=<宿主HOME>/ubuntu`，工作区在 `~/work`：
-   **手动重跑必须先 `export NURA_WORK=~/work`**（否则 nura_precheck 报钉子失效）。
+   ⚠ 沙箱 shell 的 `HOME` = 宿主 HOME 下的 `ubuntu` 子目录（≠ 宿主 HOME），工作区在宿主 `~/work`：
+   **手动重跑必须先 `export NURA_WORK=<宿主HOME>/work`**（否则 nura_precheck 报钉子失效）。
    重跑命令：`NURA_WORK=~/work script/build-kernel.sh`（不用 `--bump`，pkgrel 已是 132）。
 2. **ESP 腿**：`script/build-esp.sh`（自动取 artifacts 最大 vN+1 = **v91**）。
    ⚠ 必须等内核单元真完再跑（v86 半写竞态废件教训）。

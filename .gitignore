@@ -30,3 +30,9 @@ __pycache__/
 .relcheck-r91/*
 !.relcheck-r91/SHA256SUMS
 tools/flyme-forensics/out/
+
+# 编辑器/补丁/日志残件（通用卫生）
+*.orig
+*.rej
+*.log
+.DS_Store

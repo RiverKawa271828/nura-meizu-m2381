@@ -20,7 +20,7 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 DEVSH="${DEVSH:-$HERE/../devsh.py}"
-TOPO="${TOPO:-~/work/meizu20/meizu20-m1/audio-topology}"
+TOPO="${TOPO:-$HOME/work/meizu20/meizu20-m1/audio-topology}"
 M4="${1:-$TOPO/meizu20.m4}"
 OUTBIN="${OUTBIN:-$TOPO/MEIZU20-tplg.bin}"
 OUTRT="${OUTRT:-$TOPO/roundtrip.conf}"

@@ -84,4 +84,4 @@ uname -v        # 应显示 #N = 新内核 pkgrel + 1（如 r85 → #86）
   mu 镜像一直沿用，看 SHA256SUMS 里 mu 件 hash 是否变化即可）。
 - **「为什么两腿要同轮」**：ESP 里的 `BOOTAA64.EFI` = 内核本体，apk 里的
   `/lib/modules/` = 模块；两者来自同一个 apk 才能互相咬合（上机验证点 `#N = pkgrel+1`，
-  详见 [MANIFEST.md](MANIFEST.md) 版本号速查）。
+  详见 [MANIFEST.md](../MANIFEST.md) 版本号速查）。
