@@ -85,12 +85,14 @@ XBL → ABL → boot_b: Mu-UEFI (m2381Pkg) ──送核──→ 主线内核 (E
 为什么长这样、每件镜像内部是什么 → **[docs/DESIGN.md](docs/DESIGN.md)**（启动链原理与镜像解剖）；
 启动链完整逆向（stock ABL 反汇编级结论、为什么直刷必死、Mu/BootShim 如何工作、在你设备上的复现指南）→ **[docs/BOOT-CHAIN-RE.md](docs/BOOT-CHAIN-RE.md)**。
 
-## 硬件状态（2026-11-29 @ 现役 #162 / Release r131；本表只保现态，进度叙事在私有工作区 experiment-log）
+## 硬件状态（2026-12-01 @ 现役音频线 #166/r174 候选；本表只保现态，进度叙事在私有工作区 experiment-log）
 
 **✅ 可工作**
 显示（OLED，60–144Hz 多档刷新 + 背光/自动亮度）｜触控｜GPU 加速｜WiFi 双频含 5G（睡眠保连接
 WoWLAN）｜蓝牙（含音频输出 + BLE HID 键鼠/手柄）｜充电（PD）+ 电池电量计（µAh 单位已修）｜
-扬声器播放（直驱路径，干净无杂音；听筒留通话）｜视频硬解（H.264/HEVC/VP9）｜传感器四类 +
+扬声器播放（直驱路径，干净无杂音；顶部听筒单元并入 Speaker 对箱，另有 Earpiece 单独档）｜**录音/麦克风（板载双麦 DMIC0/1，
+VA 宏 + TX3 端口 + 2.4MHz PDM 时钟；UCM 暴露 Mic1/Mic2 两个单声道输入；HPF 150Hz 上游原样）**｜
+视频硬解（H.264/HEVC/VP9）｜传感器四类 +
 转屏（幅值门/投票门，动中不乱翻）｜震动（AW8697）｜**蜂窝：5G NR registered + 插卡即用全自动
 数据 + 双卡切换 + 短信收发（移动卡；广电卡待 VoLTE 开通）**｜**相机：四摄全齐出帧**（3P9 广角 GUI 拍照全链 + GN5 主摄/GD2 前摄/5E9 景深直采满帧；
 GUI 取景方向已正；GD2+5E9 GUI 颜色互换挂优化待办）｜**手电筒/闪光灯（SY7808 双芯，plasma
@@ -107,7 +109,7 @@ NFC（ST NCI 芯片活体实锤，a80000 I3C 模式定谳；**用户态默认摘
 GeneralError 46 = modem 内部 PDS/EFS 域，非固件缺料）。
 
 **✗ 不可工作**
-录音/麦克风（SWR 域物理层断，capture 三层已通如实边界）｜通话音频（modem 语音会话层 =
+通话音频（modem 语音会话层 =
 AGM voice session，远期；前置 = 运营商 IMS 订阅）｜指纹（QFS4008 屏下超声，qbt 栈，主线
 无驱动）｜距离感应（屏下双 ToF：VL53L1 + Adaps dToF，驱动素材在档待平移）｜DP 视频外接
 （板上未焊 fsa4480，判负终审）｜深睡 MPM/AOSS（大后期；普通 s2idle 已可用见 ✅）｜

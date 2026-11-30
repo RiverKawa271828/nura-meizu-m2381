@@ -112,7 +112,9 @@ Display (OLED, 60–144Hz multi-rate + backlight/auto-brightness) | touch | GPU
 acceleration | WiFi dual-band incl. 5G (WoWLAN keeps the link while asleep) |
 Bluetooth (incl. audio output + BLE HID keyboards/mice/gamepads) | charging (PD) +
 fuel gauge (µAh unit fixed) | speaker playback (direct-drive path, clean audio;
-earpiece reserved for calls) | video hard-decode (H.264/HEVC/VP9) | four sensor
+top unit joins the Speaker pair, with a separate Earpiece device) | **recording/microphone (two onboard PDM mics on
+DMIC0/1: VA macro + TX3 port + 2.4 MHz PDM clock; UCM exposes Mic1/Mic2 as
+separate mono inputs; upstream 150 Hz HPF)** | video hard-decode (H.264/HEVC/VP9) | four sensor
 classes + rotation (magnitude gate / voting gate — no flips mid-motion) | vibration
 (AW8697) | **cellular: 5G NR registered + plug-in-and-go automatic data + dual-SIM
 switch + SMS (China Mobile card; the other card awaits VoLTE provisioning)** |
@@ -134,8 +136,7 @@ GNSS (engine start GeneralError 46 = modem-internal PDS/EFS domain, not missing
 firmware).
 
 **✗ Not working**
-Recording/microphone (SWR domain physical break; capture is healthy through three
-layers — honest boundary) | call audio (modem voice-session layer = AGM voice
+call audio (modem voice-session layer = AGM voice
 session, late-stage; prerequisite = carrier IMS provisioning) | fingerprint
 (QFS4008 under-display ultrasonic, qbt stack, no mainline driver) | proximity
 (dual under-display ToF: VL53L1 + Adaps dToF; driver sources archived, port
