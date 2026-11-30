@@ -45,12 +45,12 @@ PKG_FIRMWARE="firmware-meizu-meizu20"
 APK_DIR="${NURA_APK_DIR:-$PMB_WORK/packages/edge/aarch64}"   # 随 PMB_WORK 推导（CI 重定向 /mnt 时自动跟随）
 
 # ---- 现役版本（随每个发布轮更新）----
-REL_LINUX_PKGREL="173"     # ★r173 = 待刷（VA PDM 时钟 600k→2400k 试验，下轮第一件事）；在机 = r171 模块（r172 只换 DTB/无模块差异）；同日 r165-r171 均音频 P1.5 中间件（tx 宏 DMIC 使能/DEC 事件/VA 全局复位/插桩），fork tip 见 git log
+REL_LINUX_PKGREL="173"     # ★r173 已上机（mic 非零墙破，2026-12-01）：VA PDM 2.4MHz（DIV4）= stock TX 录音时钟；r171/r173 模块 .ko 逐字节相同（r173 只换 DTB）；同日 r165-r171 均音频 P1.5 中间件（tx 宏 DMIC 使能/DEC 事件/VA 全局复位/插桩），fork tip 见 git log
 REL_DEVICE_PKGREL="97"     # r97 = r96 + meizu-gnss-qrtr-wait（冷启动等 QRTR LOC 服务再起 MM，修「首探无 GPS 能力」竞态）；r96 = GNSS 标准路线收尾（位置交 ModemManager 补丁版 temp/modemmanager：AFW 门 + position-report→NMEA；device 包只留 meizu-gnss-xtra 注入助手 + timer；preset 禁 modem-gnss/gnss-share）；r95/r94 = 自研 loc 守护过渡件（已删）；r93 = tplg r92 内容（TX3=RXTX TX3 复归 + MM4 VA 图 + 砍 MM2/RX0 死图）+ sndcard-bind 修序（tx 宏探针挪 va 后，fsgen 依赖）；r92 = 同 tplg + bind 首版（序错）；r91 = tplg 初版（22092B 含死图）[pmaports e6a2cc2/1a10055]；r90 = flashlight；更早留档
 REL_FW_PKGREL="4"          # r4 = 11-19 蜂窝复燃轮上机（+modem_pr mcfg/so 158 件，pmaports f2885ef；已随 r131 发布）
-REL_MU_IMG="$NURA_ROOT/artifacts/mu-r172-9bb08629.img"     # 在机 = mu-r172（VA 宏+TX3 采集链 DTB：已删 tx-dai-link 与 TX DMIC 残留路由）；★下轮首刷 = artifacts/mu-r173-a4d74857.img（含 VA DMIC 600k→2400k 试验）；mu-r171-bdd733ab / mu-r164-51481522 / mu-rescue-txoff-469a7708 = 中间件/诊断件（下轮归位）
+REL_MU_IMG="$NURA_ROOT/artifacts/mu-r173-a4d74857.img"     # 在机 = mu-r173（mic 非零达成：qcom,dmic-sample-rate=0x00249F00=2.4MHz；boot_b readback a4d74857 逐字节 ✓）；mu-r172 / mu-r171 / mu-r164 / mu-rescue-txoff-469a7708 = 中间件/回滚/诊断件（下轮归位）
 REL_ESP_IMG="$NURA_ROOT/artifacts/esp-recovery-v117.img.gz"  # v117 = r165 ESP（裸 0c99b244/gz 1e42a192，在机）；v116 = r164 ESP（裸 059539fc）；v115 = r163 留档（裸 e033758e）
-REL_KERNEL_VER="#166"      # 在机实绩（ESP v117 内核）；r173 待刷后应为 #174
+REL_KERNEL_VER="#166"      # 在机实绩（ESP v117 内核）；r173 = 只换 DTB（mu-r173）未换内核，仍 #166
 
 # ---- 回滚锚 ----
 # 已删（2026-10-13 用户拍板：T 时代旧版 bug 多，不再回滚）；rollback.sh 一并删除。
