@@ -46,7 +46,7 @@ APK_DIR="${NURA_APK_DIR:-$PMB_WORK/packages/edge/aarch64}"   # 随 PMB_WORK 推�
 
 # ---- 现役版本（随每个发布轮更新）----
 REL_LINUX_PKGREL="173"     # ★r173 已上机（mic 非零墙破，2026-12-01）：VA PDM 2.4MHz（DIV4）= stock TX 录音时钟；r171/r173 模块 .ko 逐字节相同（r173 只换 DTB）；同日 r165-r171 均音频 P1.5 中间件（tx 宏 DMIC 使能/DEC 事件/VA 全局复位/插桩），fork tip 见 git log
-REL_DEVICE_PKGREL="97"     # r97 = r96 + meizu-gnss-qrtr-wait（冷启动等 QRTR LOC 服务再起 MM，修「首探无 GPS 能力」竞态）；r96 = GNSS 标准路线收尾（位置交 ModemManager 补丁版 temp/modemmanager：AFW 门 + position-report→NMEA；device 包只留 meizu-gnss-xtra 注入助手 + timer；preset 禁 modem-gnss/gnss-share）；r95/r94 = 自研 loc 守护过渡件（已删）；r93 = tplg r92 内容（TX3=RXTX TX3 复归 + MM4 VA 图 + 砍 MM2/RX0 死图）+ sndcard-bind 修序（tx 宏探针挪 va 后，fsgen 依赖）；r92 = 同 tplg + bind 首版（序错）；r91 = tplg 初版（22092B 含死图）[pmaports e6a2cc2/1a10055]；r90 = flashlight；更早留档
+REL_DEVICE_PKGREL="99"     # r99 = 上游 UCM pattern 双麦（Mic1=VA DMIC0 / Mic2=VA DMIC1 两个 SectionDevice，单声道、桌面/profile 选一个；PA profiles HiFi (Mic1/2, Speaker/Earpiece) 实测）；r98 = 单链 tplg 4f1f5efd 固化 + route VA DMIC1；r97 = meizu-gnss-qrtr-wait；r96 = GNSS 标准路线收尾（MM 补丁 + xtra）；r93-r95 = tplg 音频轮/自研 loc 过渡件；r90-r92 = flashlight/tplg 中间版；更早留档
 REL_FW_PKGREL="4"          # r4 = 11-19 蜂窝复燃轮上机（+modem_pr mcfg/so 158 件，pmaports f2885ef；已随 r131 发布）
 REL_MU_IMG="$NURA_ROOT/artifacts/mu-r173-a4d74857.img"     # 在机 = mu-r173（mic 非零达成：qcom,dmic-sample-rate=0x00249F00=2.4MHz；boot_b readback a4d74857 逐字节 ✓）；mu-r172 / mu-r171 / mu-r164 / mu-rescue-txoff-469a7708 = 中间件/回滚/诊断件（下轮归位）
 REL_ESP_IMG="$NURA_ROOT/artifacts/esp-recovery-v117.img.gz"  # v117 = r165 ESP（裸 0c99b244/gz 1e42a192，在机）；v116 = r164 ESP（裸 059539fc）；v115 = r163 留档（裸 e033758e）
