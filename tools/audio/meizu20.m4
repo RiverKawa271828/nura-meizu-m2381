@@ -49,9 +49,6 @@ dnl Capture MultiMedia4 <- VA_CODEC_DMA_TX_0 (VA macro low-power mic)
 STREAM_SG_PCM_ADD(audioreach/subgraph-stream-capture.m4, FRONTEND_DAI_MULTIMEDIA3,
 	`S16_LE', 48000, 48000, 1, 2,
 	0x00004003, 0x00004003, 0x00006020, `110000')
-STREAM_SG_PCM_ADD(audioreach/subgraph-stream-capture.m4, FRONTEND_DAI_MULTIMEDIA4,
-	`S16_LE', 48000, 48000, 1, 2,
-	0x00004007, 0x00004007, 0x00006060, `110000')
 dnl 【音频轮 11-30：MM2/RX0 死图删除——wcd938x stock 全禁（无耳机路径），
 dnl DTS 无对应 dai-link ⇒ 卡重探时 MM2 pcm 创建 -22 整卡失败（上机实证）】
 dnl Secondary MI2S Playback device SG (widget name must stay `Secondary')
@@ -66,13 +63,9 @@ dnl （stock tx_dma_tx3 dai-link + 129 通话 TX DMIC MUX1/2 活体）。
 dnl VA/TX0 域改由 MultiMedia4 独立图承担（VA_CODEC_DMA_TX_0=110）。】
 DEVICE_SG_ADD(audioreach/subgraph-device-codec-dma-capture.m4, `TX_CODEC_DMA_TX_3', TX_CODEC_DMA_TX_3,
 	`S16_LE', 48000, 48000, 1, 2,
-	LPAIF_INTF_TYPE_RXTX, CODEC_INTF_IDX_TX3, 0, DATA_FORMAT_FIXED_POINT,
+	LPAIF_INTF_TYPE_VA, CODEC_INTF_IDX_TX0, 0, DATA_FORMAT_FIXED_POINT,
 	0x00004006, 0x00004006, 0x00006050)
 dnl VA TX0 capture device SG (VA macro low-power mic)
-DEVICE_SG_ADD(audioreach/subgraph-device-codec-dma-capture.m4, `VA_CODEC_DMA_TX_0', VA_CODEC_DMA_TX_0,
-	`S16_LE', 48000, 48000, 1, 2,
-	LPAIF_INTF_TYPE_VA, CODEC_INTF_IDX_TX0, 0, DATA_FORMAT_FIXED_POINT,
-	0x00004008, 0x00004008, 0x00006070)
 dnl
 dnl Mixer kcontrols — naming is a CHAIN constraint: the device subgraph
 dnl template bakes an internal route "deviceN.logger1 -> <BE_ID> Audio
@@ -83,5 +76,3 @@ STREAM_DEVICE_PLAYBACK_MIXER(SECONDARY_MI2S_RX, ``SECONDARY_MI2S_RX'', ``MultiMe
 STREAM_DEVICE_PLAYBACK_ROUTE(SECONDARY_MI2S_RX, ``SECONDARY_MI2S_RX Audio Mixer'', ``MultiMedia1, stream0.logger1'')
 STREAM_DEVICE_CAPTURE_MIXER(FRONTEND_DAI_MULTIMEDIA3, ``TX_CODEC_DMA_TX_3'')
 STREAM_DEVICE_CAPTURE_ROUTE(FRONTEND_DAI_MULTIMEDIA3, ``MultiMedia3 Mixer'', ``TX_CODEC_DMA_TX_3, device120.logger1'')
-STREAM_DEVICE_CAPTURE_MIXER(FRONTEND_DAI_MULTIMEDIA4, ``VA_CODEC_DMA_TX_0'')
-STREAM_DEVICE_CAPTURE_ROUTE(FRONTEND_DAI_MULTIMEDIA4, ``MultiMedia4 Mixer'', ``VA_CODEC_DMA_TX_0, device110.logger1'')
