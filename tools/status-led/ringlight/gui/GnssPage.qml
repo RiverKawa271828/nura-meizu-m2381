@@ -116,15 +116,56 @@ FormCard.FormCardPage {
 			: qsTr("Searching for satellites — a fix needs a view of the sky")
 	}
 
-	// ---- middle: the compass (own control, see CompassDial.qml) --------
-	CompassDial {
+	// ---- middle: pitch level | compass, then the roll level underneath --
+	RowLayout {
 		Layout.fillWidth: true
 		Layout.preferredHeight: Kirigami.Units.gridUnit * 15
-		target: gnssctl.compassReady ? gnssctl.heading : 0
-		velocity: gnssctl.headingVel
-		pitch: gnssctl.pitch
-		roll: gnssctl.roll
-		available: gnssctl.compassReady
+		spacing: Kirigami.Units.smallSpacing
+
+		// left: pitch (front/back lean)
+		ColumnLayout {
+			Layout.preferredWidth: Kirigami.Units.gridUnit * 2.4
+			Layout.fillHeight: true
+			spacing: 0
+
+			BubbleLevel {
+				Layout.fillHeight: true
+				Layout.alignment: Qt.AlignHCenter
+				vertical: true
+				angle: gnssctl.pitch
+			}
+			Label {
+				Layout.alignment: Qt.AlignHCenter
+				text: gnssctl.pitch.toFixed(0) + "°"
+				font.pixelSize: Kirigami.Units.gridUnit * 0.75
+				opacity: 0.75
+			}
+		}
+
+		CompassDial {
+			Layout.fillWidth: true
+			Layout.fillHeight: true
+			target: gnssctl.compassReady ? gnssctl.heading : 0
+			velocity: gnssctl.headingVel
+			available: gnssctl.compassReady
+		}
+	}
+
+	// bottom: roll (left/right lean)
+	RowLayout {
+		Layout.fillWidth: true
+		spacing: Kirigami.Units.smallSpacing
+
+		BubbleLevel {
+			Layout.fillWidth: true
+			Layout.preferredHeight: Kirigami.Units.gridUnit * 1.4
+			angle: gnssctl.roll
+		}
+		Label {
+			text: gnssctl.roll.toFixed(0) + "°"
+			font.pixelSize: Kirigami.Units.gridUnit * 0.75
+			opacity: 0.75
+		}
 	}
 
 	Kirigami.InlineMessage {

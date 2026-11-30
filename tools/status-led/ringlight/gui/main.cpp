@@ -521,12 +521,7 @@ private:
 		ctl->m_ay = y;
 		ctl->m_az = z;
 		ctl->m_haveAccel = true;
-		/* tilt for the 3D dial: roll = left/right lean, pitch = top/bottom
-		 * lean; flat screen-up (0,0,+9.8) gives 0/0 */
-		const double horiz = sqrt(ctl->m_ax * ctl->m_ax + ctl->m_az * ctl->m_az);
-		ctl->m_roll = atan2(ctl->m_ax, ctl->m_az) * 180.0 / M_PI;
-		ctl->m_pitch = atan2(-ctl->m_ay, horiz) * 180.0 / M_PI;
-		emit ctl->tiltChanged();
+
 		if (ctl->m_haveMag)
 			compute_heading(ctl);
 	}
@@ -626,7 +621,7 @@ private:
 	double m_heading = 0.0;      /* smoothed, offset applied */
 	double m_rawHeading = 0.0;   /* smoothed tilt-compensated heading */
 	double m_headingVel = 0.0;   /* deg/s, low-passed */
-	double m_pitch = 0.0, m_roll = 0.0;  /* deg, from accel */
+	double m_pitch = 0.0, m_roll = 0.0;  /* deg, from accel (spirit levels) */
 	qint64 m_lastSampleMs = 0;
 	double m_lastHeading = 0.0;
 	bool m_haveHeading = false;

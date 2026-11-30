@@ -122,6 +122,17 @@
   Qt 论坛 surface-level 帖只给气泡水平仪数学，BriFuture/Compass 是 QtCanvas3D+gl-matrix 的桌面 3D 玩具；
   结论 = 用 Qt Quick 自带 3D `Rotation`（无需 QtQuick3D 依赖）自己搭。
 
+## 4.10 · r30-r31 补段（3D 回退 + 两个水平仪 + GPS 开关实证）
+
+- **3D 表盘回退**（用户：太丑）→ 回 2D 定版；**方向 bug 的修复保留**（mag+accel 自算，实测 86.8° 与参考机一致）。
+- **新增两个气泡水平仪**（用户要求「左侧+下方，顺便同时测多个传感器」）：
+  - 左 = 竖直管，pitch（前后倾），下方标注角度；底 = 横管，roll（左右倾），右侧标注角度
+  - 数据 = 加速度计原始（`pitch = atan2(-ay, √(ax²+az²))`、`roll = atan2(ax, az)`，平放 (0,0,+9.8) → 0/0）
+  - 新控件 `BubbleLevel.qml`（管+中心刻线+气泡，±45° 满量程夹紧）
+- **GPS 开关实证（用户问「是不是摆设」）**：开 → `Enabled=70` 且 GGA 时间戳 5s 内 +5s（引擎在跑）；
+  关 → `Enabled=64`、`enabled: agps-msb`、GGA **冻住不动**（引擎停）。⇒ 开关真实控制高通 GNSS 引擎，
+  不是摆设；残留 agps-msb 位是早期 geoclue 尝试留下的辅助位，无引擎、不耗 GNSS 电。
+
 ## 5 · 残面
 
 - 户外真 fix 眼判（需天空视野，用户自测）。

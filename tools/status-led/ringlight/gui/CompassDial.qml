@@ -29,10 +29,6 @@ Item {
 	property real target: 0
 	property real velocity: 0
 	property bool available: true
-	// device tilt (deg) from the accelerometer: the whole rose leans with
-	// the phone, like the Android compasses do
-	property real pitch: 0
-	property real roll: 0
 
 	// angle actually drawn
 	property real disp: 0
@@ -64,27 +60,6 @@ Item {
 				root.disp = root.target; // settle exactly, no endless creep
 		}
 	}
-
-	// the rose leans with the device (3D rotations), and inside it the dial
-	// spins by -heading; everything is bound to the same frame values, so
-	// nothing can drift out of phase
-	Item {
-		id: tilt
-		anchors.fill: parent
-		transform: [
-			Rotation {
-				origin.x: tilt.width / 2
-				origin.y: tilt.height / 2
-				axis { x: 1; y: 0; z: 0 }
-				angle: root.pitch
-			},
-			Rotation {
-				origin.x: tilt.width / 2
-				origin.y: tilt.height / 2
-				axis { x: 0; y: 1; z: 0 }
-				angle: -root.roll
-			}
-		]
 
 	// face + ticks: painted once per size/theme change, then only rotated
 	Item {
@@ -151,8 +126,6 @@ Item {
 				anchors.horizontalCenterOffset: Math.sin(angle) * root.labelRadius
 			}
 		}
-	}
-
 	}
 
 	// fixed index: where the phone points
