@@ -39,6 +39,13 @@ Kirigami.ApplicationWindow {
 				onClicked: applicationWindow().pageStack.push(
 					Qt.resolvedUrl("GnssPage.qml"))
 			}
+			FormCard.FormButtonDelegate {
+				text: qsTr("Network")
+				description: qsTr("IP addresses, route and DNS")
+				icon.name: "network-wired"
+				onClicked: applicationWindow().pageStack.push(
+					Qt.resolvedUrl("NetworkPage.qml"))
+			}
 		}
 	}
 

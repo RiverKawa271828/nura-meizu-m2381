@@ -57,6 +57,9 @@ extern "C" {
 #include <QTime>
 #include <QObject>
 #include <QTimer>
+#include <QNetworkInterface>
+#include <QAbstractSocket>
+#include <algorithm>
 #include <atomic>
 #include <cmath>
 
@@ -654,6 +657,116 @@ private:
 	QTimer *m_retry = nullptr;     /* SSC open retry */
 };
 
+/* Network details page data source (r35, 2026-12-01).  Read-only view of the
+ * kernel's view of the network: QNetworkInterface for names/flags/addresses,
+ * /sys/class/net/<if>/operstate for the link state, `ip -4 route show
+ * default` for the gateway and /etc/resolv.conf for DNS.  2 s poll; no
+ * privileges, no external calls.  Interfaces without an address are skipped
+ * (the device has dozens of dormant rmnet netdevs). */
+class NetCtl : public QObject {
+	Q_OBJECT
+	Q_PROPERTY(QVariantList interfaces MEMBER m_interfaces NOTIFY changed)
+	Q_PROPERTY(QString defaultRoute MEMBER m_defaultRoute NOTIFY changed)
+	Q_PROPERTY(QString dns MEMBER m_dns NOTIFY changed)
+	Q_PROPERTY(QString updated MEMBER m_updated NOTIFY changed)
+public:
+	explicit NetCtl(QObject *parent = nullptr) : QObject(parent) {
+		m_timer = new QTimer(this);
+		connect(m_timer, &QTimer::timeout, this, &NetCtl::refresh);
+		m_timer->start(2000);
+		refresh();
+	}
+
+	Q_INVOKABLE void refresh() {
+		QVariantList list;
+		for (const QNetworkInterface &ifc : QNetworkInterface::allInterfaces()) {
+			const QNetworkInterface::InterfaceFlags flags = ifc.flags();
+			if (flags & QNetworkInterface::IsLoopBack)
+				continue;
+
+			QString ipv4, ipv6;
+			for (const QNetworkAddressEntry &e : ifc.addressEntries()) {
+				if (e.ip().protocol() == QAbstractSocket::IPv4Protocol && ipv4.isEmpty())
+					ipv4 = e.ip().toString() + "/" + QString::number(e.prefixLength());
+				else if (e.ip().protocol() == QAbstractSocket::IPv6Protocol
+					 && !e.ip().isLinkLocal() && ipv6.isEmpty())
+					ipv6 = e.ip().toString() + "/" + QString::number(e.prefixLength());
+			}
+			if (ipv4.isEmpty() && ipv6.isEmpty())
+				continue;
+
+			QString state = (flags & QNetworkInterface::IsUp) ? QStringLiteral("up")
+									 : QStringLiteral("down");
+			if (flags & QNetworkInterface::IsRunning)
+				state += QStringLiteral(", running");
+			QFile op(QStringLiteral("/sys/class/net/") + ifc.name()
+				 + QStringLiteral("/operstate"));
+			if (op.open(QIODevice::ReadOnly)) {
+				const QString o = QString::fromLatin1(op.readAll()).trimmed();
+				if (!o.isEmpty())
+					state = o;
+			}
+
+			QVariantMap m;
+			m.insert(QStringLiteral("name"), ifc.name());
+			m.insert(QStringLiteral("state"), state);
+			m.insert(QStringLiteral("ipv4"), ipv4);
+			m.insert(QStringLiteral("ipv6"), ipv6);
+			m.insert(QStringLiteral("mac"), ifc.hardwareAddress());
+			list.append(m);
+		}
+		std::sort(list.begin(), list.end(),
+			  [](const QVariant &a, const QVariant &b) {
+				  const QString an = a.toMap().value(QStringLiteral("name")).toString();
+				  const QString bn = b.toMap().value(QStringLiteral("name")).toString();
+				  auto rank = [](const QString &n) {
+					  if (n.startsWith(QStringLiteral("wlan"))) return 0;
+					  if (n.startsWith(QStringLiteral("usb"))) return 1;
+					  if (n.startsWith(QStringLiteral("qmapmux"))
+					      || n.startsWith(QStringLiteral("rmnet"))
+					      || n.startsWith(QStringLiteral("wwan"))) return 2;
+					  return 3;
+				  };
+				  const int ar = rank(an), br = rank(bn);
+				  return ar != br ? ar < br : an < bn;
+			  });
+
+		QProcess route;
+		route.start(QStringLiteral("ip"),
+			    {QStringLiteral("-4"), QStringLiteral("route"),
+			     QStringLiteral("show"), QStringLiteral("default")});
+		route.waitForFinished(500);
+		m_defaultRoute = QString::fromLatin1(route.readAllStandardOutput()).trimmed();
+
+		QStringList dns;
+		QFile rr(QStringLiteral("/etc/resolv.conf"));
+		if (rr.open(QIODevice::ReadOnly)) {
+			const QList<QByteArray> lines = rr.readAll().split('\n');
+			for (const QByteArray &line : lines) {
+				const QByteArray t = line.trimmed();
+				if (t.startsWith("nameserver ")) {
+					dns << QString::fromLatin1(t.mid(11)).trimmed();
+					if (dns.size() >= 3)
+						break;
+				}
+			}
+		}
+		m_dns = dns.join(QStringLiteral(", "));
+		m_updated = QTime::currentTime().toString(QStringLiteral("HH:mm:ss"));
+		emit changed();
+	}
+
+signals:
+	void changed();
+
+private:
+	QVariantList m_interfaces;
+	QString m_defaultRoute;
+	QString m_dns;
+	QString m_updated;
+	QTimer *m_timer = nullptr;
+};
+
 int main(int argc, char **argv) {
 	QGuiApplication app(argc, argv);
 	QCoreApplication::setOrganizationName(QStringLiteral("meizu20"));
@@ -661,10 +774,12 @@ int main(int argc, char **argv) {
 	QQmlApplicationEngine engine;
 	RingCtl ctl;
 	GnssCtl gnss;
+	NetCtl net;
 	ctl.refresh();
 	gnss.load_pref();
 	engine.rootContext()->setContextProperty(QStringLiteral("ringctl"), &ctl);
 	engine.rootContext()->setContextProperty(QStringLiteral("gnssctl"), &gnss);
+	engine.rootContext()->setContextProperty(QStringLiteral("netctl"), &net);
 	engine.load(QStringLiteral("/usr/share/ringlight/Main.qml"));
 	if (engine.rootObjects().isEmpty())
 		return 1;

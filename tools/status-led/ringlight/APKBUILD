@@ -12,7 +12,7 @@
 # (keep byte-identical, device-meizu-meizu20 r4 overlay-sync convention).
 pkgname=meizu20-tools
 pkgver=0.2.0
-pkgrel=34
+pkgrel=35
 pkgdesc="Meizu 20 toolbox: LED ring effects + dice + shake trigger + boot animation + GNSS/compass + Kirigami GUI"
 url="https://postmarketos.org"
 license="GPL-3.0-or-later"
@@ -57,6 +57,7 @@ source="
 	Main.qml
 	LightShowPage.qml
 	GnssPage.qml
+	NetworkPage.qml
 	CompassDial.qml
 	BubbleLevel.qml
 	LICENSE
@@ -97,6 +98,8 @@ package() {
 		"$pkgdir"/usr/share/ringlight/LightShowPage.qml
 	install -Dm644 "$srcdir"/GnssPage.qml \
 		"$pkgdir"/usr/share/ringlight/GnssPage.qml
+	install -Dm644 "$srcdir"/NetworkPage.qml \
+		"$pkgdir"/usr/share/ringlight/NetworkPage.qml
 	install -Dm644 "$srcdir"/CompassDial.qml \
 		"$pkgdir"/usr/share/ringlight/CompassDial.qml
 	install -Dm644 "$srcdir"/BubbleLevel.qml \
@@ -148,10 +151,11 @@ f32255f469a04364d4f39e11d6a448d606622bd0b1ea51ff52c11c1668a555d5679eca2805fa2580
 e3560e0094e0c6b40ab1f8e2d8196964c8dd0ce65e0efd661e5c50e1ff987b3de6f93a976c6f5e1b2ec77952a92ef48dc85861163f16d17f774dd460c9281219  eff_random.c
 bba6bf39f97110afd2d61fe1d0ce4cadc8f38102781336065484bf84acd38457e2059915560e7c0edb6e071c704d5d14c9e385abed1635e51496da5ab92d7f0a  eff_dice.c
 91ac1f8cb38737e4fa2d8eefe176ff17cb9eedab4958158e9de94806d365c1528a1d3c578fb90493d89e6dc3542c5bd6860ff4b21c9417e215af43a20edabe0e  ringlight-sensor.c
-c5e9342d266b8a67514fc7ea68be03a756b16f3183055fa4d22d5d830f32a732caf3200eb007206744a1b0e63c1c09679d86df52808286b9aeac1f2d4c968c43  main.cpp
-74a30e2099e37cb5a3cf43fad2be423095bd5076db81a545c0dca0e4543fbb87cdac64ab30709d7cff316ef46b835306d864926a1b58cfca88a2ae5815776a24  Main.qml
+7b44d3640c03f79fb10bd38a78eaa034e52323a604e455e2f3a3efbded22a7b2496e42c1687f75a7954756127945901fe478decbc55911ba96c9753a01c84fac  main.cpp
+51450e2072fac918fd97fb286244d6bfd329556d0e86deb5d35e4fd37cc63cd86a48063762ab75a2bc3e0bd960cee54273959eb6604584f3bfeca9ec92c8ddce  Main.qml
 2ef99b98956f5639eaca3818f3bc0af9d07a4df1a58bac081d7d46aada6c32aee4068280d1404b7e54c5437d02832a73b2848162f6c82334abd7b8892a0b951b  LightShowPage.qml
 52b11e131b9c54506fa147e224dab7983441edb710355fa4372a95ff6cf0e42eb31e7dcd5c4cd6a84ae3b4b3bb76ce945ec1a6e5b20cf483c0acc703b112c244  GnssPage.qml
+ffc2d27f739baabfa5e663345530ecda6cd1d114f81c9438fcc6b2016f5233aa18c86a432ffa8dceaead5dcc67e07a0a1b0d7c30410b1da12fe17df9530e9198  NetworkPage.qml
 6a2fe5187452c89e7cb2a35302df762e34f29e763d7e9a855c9274ef6a8ed4be138c310ed762c81c8cc1cdd54ef94b3ecca2c1d891b9c06adc2d27537d426c45  CompassDial.qml
 b8f6ee690a5b2f6853c9fe4d737c0b9a5be55daa368927c882068831986798d2e141f773c250a5ee288743da9871c41d2e3914c6c8db2a5cc793a7f141f545ce  BubbleLevel.qml
 d361e5e8201481c6346ee6a886592c51265112be550d5224f1a7a6e116255c2f1ab8788df579d9b8372ed7bfd19bac4b6e70e00b472642966ab5b319b99a2686  LICENSE
