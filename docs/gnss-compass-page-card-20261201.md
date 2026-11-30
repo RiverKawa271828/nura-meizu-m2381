@@ -147,6 +147,21 @@
 - 教训：**改文件后必须 assert 锚点存在**（这次是裸 replace 静默 no-op 导致整轮白跑）；
   **渲染循环别用 FrameAnimation 这种依赖动画驱动的东西**，墙钟 Timer 更稳。
 
+## 6 · 收官（2026-12-01 用户「收官，大捷」）
+
+**最终件 = tools r34**。定版要点：
+
+| 项 | 定版 |
+|---|---|
+| 罗盘算法 | **自己算**：mag+accel 倾斜补偿（`Bh = B-(B·ĝ)ĝ`、`atan2(-Bh.x,Bh.y)`），**弃用 SSC rotv**（本移植偏 ~69°） |
+| 罗盘渲染 | 2D 表盘，8ms 墙钟 Timer + 角速度前馈 + 比例修正（`FrameAnimation` 不触发，禁用）；`CompassDial.qml` 独立控件 |
+| 水平仪 | 左竖直 pitch / 底横 roll，管长 = 罗盘直径、贴边、无文字；pitch 气泡方向已翻正 |
+| GPS 开关 | MM `Location.Setup`，开=70/关=64，GGA 时间戳随之走/停（实证非摆设） |
+| 位置 | MM `gps-nmea` → GGA，1s 轮询 + 3s staleness，WGS-84 + GCJ-02 双 datum |
+| 许可 | 整包 GPL-3.0-or-later |
+
+残面（挂待办）：北斗星座分解（QMI LOC SV info）。
+
 ## 5 · 残面
 
 - 户外真 fix 眼判（需天空视野，用户自测）。
