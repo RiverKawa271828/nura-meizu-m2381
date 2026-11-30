@@ -81,6 +81,20 @@
 - 坑：`FormSliderDelegate` 的标题属性是 **`label`** 不是 `text`（用错 → 整页 load 失败 +
   pageOpened/pageClosed 走一轮导致 ready 闪成 false）。
 
+## 4.7 · r25-r26 补段（用户：偏置不要了 + 动画仍不丝滑，要根因）
+
+- **偏置功能撤除**（用户 12-01：第一版就好，不需要偏置）：`headingOffset` / `setNorth` /
+  滑块 / Reset 全删；只保留「About the compass」一段说明（画 ∞ 字、远离磁源）。
+- **不丝滑的两个真根因（已修）**：
+  1. **环在动、字母不动**：r20-r24 给外环加了 `Behavior on rotation`，但每个字母的
+     `rotation: +heading` 是瞬时值 ⇒ 转动时字母相对表盘抖（这是「卡」的观感主因）。
+     修 = **环与字母共享同一个平滑角度** `compassItem.head`。
+  2. **刷新手感被传感器节奏绑架**：实测喂到 QML 的 heading 只有 **15 次/秒**
+     （不是假设的 25-30；pump 提到 8ms 也不变 ⇒ 传感器侧上限）。逐样本动画
+     = 「走完-停-等下一个」。修 = **8ms（≈120Hz，对齐面板）定时器做角度指数插值**，
+     显示与传感器解耦。
+- 工具账：`Main-test.qml` 里数 `onHeadingChanged` 频率 + 记录 maxDelta，是这次定根因的关键仪器。
+
 ## 5 · 残面
 
 - 用户真机会话眼判：页面观感（罗盘大小/字号）、开关手感、户外真 fix、GCJ-02 与国内地图对拍。

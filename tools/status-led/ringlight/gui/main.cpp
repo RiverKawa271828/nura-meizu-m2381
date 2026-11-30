@@ -247,7 +247,6 @@ class GnssCtl : public QObject {
 	Q_PROPERTY(bool gpsOn MEMBER m_gpsOn NOTIFY gpsOnChanged)
 	Q_PROPERTY(bool compassReady MEMBER m_compassReady NOTIFY compassReadyChanged)
 	Q_PROPERTY(double heading MEMBER m_heading NOTIFY headingChanged)
-	Q_PROPERTY(double headingOffset MEMBER m_headingOffset NOTIFY headingOffsetChanged)
 	Q_PROPERTY(double rawHeading MEMBER m_rawHeading NOTIFY headingChanged)
 	Q_PROPERTY(QString notice MEMBER m_notice NOTIFY noticeChanged)
 	Q_PROPERTY(bool fix MEMBER m_fix NOTIFY posChanged)
@@ -263,9 +262,7 @@ public:
 	void load_pref() {
 		QSettings s;
 		m_gpsOn = s.value(QStringLiteral("gps/enabled"), true).toBool();
-		m_headingOffset = s.value(QStringLiteral("compass/offset"), 0.0).toDouble();
 		emit gpsOnChanged();
-		emit headingOffsetChanged();
 	}
 	/* page opened: assert the GPS state against ModemManager in BOTH
 	 * directions (geoclue cannot do it — see the file header), start the
@@ -291,34 +288,6 @@ public:
 		if (m_gpsOn)
 			applyGps(false);
 	}
-	/* user calibration: point the phone at a known north and pin the
-	 * offset. Needed because the ADSP azimuth is magnetic-north relative
-	 * and carries whatever mount/calibration bias this unit has (the
-	 * user's other phone read 14 deg off from us, 2026-12-01). */
-	Q_INVOKABLE void setNorth() {
-		m_headingOffset = angle_norm(-m_rawHeading);
-		QSettings s;
-		s.setValue(QStringLiteral("compass/offset"), m_headingOffset);
-		emit headingOffsetChanged();
-		m_heading = angle_norm(m_rawHeading + m_headingOffset);
-		emit headingChanged();
-	}
-	Q_INVOKABLE void setHeadingOffset(double deg) {
-		m_headingOffset = angle_norm(deg);
-		QSettings s;
-		s.setValue(QStringLiteral("compass/offset"), m_headingOffset);
-		emit headingOffsetChanged();
-		m_heading = angle_norm(m_rawHeading + m_headingOffset);
-		emit headingChanged();
-	}
-	Q_INVOKABLE void resetNorth() {
-		m_headingOffset = 0.0;
-		QSettings s;
-		s.remove(QStringLiteral("compass/offset"));
-		emit headingOffsetChanged();
-		m_heading = m_rawHeading;
-		emit headingChanged();
-	}
 	Q_INVOKABLE void setGps(bool on) {
 		m_gpsOn = on;
 		QSettings s;
@@ -333,7 +302,6 @@ signals:
 	void gpsOnChanged();
 	void compassReadyChanged();
 	void headingChanged();
-	void headingOffsetChanged();
 	void noticeChanged();
 	void posChanged();
 
@@ -464,7 +432,8 @@ private:
 	}
 	/* the rotv stream is 5 Hz (mag/accel/gyro are 25 Hz) and jitters by a
 	 * few tenths of a degree; a first-order low-pass on the unwrapped angle
-	 * kills the wobble, the QML SmoothedAnimation takes care of the rest */
+	 * kills the wobble; the QML side redraws at 60 Hz from a smoothed
+	 * angle, so the displayed motion no longer depends on the sensor rate */
 	static double angle_diff(double a, double b) {
 		double d = std::fmod(a - b, 360.0);
 		if (d > 180.0)
@@ -511,7 +480,7 @@ private:
 		}
 		ctl->m_magHeading = h;
 		ctl->m_haveMag = true;
-		ctl->m_heading = angle_norm(ctl->m_rawHeading + ctl->m_headingOffset);
+		ctl->m_heading = ctl->m_rawHeading;
 		emit ctl->headingChanged();
 	}
 	static void on_compass_sample(SSCSensorCompass *self, gfloat azimuth,
@@ -527,7 +496,7 @@ private:
 			ctl->m_rawHeading = angle_norm(ctl->m_rawHeading
 				+ 0.6 * angle_diff(h, ctl->m_rawHeading));
 		}
-		ctl->m_heading = angle_norm(ctl->m_rawHeading + ctl->m_headingOffset);
+		ctl->m_heading = ctl->m_rawHeading;
 		emit ctl->headingChanged();
 	}
 	void tryOpenCompass() {
@@ -575,7 +544,7 @@ private:
 		m_compassReady = false;
 		emit compassReadyChanged();
 		m_pump = new QTimer(this);
-		m_pump->setInterval(30);
+		m_pump->setInterval(8);
 		connect(m_pump, &QTimer::timeout, this, [] {
 			g_main_context_iteration(nullptr, FALSE);
 		});
@@ -620,7 +589,6 @@ private:
 	double m_heading = 0.0;      /* smoothed, offset applied */
 	double m_rawHeading = 0.0;   /* fused heading (25 Hz mag deltas) */
 	double m_rotvHeading = 0.0;  /* last authoritative 5 Hz azimuth */
-	double m_headingOffset = 0.0;
 	bool m_haveHeading = false;
 	bool m_haveMag = false;
 	double m_magHeading = 0.0;

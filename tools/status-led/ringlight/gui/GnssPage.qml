@@ -131,7 +131,32 @@ FormCard.FormCardPage {
 
 		readonly property real dialSize: Math.min(width, height) - Kirigami.Units.largeSpacing * 2
 		readonly property real ringRadius: dialSize * 0.36
-		readonly property real head: gnssctl.compassReady ? gnssctl.heading : 0
+		// sensor target (15-25 Hz) and the angle actually drawn (60 Hz).
+		// The dial used to animate with a Behavior while every glyph
+		// counter-rotated instantly, so ring and letters fought each other
+		// — that was the "not smooth" part, not the sensor rate. One
+		// smoothed value now drives ring AND glyphs, updated by a 16 ms
+		// timer, so motion is decoupled from the sensor cadence.
+		readonly property real target: gnssctl.compassReady ? gnssctl.heading : 0
+		property real head: 0
+
+		function stepDisplay() {
+			var d = target - head;
+			while (d > 180) d -= 360;
+			while (d < -180) d += 360;
+			if (Math.abs(d) < 0.05)
+				head = target;
+			else
+				head = ((head + d * 0.3) % 360 + 360) % 360;
+		}
+
+		Component.onCompleted: head = target
+		Timer {
+			interval: 8
+			running: true
+			repeat: true
+			onTriggered: compassItem.stepDisplay()
+		}
 
 		Rectangle {
 			anchors.centerIn: parent
@@ -148,17 +173,6 @@ FormCard.FormCardPage {
 			id: outerRing
 			anchors.fill: parent
 			rotation: -compassItem.head
-			// rotv reports at 5 Hz: a fixed-duration rotation animation
-			// lands, stops and jumps again (looked janky). SmoothedAnimation
-			// retargets on every sample instead, so the dial keeps moving
-			// continuously; wrapping is handled in C++ (angle_norm).
-			Behavior on rotation {
-				SmoothedAnimation {
-					velocity: 600
-					maximumEasingTime: 260
-					reversingMode: SmoothedAnimation.Immediate
-				}
-			}
 
 			Repeater {
 				model: 8
@@ -184,7 +198,7 @@ FormCard.FormCardPage {
 			anchors.centerIn: parent
 			level: 1
 			visible: gnssctl.compassReady
-			text: Math.round(gnssctl.heading) + "°"
+			text: Math.round(compassItem.head) + "°"
 		}
 		Kirigami.Heading {
 			anchors.centerIn: parent
@@ -198,7 +212,7 @@ FormCard.FormCardPage {
 				verticalCenterOffset: Kirigami.Units.gridUnit * 2.1
 			}
 			visible: gnssctl.compassReady
-			text: page.cardinal(gnssctl.heading)
+			text: page.cardinal(compassItem.head)
 			opacity: 0.7
 		}
 
@@ -224,52 +238,14 @@ FormCard.FormCardPage {
 		text: qsTr("Compass sensor not ready")
 	}
 
-	// calibration: the ADSP azimuth is magnetic-north relative plus this
-	// unit's own mount/calibration bias (measured 2026-12-01: our 10 deg vs
-	// Xiaomi 85 / iPhone 91 on the same heading) — pin it once against a
-	// known direction and it is remembered
-	FormCard.FormHeader { title: qsTr("Compass calibration") }
+	// calibration note only: the user removed the offset knob (2026-12-01,
+	// the first version's raw sensor north was good enough) but the advice
+	// on letting the sensor settle is worth keeping
+	FormCard.FormHeader { title: qsTr("About the compass") }
 
 	FormCard.FormCard {
 		FormCard.FormSectionText {
-			text: qsTr("1. Wave the phone in a figure-8 (or turn it once around all axes) so the sensor cancels its own magnetic bias.\n2. Aim the phone at a known direction — real north, or the same direction your other device reads.\n3. Point at north + tap the first button, or dial the slider until the degrees match your reference. The offset is saved.")
-		}
-		FormCard.FormButtonDelegate {
-			text: qsTr("Set current direction as north")
-			description: qsTr("Aim at north, then tap")
-			icon.name: "crosshairs"
-			onClicked: gnssctl.setNorth()
-		}
-		FormCard.FormSliderDelegate {
-			id: offsetSlider
-			label: qsTr("Heading offset")
-			from: -180
-			to: 180
-			stepSize: 1
-			value: gnssctl.headingOffset > 180 ? gnssctl.headingOffset - 360
-				: gnssctl.headingOffset
-			onMoved: {
-				gnssctl.setHeadingOffset(value);
-				value = Qt.binding(function() {
-					return gnssctl.headingOffset > 180
-						? gnssctl.headingOffset - 360
-						: gnssctl.headingOffset;
-				});
-			}
-		}
-		FormCard.FormTextDelegate {
-			text: qsTr("Applied offset")
-			description: Math.abs(gnssctl.headingOffset) < 0.05
-				? qsTr("none (raw sensor north)")
-				: (gnssctl.headingOffset > 180
-					? (gnssctl.headingOffset - 360).toFixed(0)
-					: gnssctl.headingOffset.toFixed(0)) + "°"
-		}
-		FormCard.FormButtonDelegate {
-			text: qsTr("Reset offset")
-			visible: Math.abs(gnssctl.headingOffset) >= 0.05
-			icon.name: "edit-reset"
-			onClicked: gnssctl.resetNorth()
+			text: qsTr("This is the magnetometer heading the sensor hub reports. If it looks off by a constant amount, wave the phone in a figure-8 (or turn it once around all three axes) — that lets the sensor cancel its own magnetic bias. Keep it away from magnets, speakers and other phones while reading.")
 		}
 	}
 
@@ -333,7 +309,7 @@ FormCard.FormCardPage {
 		FormCard.FormTextDelegate {
 			text: qsTr("Heading")
 			description: gnssctl.compassReady
-				? Math.round(gnssctl.heading) + "° " + page.cardinal(gnssctl.heading)
+				? Math.round(compassItem.head) + "° " + page.cardinal(compassItem.head)
 				: qsTr("compass not ready")
 		}
 	}
