@@ -260,11 +260,15 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
     192.168.10.1 = 上游内核提交自带示例文本，不涉我方）。三轮判据 =
     `git log --all -S'<串>' --oneline` 必须为空。
     **四轮（2026-12-01，音频残留清零后）**：GPS 坐标 / 设备序列号 / 蓝牙 MAC /
-    carrier CGNAT WAN IP / 宿主 `/home/*` 路径 → 工作树已脱敏
-    （`REDACTED-SERIAL` / `REDACTED-MAC` / `10.x.x.x` / `~/work`）；**历史面
-    待拍板**（filter-repo + force push，先例见上）。新增判据：
-    `grep -rE '26\.[0-9]{4,}|104\.[0-9]{4,}' --include='*.md' .` 与
-    序列号 / MAC 正则必须为空。
+    carrier CGNAT WAN IP / 宿主 home 绝对路径 → 工作树脱敏 **+ 全历史洗已执行**
+    （filter-repo：replace-text + replace-message + 摘历史大件——`.relcheck-r91`
+    五件 / `artifacts/esp-recovery-v46..v59` / `artifacts/mu-r*.img`；`.git`
+    179MB → 8.8MB，工作树树对象与洗前逐字节同）。**旧 SHA 与 tags 连动全部
+    失效**（r66/r80/r84/r87/r91/r131 重写）；洗后 tip `6df2c28`；备份 bundle =
+    `meizu20-m1/nura-git-pre-purge-20261201.bundle`（175MB，verify 过）；
+    **force-push 待用户窗口**。判据：坐标/序列号/MAC/IP/宿主路径五类串
+    `git log --all -S'<串>'` 必须全 0；旧大件路径 `git rev-list --objects
+    --all | grep` 必须全 0。
 
 ## Phase-2 发布面（✅ 已全落地；仅剩干净机首航）
 
