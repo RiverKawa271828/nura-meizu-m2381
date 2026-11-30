@@ -46,7 +46,7 @@ APK_DIR="${NURA_APK_DIR:-$PMB_WORK/packages/edge/aarch64}"   # 随 PMB_WORK 推�
 
 # ---- 现役版本（随每个发布轮更新）----
 REL_LINUX_PKGREL="163"     # r163 = 音频轮 P1（TX 宏 PDM 采集链：tx-dai-link TX_CODEC_DMA_TX_3↔lpass_txmacro + va-dai-link 改回 VA_CODEC_DMA_TX_0 + audio-routing TX DMIC1/2←vdd-micb）[fork 575c5c9f6942；r162 = 同内容作废件（fork 未先 commit ⇒ tarball 旧树，流程雷入册）]；r161 = 5E9 景深轮 [5f2d27f6506c]；更早留档
-REL_DEVICE_PKGREL="93"     # r93 = tplg r92 内容（TX3=RXTX TX3 复归 + MM4 VA 图 + 砍 MM2/RX0 死图）+ sndcard-bind 修序（tx 宏探针挪 va 后，fsgen 依赖）；r92 = 同 tplg + bind 首版（序错）；r91 = tplg 初版（22092B 含死图）[pmaports e6a2cc2/1a10055]；r90 = flashlight；更早留档
+REL_DEVICE_PKGREL="97"     # r97 = r96 + meizu-gnss-qrtr-wait（冷启动等 QRTR LOC 服务再起 MM，修「首探无 GPS 能力」竞态）；r96 = GNSS 标准路线收尾（位置交 ModemManager 补丁版 temp/modemmanager：AFW 门 + position-report→NMEA；device 包只留 meizu-gnss-xtra 注入助手 + timer；preset 禁 modem-gnss/gnss-share）；r95/r94 = 自研 loc 守护过渡件（已删）；r93 = tplg r92 内容（TX3=RXTX TX3 复归 + MM4 VA 图 + 砍 MM2/RX0 死图）+ sndcard-bind 修序（tx 宏探针挪 va 后，fsgen 依赖）；r92 = 同 tplg + bind 首版（序错）；r91 = tplg 初版（22092B 含死图）[pmaports e6a2cc2/1a10055]；r90 = flashlight；更早留档
 REL_FW_PKGREL="4"          # r4 = 11-19 蜂窝复燃轮上机（+modem_pr mcfg/so 158 件，pmaports f2885ef；已随 r131 发布）
 REL_MU_IMG="$NURA_ROOT/artifacts/mu-r163-116fa6e9.img"     # mu-r163 = 音频轮 DT 件（tx/va 双采集链 + audio-routing，与 r163 apk 同源）；mu-r162 = 作废件（stale tarball）；mu-r161-ea9fe5bd = r161 留档
 REL_ESP_IMG="$NURA_ROOT/artifacts/esp-recovery-v115.img.gz"  # v115 = r163 ESP（裸 e033758e/gz 49f1707e）；v114 = 作废件（r162 stale）；v113 = r161 留档（裸 0fc33654/gz 8ac19873）；⚠构建坑：build-esp 必须等 build-kernel 单元真完 + 定版三写在 verify 前
