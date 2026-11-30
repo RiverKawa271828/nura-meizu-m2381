@@ -21,17 +21,21 @@
 ```
 用户面：桌面滑条 → pulse → UCM(HiFi) → ASoC FE(MultiMedia1) → ADSP 路由(APM)
         → Secondary MI2S → CS35L45×2 直驱出声（SPK 底部主扬声器 + RCV 顶部听筒单元）
+录音面：pulse source（UCM Mic1/Mic2）→ FE MultiMedia3 → TX3 BE（拓扑 intf VA/TX0）
+        → VA 宏 DMIC 减压（LPI dmic1/2，PDM 时钟 2.4MHz）→ 板载双麦
                      ▲
-        三大判决（本文展开）：
+        四大判决（本文展开）：
  ① 出声链 = CS35L45×2 智能功放（I2C 控制 + MI2S 数据）**直驱**，绕开 DSP 音频处理
     和 WCD9385/SoundWire 编解码域。"过 DSP 路径"（DACPCM=DSP_TX1）= 每次开流全量
     重载 amp 固件 + PLL unlock/错误风暴 = 杂音/不实时真凶，判负（§5.1）。
  ② 声卡不是自然 probe 的：LPI pinctrl → va_macro → machine 三件要按序人工 attach，
     且必须等 ADSP 就绪（~boot+75s，实测 75–290s 窗）。一次性 kick 在每次真 boot
     都输给窗口（§3），**机制无关的验证重试环是唯一稳态**（r48 形态，§4.3）。
- ③ 工作点 = 直驱 T4c 点（DACPCM RCV=ASP_RX1/SPK=ASP_RX2；数字 SPK 409/RCV 251，
-    模拟 3/1；stream 垫片 12740 = 滑条 100% 恰 = flyme 100% 响度，§5.2/§5.3）。
+ ③ 工作点 = 直驱点（DACPCM RCV=ASP_RX1/SPK=ASP_RX2；数字 SPK 409/RCV 375，
+    模拟 3/3；stream 垫片 12740 = 滑条 100% 恰 = flyme 100% 响度，§5.2/§5.3）。
     工作点回退/对拍必须四维全对（stream/数字×2/模拟×2 是一组耦合工作点，§5.4）。
+ ④ 录音腿 = **VA 宏 + TX3 BE 名 + 拓扑 intf VA/TX0 + PDM 2.4MHz**（§7）。
+    「mic 在 TX 宏」旧判词作废；stock 双链（TX 宏通话采集 / VA 宏低功耗）≠ 主线单图。
 ```
 
 一图流（boot 时序）：
@@ -56,8 +60,9 @@ boot → remoteproc 拉 ADSP(~75s, 实测 75–290s)
 | 域 | 器件 | 本机状态 |
 |---|---|---|
 | 功放 | CS35L45×2 @ i2c10/**888000**（@30=RCV 顶部听筒单元 / @31=SPK 底部主扬声器），数据走 Secondary MI2S | ✅ 出声主链（I2C 控制 + MI2S 数据，**直驱**） |
-| 编解码 | WCD9385 + SoundWire swr1(6ad0000)/swr2(6d30000) | ⛔ 未 bring-up（耳机/录音域；TX 总线 CLASH 挂起档，§1.3） |
-| SoC 数字麦 | VA 宏 6d44000.codec + LPI pinctrl 6e80000（dmic01/23） | ◐ 节点在、DAPM 全绿、样本全零（§7） |
+| 编解码 | WCD9385 + SoundWire swr1(6ad0000)/swr2(6d30000) | ⛔ 未 bring-up（耳机域；TX 总线 CLASH 挂起档，§1.3）。**录音不依赖它** |
+| 板载数字麦 | 2 颗 PDM 麦（DMIC0/1，LPI dmic1/dmic2 引脚）+ VA 宏 6d44000.codec + LPI pinctrl 6e80000（dmic01/23） | ✅ **录音主链**：VA 宏 DMIC → TX3 BE → MM3，非零样本（§7）；DMIC2/3 悬空、DMIC4/5 无 pinctrl |
+| TX 宏 6ae0000.codec | PDM DMIC 同族（stock 通话采集链） | ◐ 绑定但**不在卡内**（无 tx-dai-link）；PDM 时钟修复保留，供 WCD/通话链复燃 |
 | DSP 路由 | ADSP（remoteproc + APM/PRM，AudioReach GPR 命令面） | ✅ FE/BE 路由必经；**注意**：出声不需要 audiopd 会话守护（§4.4） |
 
 ⚠ **i2c 地址纪律**：功放总线是 **i2c10 = 0x888000**；**i2c8 = 0x880000 是另一条
@@ -73,9 +78,11 @@ meizu-amps 只做 888000 的定向 bind（`meizu-amps-load.sh`，注释原文即
 - flyme 把顶部听筒单元**当立体声左扬声器用**：stock mixer_paths 的 `speaker`
   场景 = rcv_prot + spk_prot 双单元同 817 数字音量（vendored 量纲 ≈ raw 0dB，§5.2）。
   我们最终选择尊重物理角色（听筒当听筒，§5.5），是产品决策不是技术约束。
-- stock 录音 = SoC PDM 数字麦（VA/SWR 域，WCD 零关系）——2026-10-19 Flyme 取证
-  再证（FDT 有 va_swr_master + swr-dmic×4；手拨 mixer 不通 = stock SWR 路径要
-  HAL AFE 会话语义）。录音腿现状见 §7。
+- stock 录音 = **PDM 数字麦**（TX/VA 宏共享 DMIC 线）：stock FDT 的
+  `qcom,tx-dmic-sample-rate = 0x00249F00 = 2400000` 才是录音 PDM 时钟（TX 宏
+  MCLK/2 ÷ 4 = DIV4）；VA 宏属性值 `600000` 不是录音时钟。2026-10-19 取证
+  「stock 录音 = SWR 域」判词**作废**（swr-dmic×4 全 disabled；手拨 mixer 不通 =
+  路径/时钟语境不对）。我方收官形态见 §7。
 
 ### 1.3 路线判别史：为什么是 CS35L45 直驱
 
@@ -87,6 +94,11 @@ wcd 芯片无效、摘 CLASH 中断后 INT_STATUS 仍恒 0x08 = 持续性真实�
 编号错位嫌疑）→ **WCD/SWR 链转挂起档**。改走 T4 变体（只留 SEC-MI2S × CS35L45
 单链验出声）一次点亮 → 直驱定型。教训：**把出声验证和编解码链解耦——先让能亮的
 链亮，编解码域单独排期**；stock 拓扑对齐是正确的终点，不是正确的第一步。
+
+**录音腿翻案（2026-12-01）**：早期把「录音 = WCD/SWR 域」并进这条挂起档，导致
+mic 复燃被错误地绑在 WCD bring-up 上。实际板载麦 = **VA 宏的 PDM DMIC**（与 TX 宏
+共享 DMIC 线），与 WCD 零关系；WCD 挂起档范围收窄为「耳机 + 通话链」。录音腿已
+独立收官（§7）。
 
 ---
 
@@ -105,9 +117,13 @@ device 包（`device/downstream/device-meizu-meizu20/`，路径以该仓为准�
   LPI pinctrl 6e80000）。
 - `secondary-i2s-dai-link`：cpu=`SECONDARY_MI2S_RX`，platform=`q6apm`，
   codec=`cs35l45_rcv + cs35l45_spk`。
-- `va-dai-link`（录音腿）：cpu=`TX_CODEC_DMA_TX_3`，codec=`lpass_vamacro 0`
-  （照 sm8550-hdk.dts 同构模板抄的；⚠ 拓扑侧真正的 DSP 接口参数要改 VA/TX0，
-  见 §2.5 与 §7——DTS dai id 只是 ASoC 配对名）。
+- `va-dai-link`（录音腿，上游 sm8550-mtp/hdk 同形）：cpu=`TX_CODEC_DMA_TX_3`，
+  codec=`lpass_vamacro 0`（DTS dai id 只是 ASoC 配对名；拓扑侧真正的 DSP 接口
+  参数必须 `VA/TX0`，见 §2.5 与 §7）。VA 宏：`qcom,dmic-sample-rate = <2400000>`
+  （录音 PDM 时钟，DIV4）+ `vdd-micb-supply`（gpio0 门控偏压轨）。
+  `&lpass_txmacro` 保持 dtsi 默认（enabled、无 pinctrl/status override）：不在卡内
+  （无 tx-dai-link），只留 stock 的 `qcom,tx-dmic-sample-rate = <2400000>` 供
+  WCD/通话链复燃。
 - `cs35l45@30/@31`（i2c10）：`cirrus,cs35l45` + `sound-name-prefix`（@30=
   cs35l45-rcv / @31=cs35l45-spk）。两个关键坑都在 DTS 注释里：
   ①**reset 极性**——主线 cs35l45.c 把 active 当"出复位"用（probe `set_value(1)`），
@@ -142,7 +158,7 @@ dais/clocks）+ `SND_SOC_CS35L45_I2C` + 四宏（rx/tx/va/wsa_macro）+
 | `meizu-amps-load.sh` + `meizu-amps.service` | /usr/lib/meizu20/ + systemd | autoprobe=0 → 定向 bind i2c10/888000 → CS35L45×2 上电；每 boot 重跑（bind 是 session-only） |
 | `meizu-sndcard-bind.sh` + `meizu-sndcard-bind.service` | 同上 | **attach 地板**：验证重试环拉起卡（§4.3） |
 | `meizu-audio-route.sh` + `meizu-audio-route.service` | 同上 | bind 重试兜底 + **钉直驱工作点** + 漂移重钉环（§5） |
-| `MEIZU20-tplg.bin` | /usr/lib/firmware/qcom/sm8550/ | 自建拓扑（17148B；含 VA/TX0 修正，§2.5） |
+| `MEIZU20-tplg.bin` | /usr/lib/firmware/qcom/sm8550/ | 自建拓扑（10956B，sha256 `4f1f5efd…`；单采集链 intf VA/TX0，§2.5） |
 | `MEIZU20.conf` + `HiFi.conf` | /usr/share/alsa/ucm2/Qualcomm/sm8550/ + conf.d 双 symlink | UCM2 卡/profile（§6） |
 | `meizu20-spk-mono.pa` | /etc/pulse/default.pa.d/ | remap sink：媒体 L+R 全上主扬声器，听筒留通话（§5.5） |
 | `meizu-spk-default.sh` + `meizu20-spk-default.desktop` | /usr/lib/meizu20/ + /etc/xdg/autostart/ | 默认 sink 自愈环（会话启动尾声有东西改回 Built-in，§5.5） |
@@ -153,15 +169,18 @@ dais/clocks）+ `SND_SOC_CS35L45_I2C` + 四宏（rx/tx/va/wsa_macro）+
 
 ### 2.5 拓扑（tplg）与 BE intf：一个零刷机的关键认知
 
-自建拓扑源 = audioreach-topology 的 m4（`meizu20.m4`，图 = MM1→SEC_MI2S +
-MM2→RX_CODEC_DMA_RX_0 + MM3←TX_CODEC_DMA_TX_3）。录音轮破案（（六十九））钉死
-一条主线栈通用规律：**DSP 侧的 LPAIF 接口类型/序号由拓扑"设备子图"参数决定，
-DTS 的 dai id 只是内核 ASoC 层的配对名**。我们 VA 链最初逐字抄了
-sm8550-hdk.dts 的 `TX_CODEC_DMA_TX_3`，DSP 就真被配到 RXTX 域 TX3（WCD TX 端口）
-监听空端口——数据面全零 + 零错误。修法只换拓扑参数（`LPAIF_INTF_TYPE_RXTX/TX3`
-→ `VA/TX0`），新旧 bin **全文件只差 2 字节**，零刷机（重载声卡栈读新拓扑）。
-全内核在役 vamacro dai-link + 上游全部拓扑都是 VA 配 VA_CODEC_DMA_TX_0——
-HDK 那条是与 WCD Capture 共用 cpu dai 的 outlier，抄模板前先横向对拍。
+收官图（生产 `meizu20.m4` → `MEIZU20-tplg.bin`，10956B，sha256 `4f1f5efd…`）：
+**MM1 → SECONDARY_MI2S（CS35L45×2）+ MM3 ← TX_CODEC_DMA_TX_3（codec = VA 宏
+DMIC，设备子图 intf `LPAIF INTF_TYPE_VA / CODEC_INTF_IDX_TX0`，采集 hw:0,2）**。
+MM2/RX0 与 MM4 死图已删：无 DTS 链的图会让 pcm 创建 -22、整卡 probe 失败
+（11-30 上机实证）。
+
+规律（（六十九）首钉，12-01 加固）：**DSP 侧 LPAIF 接口类型/序号由拓扑"设备
+子图"参数决定，DTS 的 dai id 只是 ASoC 层配对名**。本机 BE 名 = TX3（上游
+MTP/HDK 同形），但 LPAIF 写成 `RXTX/TX3` 就是空端口——hw_ptr 恒 0、零错误零
+数据（11-30 实证）；必须写 `VA/TX0`，与 VA 宏减压口一致。改 intf 只动拓扑、
+零刷机（重载声卡栈读新拓扑；但换 tplg 文件本身要 reboot，见坑册 5）。上游参照：
+新板（hamoa/kaanapali）va-dai-link 直接配 `VA_CODEC_DMA_TX_0`。
 
 ---
 
@@ -292,8 +311,10 @@ teardown → `cs_dsp_power_down` 清 booted/释放固件区 ⇒ 下次开流
   ≡ 409 raw + 模拟 3——**stock 工作点我们已到达**。
 - 模拟：`Analog PCM Volume` = 10dB + 3dB×N（2-bit 域）⇒ **3 = 19dB = 硬件顶格**
   （flyme 同值）；RCV 模式锁 13dB（未用）。
-- RCV（顶部小单元）**数字 409 直驱会触发 short-error 保护**（r30 前科）⇒ 现钉
-  **251**（过载点的 55%）。SPK 409/3 + RCV 251/1 = 现役。
+- RCV（顶部小单元）**数字 409 直驱会触发 short-error 保护**（r30 前科，跳闸实锤）
+  ⇒ 双角色分档：Speaker 对箱（听筒当扬声器，2026-11-30 用户验收）= **RCV 375/3**
+  （跳闸点下 ~8.5dB 余量）；Earpiece 单用（保守档）= **251/1**。
+  SPK 409/3 + RCV 375/3 = 现役（route.sh 钉值）。
 - 满幅正弦测试音**勿开最大音量**（余量是给音乐波峰的，不是给测试音的）；
   短路/PLL 监视窗常开。
 
@@ -318,9 +339,11 @@ RCV 模拟从未回退，假阴性。四维全回后治愈（（六十八）改�
 
 ### 5.5 听筒角色与默认 sink（r48/r49）
 
-用户拍板「听筒当听筒」：RCV 物理受限（251），当立体声 L 声道天生太小 ⇒
-pulse `module-remap-sink` 建 `meizu-spk`（媒体 L+R 双声道全映射主扬声器
-slot1/R），设为默认；RCV 端静默留通话场景。两个坑：①**plasma 会话启动尾声**
+听筒角色两段史：r48 用户拍板「听筒当听筒」→ 2026-11-30 用户改判「听筒当
+扬声器」（RCV 375/3 拉平，Speaker 对箱 = 双单元同时出声；验收通过）；Earpiece
+单独设备仍留 251/1 保守档。立体声真 L/R 不做（RCV 单元物理受限，当 L 声道
+天生太小）⇒ pulse `module-remap-sink` 建 `meizu-spk`（媒体 L+R 双声道全映射
+主扬声器 slot1/R），设为默认。两个坑：①**plasma 会话启动尾声**
 （plasma-pa/设备预设一类）会把默认改回 Built-in——一次性 startup 竞速 ⇒
 autostart 自愈环（每 2s 查/设，稳定 10s 退出，此后用户手动改动受尊重）；
 ②stock prot bin JSON 里 `mix_type: mono_mix` —— flyme 主扬声器本就单声道
@@ -367,30 +390,38 @@ DTS model 派生——是 `snd_soc_set_dmi_name()` 用 UEFI SMBIOS 四字段
 
 ---
 
-## 7. 录音腿：已通三层，断在物理域（如实边界）
+## 7. 录音腿：✅ 已收官（VA 宏 + TX3 BE + intf VA/TX0 + PDM 2.4MHz）
 
-**已通**（（六十六）–（六十九））：
-1. capture PCM 枚举/open/FE-BE trigger 全通（五层破案链见 §2.5 + §8 方法论）；
-2. **micb 补线**：主线 va-macro 是唯一声明 `vdd-micb` REGULATOR_SUPPLY 却
-   routes 零连接的宏（sc7280 们的 vdd-micb-supply 是常开轨所以十年没暴露；
-   我们是 gpio 门控轨，必须 DAPM route enable）⇒ fork 补
-   `{"VA DMIC0..3", NULL, "vdd-micb"}` 四条（对拍 cs35l56/wm5110/msm8916-wcd
-   同族形态）。上机实证 widget On + regulator consumer=1 + gpio hi 全绿；
-3. **BE intf 修复**（§2.5）后 capture PCM **首次跑满长**——DSP 首次对录音流
-   真正出数据流。
+**现役形态（device r98/r99 + kernel r173）**：`arecord -D hw:MEIZU20,2` 出**非零
+样本**（10s：nonzero 73082 / max 5806 / RMS 109；板载实麦 2 颗 = DMIC0/1）。
+链路 = UCM Mic1/Mic2 → FE MM3 → BE `TX_CODEC_DMA_TX_3`（拓扑设备子图 intf
+`VA / TX0`）→ VA 宏 `DEC0`（`VA DEC0 MUX=VA_DMIC`，`VA DMIC MUX0=DMIC0/1`）
+→ LPI dmic1/dmic2 → PDM 麦。
 
-**未通**：样本仍全零（四值 MUX0 × DMIC0-3 扫描 + DEC0/1 MUX 全对、micb 链全绿、
-APM/PRM 命令面健康零错误）⇒ 断点钉死在 **DMIC 物理输入域**。2026-10-19 Flyme
-取证把边界钉死：stock 录音 = **SWR 域**（FDT 有 va_swr_master + swr-dmic×4 +
-wcd938x TX slave；手拨 mixer 报 `Invalid DMIC Selection` = stock SWR 路径要
-HAL AFE 会话语义，不是 mixer 值不对）。⇒ 录音复燃 = **WCD/SWR bring-up**
-（与 §1.3 的 CLASH 挂起档同域）——这是 rebase 后的下一个音频里程碑，不是
-小补丁。
+**根因链（四层，前三个是代码缺件，最后一个是真墙）**
+1. **mic 域误判**（历史最大弯路）：把「mic = TX 宏 PDM」当定论，围绕 tx 宏做了
+   整条链（tx-dai-link + TX DMIC 控件 + 时钟插桩）。真形 = **VA 宏减压**；
+   TX 宏在 stock 只服务 WCD 通话链（本机 WCD disabled）。
+2. **tx 宏 PDM 时钟从不使能**：主线驱动只写 divider、不写 `SWR_DMICn_CTL` bit0；
+   已按 stock techpack 形态补（保留，供通话链）。
+3. **DAPM 形态错误**：把 `TX DMICn` 由 INPUT 改 ADC_E 会断整条采集路径上电；
+   已改回 INPUT 并把时钟挂在 `TX DECn MUX` 电源事件（stock 同形）。VA 宏的
+   全局 DMIC 复位（`DMIC_CFG(0x94) bit7` 默认置位）也需在 probe 释放。
+4. **真墙 = PDM 时钟档位**：`qcom,dmic-sample-rate = 600000`（stock VA 属性值）
+   → 600kHz，低于 PDM 麦规格 ⇒ 数字全零；改 **2400000**（= stock 录音值，
+   `qcom,tx-dmic-sample-rate = 0x00249F00`，DIV4）⇒ 真数据。r173 上机定谳。
 
-判据与方法坑：**WAV 满长 ≠ 非零样本**（1.3MB 也可能全零，判据必须样本统计）；
+**判据与方法坑**：**WAV 满长 ≠ 非零样本**（1.3MB 也可能全零，判据必须样本统计）；
 `arecord` RUNNING 态 0 字节时 `-d` **不退**（挂死家族）⇒ 设备侧长探针一律
-`timeout` 包裹；一次 boot 一次干净 probe；**风暴期禁 rmmod wcd**（整机冻结，
-（十二）事故）。
+`timeout` 包裹；**换 tplg 必须 reboot**（unbind/rebind 拓扑重载路径结构性坏，
+MM1 也 -22）；**`/dev/mem` 直写 LPASS 宏寄存器会整机复位**（宏寄存器只走
+regmap/debugfs 或驱动侧）；**风暴期禁 rmmod wcd**（整机冻结，（十二）事故）。
+设备侧探针 = `tools/audio/mic-probe.sh`（判据只认样本统计）。
+
+**产品面（用户 2026-12-01 定案）**：HPF 150Hz = 上游原样（`CF_MIN_3DB_150HZ`，
+每次 dec 上电强写、无控件；歌低频被削是设计不是缺陷）；两麦按上游 UCM pattern
+暴露为 **Mic1（DMIC0）/ Mic2（DMIC1）两个单声道 SectionDevice**，桌面/profile
+选一个，不混音、无立体声（上游 AIF1 单声道；真 2ch 需板级扩展 R&D）。
 
 ---
 
@@ -404,7 +435,8 @@ HAL AFE 会话语义，不是 mixer 值不对）。⇒ 录音复燃 = **WCD/SWR 
                 （拓扑解包：graph 控件默认 off 的边，DFS 不走 → amixer 拨 on）
 ④ FE/BE 层   —— prepare/trigger 全过？（journalctl 窗口法：录音窗 vs 播放窗对拍
                 APM 消息流 + PRM 投票；BE 命名 = "VA Capture" 之类）
-⑤ 数据面     —— 样本统计（勿信 WAV 满长）；全零 → MUX 扫描 + micb 链 + AFE 域
+⑤ 数据面     —— 样本统计（勿信 WAV 满长）；全零 → MUX 扫描 + micb 链 + **PDM
+                时钟档位**（§7：600k 全零 / 2.4M 出数据）
 ⑥ BE intf    —— DSP 侧 LPAIF 类型/序号 = 拓扑设备子图参数（§2.5，零刷机可换）
 ```
 
@@ -412,19 +444,22 @@ HAL AFE 会话语义，不是 mixer 值不对）。⇒ 录音复燃 = **WCD/SWR 
 
 ## 9. 现役出货形态速查 + 验证清单
 
-**验证四件**（新装镜像 / 改动后必跑）：
+**验证五件**（新装镜像 / 改动后必跑）：
 1. `test -d /proc/asound/MEIZU20`（卡注册；guard journal 应见 "attached (round N)"）；
 2. `pactl info` 默认 sink = `meizu-spk`，profile = HiFi（Speaker）；
 3. 开流/停放**内核音频日志 0 条**（`journalctl -k | grep -iE 'wm_adsp|PLL|cs35l45'`
    对照开流时间窗）；
-4. route 日志钉值行（RCV=ASP_RX1 251/1, SPK=ASP_RX2 409/3, stream=12740）。
+4. route 日志钉值行（RCV=ASP_RX1 375/3, SPK=ASP_RX2 409/3, stream=12740）；
+5. **录音非零样本**：设备侧 `sh mic-probe.sh 4` → verdict `NONZERO=OK`
+   （Mic1/Mic2 两个 source 各自可录；判据只认样本统计）。
 
 **已知非问题**（勿追）：开流瞬间 amp IRQ1 电平挂死计数（报错通路死，音频路径
 不依赖；（七十一）降级为观察项）；boot 早期 `gpr_do_rx_callback: N callbacks
 suppressed` 刷屏（GPR 噪音，污染 dmesg 环是已知副作用）；Elisa/flatpak 播放
 卡顿 = Qt Multimedia 21ms 紧缓冲（上游议题，日用 mpv）。
 
-**遗留队列**（全部优化/大后期档）：录音 WCD/SWR bring-up（§7）；fast-switch
+**遗留队列**（全部优化/大后期档）：WCD/SWR（耳机 + 通话链，§1.3；**录音已不依赖
+它**）；fast-switch
 响度储备 = pulse dynamics 插件路线（§5.6）；UCM 件逐件回填；BT 自启件；
 横屏 swap（stock 有 speaker_swap_channel 现成旋钮线索）。
 
@@ -440,6 +475,10 @@ suppressed` 刷屏（GPR 噪音，污染 dmesg 环是已知副作用）；Elisa/
 - 内核 DTS（sound 节点/cs35l45 节点注释=坑册/VA dai-link）与
   `b52b99bfc6de`（per-amp part 字符串）、va-macro micb 补线：
   linux-mobile-ports fork 分支 `meizu20-t4b`；
+- **录音仪器与拓扑源**：`tools/audio/`（`mic-probe.sh` 判据探针 ·
+  `meizu20.m4` 生产拓扑 · `tplg-build.sh` 机侧构建 · `MEIZU20-tplg-r98.bin`
+  现役 bin）；历史排除法素材（r93 双链 bin / va-intf 替身）=
+  `docs/archive/audio-tplg-exclusion-20261201/`；
 - 兄弟篇：[BOOT-CHAIN-RE.md](BOOT-CHAIN-RE.md)（启动链）·
   [SUSPEND-S2IDLE.md](SUSPEND-S2IDLE.md)（睡眠/printk）·
   [PANEL-CORRUPTION.md](PANEL-CORRUPTION.md)（面板）·
