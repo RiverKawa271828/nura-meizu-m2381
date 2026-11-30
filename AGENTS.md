@@ -63,7 +63,8 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
   2. **DTS 残留**：`qcom,tx-dmic-sample-rate` 与 `audio-routing "TX DMIC1/2"←"vdd-micb"`（TX 宏已不承载板载麦，判 keep/remove）；确认 va-dai-link = TX3 + vamacro 后 `lpass_txmacro` 是否还需要 pinctrl/status。
   3. **tplg**：`tools/audio/meizu20-test-*.m4`（intf/MM3-VA 变体）与 `MEIZU20-tplg-r93.bin` 留档件归位；生产 m4 已是单采集链，记得同步 device 包（r98）+ 更新 bin sha。
   4. **device 包**：HiFi.conf 补 `SectionDevice."Mic"`（`VA DEC0 MUX=VA_DMIC` / `VA DMIC MUX0=DMIC1` / `VA_DEC0 Volume` / `CapturePCM hw:0,2` = 上游+社区同形），并把 meizu-audio-route.sh 里已失效的 TX/MM4 相关 pin 行清掉。
-  5. **文档**：AUDIO-METHOD §1.1/§1.3/§7 大翻案（"mic 域 = TX 宏"判词作废 → VA 宏 + TX3 端口；vendor 多链表 ≠ 主线单图）；AGENTS「音频 P1.5 半程档」压成收官一行；`artifacts/mu-rescue-txoff-*` 标为诊断件并注明用途。
+  5. **今日新增残留（2026-12-01 深夜）**：①`tools/audio/meizu20.m4` 已改单采集链（MM3→TX3 BE + intf VA/TX0），device 包尚未同步（r98）且要更新 `MEIZU20-tplg-r93.bin` 留档/sha；②pcm3c(MM4)/`MultiMedia4 Mixer` 已不存在 ⇒ UCM `HiFi.conf`、`meizu-audio-route.sh`、`meizu-sndcard-bind.sh` 里引用它们的地方必须清；③DTS 实验值 `qcom,dmic-sample-rate = 2400000`（原 stock 600000）待定夺；④`tools/audio/meizu20-test-*.m4` 三个变体（va-intf / mm3-va）留档或删；⑤`artifacts/mu-r171/mu-r172/mu-rescue-*` 多代中间件归位，只留现役+诊断各一。
+  6. **文档**：AUDIO-METHOD §1.1/§1.3/§7 大翻案（"mic 域 = TX 宏"判词作废 → VA 宏 + TX3 端口；vendor 多链表 ≠ 主线单图）；AGENTS「音频 P1.5 半程档」压成收官一行；`artifacts/mu-rescue-txoff-*` 标为诊断件并注明用途。
 
 
 ### 主件 A = ~~灭屏后 MDP 时钟不关~~ ✅ 已收口（11-30，翻案：测量工件，**不是缺陷**）
