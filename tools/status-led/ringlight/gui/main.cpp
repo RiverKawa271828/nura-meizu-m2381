@@ -34,6 +34,7 @@
 extern "C" {
 #include <libssc-sensor.h>
 #include <libssc-sensor-compass.h>
+#include <libssc-sensor-magnetometer.h>
 }
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
@@ -302,6 +303,14 @@ public:
 		m_heading = angle_norm(m_rawHeading + m_headingOffset);
 		emit headingChanged();
 	}
+	Q_INVOKABLE void setHeadingOffset(double deg) {
+		m_headingOffset = angle_norm(deg);
+		QSettings s;
+		s.setValue(QStringLiteral("compass/offset"), m_headingOffset);
+		emit headingOffsetChanged();
+		m_heading = angle_norm(m_rawHeading + m_headingOffset);
+		emit headingChanged();
+	}
 	Q_INVOKABLE void resetNorth() {
 		m_headingOffset = 0.0;
 		QSettings s;
@@ -468,17 +477,55 @@ private:
 		a = std::fmod(a, 360.0);
 		return a < 0.0 ? a + 360.0 : a;
 	}
+	/* Two-rate fusion, because the rotv stream is only 5 Hz while the
+	 * magnetometer/accelerometer run at 25 Hz. On every mag sample we take
+	 * the RELATIVE motion of the horizontal field (atan2(-mx, my) tracks
+	 * the device's yaw rate whatever the tilt is, over 40ms) and integrate
+	 * it into the heading; every 5 Hz rotv sample then pulls the integral
+	 * back onto the authoritative, ADSP-calibrated azimuth. Result: 25 Hz
+	 * smoothness with 5 Hz accuracy. Below the 0.12 deg noise floor the
+	 * deltas are dropped so the needle does not shiver when standing still.
+	 * Sign convention verified on device: rotv == atan2(-mx, my) (flat). */
+	static void on_mag_sample(SSCSensorMagnetometer *self, gfloat x, gfloat y,
+		gfloat z, gpointer user_data) {
+		(void) self;
+		(void) z;
+		auto *ctl = static_cast<GnssCtl *>(user_data);
+		const double h = angle_norm(atan2(-x, y) * 180.0 / M_PI);
+		if (ctl->m_haveMag) {
+			const double d = angle_diff(h, ctl->m_magHeading);
+			if (fabs(d) > 0.12)
+				ctl->m_rawHeading = angle_norm(ctl->m_rawHeading
+					+ 0.45 * d);
+			/* tilt changes make the flat formula biased, so the fused
+			 * value may not run away from the last authoritative rotv
+			 * sample: clamp the deviation to 10 deg and bleed the excess
+			 * (r22 first try let an 11 deg excursion through in 3s) */
+			if (ctl->m_haveHeading) {
+				const double dev = angle_diff(ctl->m_rawHeading,
+					ctl->m_rotvHeading);
+				if (fabs(dev) > 10.0)
+					ctl->m_rawHeading = angle_norm(ctl->m_rotvHeading
+						+ (dev > 0 ? 10.0 : -10.0));
+			}
+		}
+		ctl->m_magHeading = h;
+		ctl->m_haveMag = true;
+		ctl->m_heading = angle_norm(ctl->m_rawHeading + ctl->m_headingOffset);
+		emit ctl->headingChanged();
+	}
 	static void on_compass_sample(SSCSensorCompass *self, gfloat azimuth,
 		gpointer user_data) {
 		(void) self;
 		auto *ctl = static_cast<GnssCtl *>(user_data);
 		const double h = angle_norm(azimuth);
+		ctl->m_rotvHeading = h;
 		if (!ctl->m_haveHeading) {
 			ctl->m_rawHeading = h;
 			ctl->m_haveHeading = true;
 		} else {
 			ctl->m_rawHeading = angle_norm(ctl->m_rawHeading
-				+ 0.55 * angle_diff(h, ctl->m_rawHeading));
+				+ 0.6 * angle_diff(h, ctl->m_rawHeading));
 		}
 		ctl->m_heading = angle_norm(ctl->m_rawHeading + ctl->m_headingOffset);
 		emit ctl->headingChanged();
@@ -495,6 +542,20 @@ private:
 		}
 		g_signal_connect(m_sensor, "measurement",
 			G_CALLBACK(&GnssCtl::on_compass_sample), this);
+		/* no error check: if the magnetometer is missing the needle just
+		 * moves at the 5 Hz rotv rate */
+		m_magSensor = ssc_sensor_magnetometer_new_sync(nullptr, &err);
+		if (m_magSensor) {
+			g_signal_connect(m_magSensor, "measurement",
+				G_CALLBACK(&GnssCtl::on_mag_sample), this);
+			if (!ssc_sensor_magnetometer_open_sync(m_magSensor, nullptr,
+					&err))
+				g_message("compass: magnetometer open failed: %s",
+					err ? err->message : "?");
+		} else {
+			g_message("compass: no magnetometer, 5 Hz only");
+		}
+		g_clear_error(&err);
 		if (!ssc_sensor_compass_open_sync(m_sensor, nullptr, &err)) {
 			g_message("compass: open failed: %s",
 				err ? err->message : "?");
@@ -531,6 +592,11 @@ private:
 			m_retry->deleteLater();
 			m_retry = nullptr;
 		}
+		if (m_magSensor) {
+			ssc_sensor_magnetometer_close_sync(m_magSensor, nullptr, nullptr);
+			g_object_unref(m_magSensor);
+			m_magSensor = nullptr;
+		}
 		if (m_sensor) {
 			ssc_sensor_compass_close_sync(m_sensor, nullptr, nullptr);
 			g_object_unref(m_sensor);
@@ -546,14 +612,19 @@ private:
 			emit compassReadyChanged();
 		}
 		m_haveHeading = false;
+		m_haveMag = false;
 	}
 
 	bool m_gpsOn = true;
 	bool m_compassReady = false;
 	double m_heading = 0.0;      /* smoothed, offset applied */
-	double m_rawHeading = 0.0;   /* smoothed sensor azimuth */
+	double m_rawHeading = 0.0;   /* fused heading (25 Hz mag deltas) */
+	double m_rotvHeading = 0.0;  /* last authoritative 5 Hz azimuth */
 	double m_headingOffset = 0.0;
 	bool m_haveHeading = false;
+	bool m_haveMag = false;
+	double m_magHeading = 0.0;
+	SSCSensorMagnetometer *m_magSensor = nullptr;
 	QString m_notice;
 	bool m_fix = false;
 	double m_lat = 0.0;

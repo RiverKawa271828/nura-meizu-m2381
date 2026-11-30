@@ -225,20 +225,45 @@ FormCard.FormCardPage {
 	}
 
 	// calibration: the ADSP azimuth is magnetic-north relative plus this
-	// unit's own mount/calibration bias — pin it once against a known north
+	// unit's own mount/calibration bias (measured 2026-12-01: our 10 deg vs
+	// Xiaomi 85 / iPhone 91 on the same heading) — pin it once against a
+	// known direction and it is remembered
+	FormCard.FormHeader { title: qsTr("Compass calibration") }
+
 	FormCard.FormCard {
+		FormCard.FormSectionText {
+			text: qsTr("1. Wave the phone in a figure-8 (or turn it once around all axes) so the sensor cancels its own magnetic bias.\n2. Aim the phone at a known direction — real north, or the same direction your other device reads.\n3. Point at north + tap the first button, or dial the slider until the degrees match your reference. The offset is saved.")
+		}
 		FormCard.FormButtonDelegate {
 			text: qsTr("Set current direction as north")
-			description: qsTr("Point the phone at north, then tap — offset is remembered")
+			description: qsTr("Aim at north, then tap")
 			icon.name: "crosshairs"
 			onClicked: gnssctl.setNorth()
 		}
+		FormCard.FormSliderDelegate {
+			id: offsetSlider
+			label: qsTr("Heading offset")
+			from: -180
+			to: 180
+			stepSize: 1
+			value: gnssctl.headingOffset > 180 ? gnssctl.headingOffset - 360
+				: gnssctl.headingOffset
+			onMoved: {
+				gnssctl.setHeadingOffset(value);
+				value = Qt.binding(function() {
+					return gnssctl.headingOffset > 180
+						? gnssctl.headingOffset - 360
+						: gnssctl.headingOffset;
+				});
+			}
+		}
 		FormCard.FormTextDelegate {
-			text: qsTr("Heading offset")
+			text: qsTr("Applied offset")
 			description: Math.abs(gnssctl.headingOffset) < 0.05
 				? qsTr("none (raw sensor north)")
-				: (gnssctl.headingOffset > 0 ? "+" : "")
-					+ gnssctl.headingOffset.toFixed(1) + "°"
+				: (gnssctl.headingOffset > 180
+					? (gnssctl.headingOffset - 360).toFixed(0)
+					: gnssctl.headingOffset.toFixed(0)) + "°"
 		}
 		FormCard.FormButtonDelegate {
 			text: qsTr("Reset offset")
@@ -267,6 +292,10 @@ FormCard.FormCardPage {
 		FormCard.FormTextDelegate {
 			text: qsTr("Satellites")
 			description: gnssctl.fix ? gnssctl.sats : "—"
+		}
+		FormCard.FormTextDelegate {
+			text: qsTr("Constellations")
+			description: qsTr("GPS / GLONASS / BeiDou / Galileo receiver — the modem only reports GP-talker GGA + total sat count, so no per-system breakdown")
 		}
 		FormCard.FormTextDelegate {
 			text: qsTr("Accuracy")
