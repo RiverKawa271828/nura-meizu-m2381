@@ -521,6 +521,12 @@ private:
 		ctl->m_ay = y;
 		ctl->m_az = z;
 		ctl->m_haveAccel = true;
+		/* tilt for the two spirit levels: roll = left/right lean,
+		 * pitch = front/back lean; flat screen-up (0,0,+9.8) gives 0/0 */
+		const double horiz = sqrt(ctl->m_ax * ctl->m_ax + ctl->m_az * ctl->m_az);
+		ctl->m_roll = atan2(ctl->m_ax, ctl->m_az) * 180.0 / M_PI;
+		ctl->m_pitch = atan2(-ctl->m_ay, horiz) * 180.0 / M_PI;
+		emit ctl->tiltChanged();
 
 		if (ctl->m_haveMag)
 			compute_heading(ctl);

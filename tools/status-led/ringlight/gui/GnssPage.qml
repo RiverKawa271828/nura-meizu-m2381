@@ -116,53 +116,71 @@ FormCard.FormCardPage {
 			: qsTr("Searching for satellites — a fix needs a view of the sky")
 	}
 
-	// ---- middle: pitch level | compass, then the roll level underneath --
-	RowLayout {
+	// ---- middle: compass with a level on the left and one below ---------
+	// Both tubes are sized to the dial diameter and centred on it (user
+	// 2026-12-01): the left tube spans the dial's height, the bottom tube
+	// spans its width. Real accelerometer data — this page doubles as a
+	// sensor test rig.
+	Item {
+		id: compassArea
 		Layout.fillWidth: true
-		Layout.preferredHeight: Kirigami.Units.gridUnit * 15
-		spacing: Kirigami.Units.smallSpacing
+		Layout.preferredHeight: dial.height + compassArea.bottomH
+			+ compassArea.gap * 2 + Kirigami.Units.gridUnit * 1.2
 
-		// left: pitch (front/back lean)
-		ColumnLayout {
-			Layout.preferredWidth: Kirigami.Units.gridUnit * 2.4
-			Layout.fillHeight: true
-			spacing: 0
-
-			BubbleLevel {
-				Layout.fillHeight: true
-				Layout.alignment: Qt.AlignHCenter
-				vertical: true
-				angle: gnssctl.pitch
-			}
-			Label {
-				Layout.alignment: Qt.AlignHCenter
-				text: gnssctl.pitch.toFixed(0) + "°"
-				font.pixelSize: Kirigami.Units.gridUnit * 0.75
-				opacity: 0.75
-			}
-		}
+		readonly property real sideW: Kirigami.Units.gridUnit * 1.3
+		readonly property real bottomH: Kirigami.Units.gridUnit * 1.3
+		readonly property real gap: Kirigami.Units.smallSpacing
+		readonly property real dialSize: Math.max(Kirigami.Units.gridUnit * 7,
+			Math.min(width - sideW - gap,
+				Kirigami.Units.gridUnit * 15 - bottomH - gap * 2
+					- Kirigami.Units.gridUnit * 1.2))
 
 		CompassDial {
-			Layout.fillWidth: true
-			Layout.fillHeight: true
+			id: dial
+			width: compassArea.dialSize
+			height: width
+			anchors.horizontalCenter: parent.horizontalCenter
+			anchors.top: parent.top
 			target: gnssctl.compassReady ? gnssctl.heading : 0
 			velocity: gnssctl.headingVel
 			available: gnssctl.compassReady
 		}
-	}
 
-	// bottom: roll (left/right lean)
-	RowLayout {
-		Layout.fillWidth: true
-		spacing: Kirigami.Units.smallSpacing
-
+		// left: pitch (front/back lean), as tall as the dial
 		BubbleLevel {
-			Layout.fillWidth: true
-			Layout.preferredHeight: Kirigami.Units.gridUnit * 1.4
+			vertical: true
+			width: compassArea.sideW
+			height: dial.height
+			anchors.right: dial.left
+			anchors.rightMargin: compassArea.gap
+			anchors.verticalCenter: dial.verticalCenter
+			angle: gnssctl.pitch
+		}
+		Label {
+			anchors.top: dial.bottom
+			anchors.topMargin: compassArea.gap
+			width: compassArea.sideW
+			horizontalAlignment: Text.AlignHCenter
+			text: gnssctl.pitch.toFixed(0) + "°"
+			font.pixelSize: Kirigami.Units.gridUnit * 0.75
+			opacity: 0.75
+		}
+
+		// bottom: roll (left/right lean), as wide as the dial
+		BubbleLevel {
+			width: dial.width
+			height: compassArea.bottomH
+			anchors.horizontalCenter: dial.horizontalCenter
+			anchors.top: dial.bottom
+			anchors.topMargin: compassArea.gap * 2 + Kirigami.Units.gridUnit * 1.2
 			angle: gnssctl.roll
 		}
 		Label {
-			text: gnssctl.roll.toFixed(0) + "°"
+			anchors.top: dial.bottom
+			anchors.topMargin: compassArea.gap
+			anchors.horizontalCenter: dial.horizontalCenter
+			text: qsTr("pitch %1° · roll %2°")
+				.arg(gnssctl.pitch.toFixed(0)).arg(gnssctl.roll.toFixed(0))
 			font.pixelSize: Kirigami.Units.gridUnit * 0.75
 			opacity: 0.75
 		}

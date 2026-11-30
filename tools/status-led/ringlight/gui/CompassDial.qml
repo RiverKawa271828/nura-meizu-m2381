@@ -3,13 +3,12 @@
 // (2026-12-01, after the fast-rotation stutter and the wrong-source bug).
 //
 // Two design decisions came out of that round:
-//  1. ONE place moves the dial. `disp` is advanced by a FrameAnimation
-//     (vsync, once per rendered frame) using the measured angular velocity
-//     as feed-forward plus a proportional pull toward the sensor angle. A
-//     wall-clock timer re-eased on every sample before, which made the
-//     motion speed up and stall ("一截一截"). Everything visual — ticks,
-//     letters, readout — is bound to `disp`, so no second "counter-rotation"
-//     group can drift out of phase.
+//  1. ONE place moves the dial. `disp` is advanced by a ~120 Hz timer using
+//     the measured angular velocity as feed-forward plus a proportional pull
+//     toward the sensor angle, so between two samples the dial keeps turning
+//     at the real rate instead of easing-and-stalling ("一截一截").
+//     Everything visual — ticks, letters, readout — is bound to `disp`, so
+//     no second "counter-rotation" group can drift out of phase.
 //  2. The rose is drawn as ticks on a Canvas (one paint, rotated as a whole
 //     afterwards) instead of ~70 QML items; the cardinal letters sit in the
 //     same rotating item and counter-rotate by `disp` to stay upright.
@@ -45,11 +44,16 @@ Item {
 
 	Component.onCompleted: disp = target
 
-	FrameAnimation {
+	// NOTE: a plain QTimer, not FrameAnimation. FrameAnimation is driven by
+	// the Qt animation driver and in the user's session it never fired (the
+	// dial froze while the number kept updating, r27-r31). A wall-clock timer
+	// at ~120 Hz is what worked before and depends on nothing.
+	Timer {
+		interval: 8
 		running: root.visible
+		repeat: true
 		onTriggered: {
-			var dt = frameTime / 1000;
-			if (!(dt > 0)) dt = 0.008;
+			var dt = interval / 1000;
 			if (dt > 0.05) dt = 0.05;
 			var err = root.shortest(root.target, root.disp);
 			// feed-forward (keep moving at the real rate between samples)
