@@ -266,7 +266,9 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
     179MB → 8.8MB，工作树树对象与洗前逐字节同）。**旧 SHA 与 tags 连动全部
     失效**（r66/r80/r84/r87/r91/r131 重写）；洗后 tip `6df2c28`；备份 bundle =
     `meizu20-m1/nura-git-pre-purge-20261201.bundle`（175MB，verify 过）；
-    **force-push 待用户窗口**。判据：坐标/序列号/MAC/IP/宿主路径五类串
+    **force-push 已执行（2026-12-01 用户窗口）**：master + r66/r80/r84/r87/r91/r131
+    六 tags 全部重写推送，`git ls-remote` 逐项对上（旧提交在 GitHub 侧按旧 SHA
+    直达直至服务端 GC）。判据：坐标/序列号/MAC/IP/宿主路径五类串
     `git log --all -S'<串>'` 必须全 0；旧大件路径 `git rev-list --objects
     --all | grep` 必须全 0。
 
