@@ -49,7 +49,7 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
 出帧调研无卡——随下轮立项再立）
 ```
 
-## ▶ 下会话排面（2026-12-01 更新）：**音频 P1.5 ✅ 收官（mic 非零、根因 = PDM 2.4MHz；VA 宏 + TX3 BE + intf VA/TX0；device r99 上游双麦）；同日「历史残留清零」轮 ✅（插桩 revert / DTS 判词 / tplg 归档 / artifacts 归位 / 文档翻案）；meizu20-tools GNSS/指南针页 ✅ r34 收官**
+## ▶ 下会话排面（2026-12-01 更新）：**音频 P1.5 ✅ 收官 + 残留清零轮 ✅ 已上机（#175 + r174 模块 + ESP v118 + mu-r173；mic 非零 103447/max 473，failed=0）；meizu20-tools GNSS/指南针页 ✅ r34 收官**
 
 ### 音频 P1.5 ✅ 收官（2026-12-01）——mic 非零；同日完成「历史残留清零」轮
 - **成果**：`arecord -D hw:MEIZU20,2` 出非零样本（10s：nonzero 73082 / max 5806 /
@@ -73,6 +73,11 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
   （勿日用，用途 = tx 宏 probe oops 救砖；见 `artifacts/README.md`），旧 mu/ESP
   中间件已清；⑥文档 = AUDIO-METHOD §0/§1.1/§1.2/§1.3/§2.1/§2.4/§2.5/§7/§8/§9/§10
   翻案（「mic 域 = TX 宏」判词作废，「stock 录音 = SWR 域」判词作废）。
+- **上机验收（2026-12-01，双腿升级）**：**#175 + r174 模块 + ESP v118**（recovery_a
+  读回 `f0000c3d` ✓）+ mu-r173 未动（DTB 逐字节同 `95e0d659` ⇒ 免重编）；failed=0；
+  插桩日志 0 条（模块 `strings` 也无 probe 串）；mic 4s nonzero **103447 / max 473**；
+  播放钉值 RCV 375/3 + SPK 409/3 + stream 12740（route 日志）；默认 sink=meizu-spk /
+  默认 source=Mic1；`TX DMIC` 控件 0 个（tx 宏不在卡内，与判词一致）。
 - **复燃/坑册**：mic 探针 = `tools/audio/mic-probe.sh`（判据只认样本统计，WAV
   满长不算）；换 tplg 必须 reboot（unbind/rebind 拓扑重载路径结构性坏）；`/dev/mem`
   直写 LPASS 宏寄存器 = 整机复位；事故（tx 宏 probe 顺序 oops 卡早期 systemd）=
@@ -138,7 +143,7 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
 - **渲染** = 8ms 墙钟 Timer + 角速度前馈 + 比例修正（`FrameAnimation` 在用户会话里**不触发**，r27-r31 冻盘事故）；**2D 表盘**（3D 倾斜版用户嫌丑已撤）；独立控件 `CompassDial.qml`（Canvas 刻度画一次 + 环形字母 + 固定指针）。
 - **两支气泡水平仪**：左=竖直（pitch，气泡方向已翻正）、底=横（roll），**管长填满槽位 = 罗盘直径**、贴边、无文字。
 - **GPS 开关已实证非摆设**：开 → MM `Enabled=70` 且 GGA 时间戳每 5s 前进（引擎在跑）；关 → `64`、GGA 冻结（引擎停）。位置 = MM `gps-nmea` 解析 GGA + 3s staleness（旧值不谎报）+ WGS-84/GCJ-02 双 datum。
-- 在机 = **#164 + r163 + v115 + mu-r163 + device r97 + fw r4 + tools r44 + iio 3.9-r8**（内核/设备包零改动）。残面 = 北斗星座分解挂待办（QMI LOC SV info 路线）。详见 `docs/gnss-compass-page-card-20261201.md`。
+- 在机 = **#175 + r174 + v118 + mu-r173 + device r99 + fw r4 + tools r44 + iio 3.9-r8**（音频残留清零轮后；GNSS/tools 零回归）。残面 = 北斗星座分解挂待办（QMI LOC SV info 路线）。详见 `docs/gnss-compass-page-card-20261201.md`。
 ## 现态（2026-11-30 深夜 **GPS 轮 ✅ 收官（device r97 + temp/modemmanager）：GNSS 端到端打通（标准路线）**——ModemManager 下游补丁解锁 AFW 门并把 position-report 合成 NMEA，`mmcli --location-get` / geoclue `modem-gps` 出真 fix（**冷启动实测通过**：qrtr-wait 单元把 MM 推迟到 LOC 服务注册后，能力表首探即含 GPS）；XTRA 星历由 `meizu-gnss-xtra` oneshot 注入（boot 90s / 12h）。在机 = **#164 + r163 + v115 + mu-r163 + device r97 + modemmanager 1.25.95_git20261130-r1（temp 补丁版） + fw r4 + tools r19 + iio 3.9-r8**。⚠ **GPS 必须有天空视野**：室内深处 SNR 恒 0（环境非故障），XTRA 只解决星历/时间。详见「▶ 下会话排面 · 主件 A」。
 ## 现态·历史（2026-11-30 深夜 **音频轮 P0+P1 上机态收官（r163/v115/mu-r163/#164）——录音数据面历史首次全通，遗留 MM3 TX3 -EIO 一件**：详见「▶ 音频轮」节（排面下方）。在机 = **#164 + r163 + v115 + mu-r163 + device r93 + fw r4 + tools r19 + iio 3.9-r8 + failed=0**；播放面零回归（PA + meizu-spk + route 375/3 钉值 intact）；四摄照旧出帧（相机线零接触）。
 ## 现态·历史（2026-11-29 晚 **5E9 景深轮 ✅ 首帧一次通过（r161/v113/mu-r161/#162）——四摄全齐全出帧**：S3 后置景深 s5k5e9yx04 全案收官（无人值守授权内）：bin 全档 dataType 面闭环（**5E9 全 bin 159 条 8-bit**；stream-on = `0x0101←0x03` 先 + `0x0100←0x01` 双 CCI_REG8 顺序不可换；无 patch/FIFO 窗/PLL kick）+ stock FDT 节点级解析（**cci1 m0 = gpio114/115 普通 cci_i2c mux**[上游 cci1_0_default 原样；与 GD2 m1=208/209 aon_cci 同控制器异 master 异 pin 域]；MCLK3=tlmm103/RESET=tlmm119/轨 vio=pm8008i_l6+vdig=pm8008j_l1+vana=pm8008i_l4/csiphy1 DPHY 2-lane 876.8M→438.4M）→ s5k5e9yx04.c + DT + CONFIG [fork `5f2d27f6506c` + pmaports `6be48f2`/`c1d3a34`] → **#162 实测命中**（读回 `0fc33654`/`ea9fe5bd` 双精确 + failed=0）→ **probe 首发命中 0x559b** → **cam-shot-5e9 rc=0 满帧 6,314,112B**（bpl 3248=16 对齐×1944；settle=30 spec lane_mask=0x83 num_data=2；一次通过零包墙 = 8-bit 头号坑规避成功）+ 3P9 回归 30/30 满帧。CFA 初始 SRGGB10 挂用户窗眼判。**拼车取证改判（GD2 GUI 红→绿）**：libcamera 0.8.0 RGGB/CSI2 静态路径源码级+精确重放级**双排除结构性 bug**（DebayerCpu 10P 四格式分支纯红图全正确/statsGBRG10PLine0 自洽/GD2 raw 四位置统计健康/pmOS 三 patch 不触）→ **不打无实证补丁（禁猜律）**；真凶 = 用户窗一次 GUI 日志（LIBCAMERA_LOG_LEVELS=Debayer:DEBUG）；取证坑 = 外部 sudo/runuser 无法复刻 logind 会话（QtMultimedia 恒「Failed to find any cameras」）+ wayland socket = wayland-1。**残面（11-29 深夜用户实测更新）**：**GD2+5E9 GUI 拍摄红↔绿双向互换**（srggb 两颗全坏/gbrg 两颗正常；直采 raw 健康；静态几何已排除 → 真凶在 AWB gains/CCM 动态链）——用户拍板**放以后优化待办**（复燃 = ①GUI 日志 format+gains ②stock chromatix/tuned bin 参数）；5E9 CFA 四变体眼判与此合并同治 + AE/AWB yaml 四颗同治（以后）+ GN5 AF（以后）。坑册 = 新驱动未编译自检即 bump = 白死一跑（ORIENTATION_BACK 常量名/enum_frame_size index 遍历/get_selection 三处）。在机 = **#162 + r161 + v113 + mu-r161 + device r90 + fw r4 + tools r19 + iio 3.9-r8 + failed=0**。详录 = experiment-log（一百四十一）。

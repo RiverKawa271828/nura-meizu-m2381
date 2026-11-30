@@ -85,7 +85,7 @@ XBL → ABL → boot_b: Mu-UEFI (m2381Pkg) ──送核──→ 主线内核 (E
 为什么长这样、每件镜像内部是什么 → **[docs/DESIGN.md](docs/DESIGN.md)**（启动链原理与镜像解剖）；
 启动链完整逆向（stock ABL 反汇编级结论、为什么直刷必死、Mu/BootShim 如何工作、在你设备上的复现指南）→ **[docs/BOOT-CHAIN-RE.md](docs/BOOT-CHAIN-RE.md)**。
 
-## 硬件状态（2026-12-01 @ 现役音频线 #166/r174 候选；本表只保现态，进度叙事在私有工作区 experiment-log）
+## 硬件状态（2026-12-01 @ 现役 #175 / r174 + ESP v118；本表只保现态，进度叙事在私有工作区 experiment-log）
 
 **✅ 可工作**
 显示（OLED，60–144Hz 多档刷新 + 背光/自动亮度）｜触控｜GPU 加速｜WiFi 双频含 5G（睡眠保连接

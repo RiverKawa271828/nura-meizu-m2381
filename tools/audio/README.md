@@ -27,3 +27,5 @@ SectionDevice —— 其 mic 修复是「设备出现」级[SteamOS 缺 conf.d �
    的 `0xC0-0xCC`（SWR_DMICn_CTL）流中显示 `XXXXXXXX` = 不可读（volatile/mark_dirty 待解）
    ——该宏已不在卡内，仅作 WCD/通话链复燃时的参考。
 7. **devsh 长链吞尾 / 卡移除时会话死**：关键命令分步跑，长任务后台 + 落盘再拉。
+8. **开机后首次 arecord 可能 EBUSY**（wireplumber/PA 正在枚举设备，PCM 处于瞬时占用）；
+   `pcm2c/sub0/status` = `closed` 时重试一次即通，不是驱动/拓扑故障（2026-12-01 实测）。
