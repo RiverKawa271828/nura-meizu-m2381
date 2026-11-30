@@ -49,6 +49,14 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
 
 ## ▶ 下会话排面（2026-12-01 凌晨更新）：**meizu20-tools GNSS/指南针页 ✅ 已落地（r20：GPS 开关 + 实时罗盘 + WGS-84/GCJ-02 双 datum），待用户真机眼判；音频 P1.5（MM3 TX3 -EIO）继续并列**
 
+### 音频 P1.5 半程档（2026-12-01 深夜；在机 = #166 + r168 模块 + mu-r164 + ESP v117 + device r97）
+- **★三个真根因已定谳并修（fork f04472876bbd 系）**：①主线 `lpass-tx-macro` **从不使能 PDM 时钟**（`SWR_DMICn_CTL` bit0；VA 宏与 stock techpack 都写）②把 `TX DMICn` 由 `INPUT` 改 `ADC_E` ⇒ DAPM 里 sink 无输入 ⇒ **整条采集路径不上电**（已改回 INPUT；时钟使能改挂既有 `TX DECn MUX` 电源事件 = stock `lpass_cdc_tx_macro_enable_dmic` 同形，DMIC 号从 `INP_MUX_ADC_MUXn_CFG0` bits7:4 读）③VA 宏 `DMIC_CFG(0x94) bit7` = **全局 DMIC 复位**默认置位（实测 0x80）⇒ 压掉 enable 位；已在 va probe 释放（实测转 0x00）。
+- **上机实态**：DAPM 路径已正确上电（FE3/MCLK/DEC/AIF 全 On，`0x480=0x24`）、divider 已落 DIV4（`0xC0=0x04`）、`vdd-micb` 偏压使能；**残墙 = `0xC0` bit0 写了不落**（插桩 `r1=1 v1=0x4 r2=1 v2=0x4`；该寄存器 volatile，回读即 HW 真值）。
+- **★新判据（决定性）**：同窗口对拍 GPR 流 —— **MM4(VA) 有 APM 响应（`src=6064 ... 0x05001005`），MM3(TX3) 一条都没有**（只有 PRM 时钟投票）⇒ DSP 侧 TX3 端口根本没起；而 tx 宏 hw_params 确实跑了（`0x480` rate/CLK_EN 落位）。⇒ **墙已从 codec 转到「tplg TX3 设备子图 / DSP 端口」域**（上一轮「intf 已排除」需在新现场重验）。
+- **事故与恢复（重要）**：①r164 首版驱动 probe 顺序 bug（`tx->dev` 未赋值就解引用）⇒ 模块 autoload oops + cmdline `oops=panic` ⇒ **整机卡死在早期 systemd**（USB/WiFi/fastboot 全无，连试三次）；journal 铁证 `NULL pointer dereference at 00000000000002b0`（= `struct device.of_node` 偏移）。②救活路径 = 应急 Mu（DTB 里 tx 宏节点 `status=disabled`，`artifacts/mu-rescue-txoff-469a7708.img` 诊断件勿日用）→ 起来装修好的 apk → 刷回正式件。③**`/dev/mem` 直写 LPASS 宏寄存器会整机复位**（poke `0x6ae00c0` 实弹一次，uptime 归零）⇒ 宏寄存器只走 regmap/debugfs 或驱动侧。
+- **记忆**：`lpass-tx-macro-two-traps-probe-order-dapm-adc` / `lpass-macro-devmem-write-resets-device`。
+- **下一步（点名制）**：a) q6apm/q6apm-dai 插桩抓 MM3 的 GPR **发送**侧（现只有 RX），确认 graph/port start 是否发出、是否被拒；b) tplg TX3 设备子图单变量变体（intf / BE id / device IID）重验；c) 退路 = mic 走 VA 域（VA 采集数据面已通，仍需 VA DMIC 真数据）。
+
 ### 主件 A = ~~灭屏后 MDP 时钟不关~~ ✅ 已收口（11-30，翻案：测量工件，**不是缺陷**）
 - **判词**：原读数来自 `clk_summary` **自扰动**——`clk_summary_show → clk_pm_runtime_get_all → mdss_runtime_resume → clk_bulk_enable` 临时拉起 mdss 使能 mdp/pll，读完 put → `mdss_runtime_suspend` 回落（ftrace 双栈实证：enable 栈顶 = `cat` 进程，disable = kworker）。同一时刻 **per-clock 计数器（无副作用）= 0/0**：`mdp_clk / mdp_clk_src / lut / vsync / byte0 / pclk0 / esc0 / disp_cc_pll0` 全 0，`ae00000/ae01000/ae94000/ae95000` 全 suspended。⇒ **MDP 无泄漏，0.4W 差额头号嫌疑作废**；`clk_ignore_unused` 只跳过 boot 期 disable_unused 扫描、不增加计数，摘它对本项无意义。
 - **纪律（新增，长期有效）**：空闲/功耗取证**禁读 `clk_summary`**（自扰动），只用 per-clock `clk_enable_count/prepare_count`（逐个 cat）或 ftrace/kprobe。注意 clk tracepoint 只在 0↔1 边沿触发，计数已 >0 时须用 kprobe（`p:xxx func` + `stacktrace` trigger）。
