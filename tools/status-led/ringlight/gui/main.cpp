@@ -57,11 +57,18 @@ extern "C" {
 #include <QTime>
 #include <QObject>
 #include <QTimer>
+#include <QElapsedTimer>
 #include <QNetworkInterface>
 #include <QAbstractSocket>
+#include <QJsonArray>
+#include <QJsonDocument>
+#include <QJsonObject>
+#include <QJsonValue>
+#include <QMap>
 #include <algorithm>
 #include <atomic>
 #include <cmath>
+#include <cstdio>
 
 static const QString MODE_PATH = QStringLiteral("/var/lib/ringlight/mode");
 static const QString SENSOR_PATH = QStringLiteral("/var/lib/ringlight/sensor");
@@ -678,42 +685,105 @@ public:
 	}
 
 	Q_INVOKABLE void refresh() {
-		QVariantList list;
-		for (const QNetworkInterface &ifc : QNetworkInterface::allInterfaces()) {
-			const QNetworkInterface::InterfaceFlags flags = ifc.flags();
-			if (flags & QNetworkInterface::IsLoopBack)
-				continue;
+		/* QNetworkInterface returned 0 interfaces and `ip -j` JSON came back
+		 * empty inside the app (2026-12-01) while `ip route` worked, so use
+		 * the plain -o text output on the same QProcess path. */
+		auto run = [](const QStringList &args) -> QByteArray {
+			QProcess p;
+			p.start(QStringLiteral("ip"), args);
+			if (!p.waitForFinished(3000))
+				return {};
+			return p.readAllStandardOutput();
+		};
+		const QByteArray addrOut = run({QStringLiteral("-o"), QStringLiteral("addr"),
+						QStringLiteral("show")});
+		const QByteArray linkOut = run({QStringLiteral("-o"), QStringLiteral("link"),
+						QStringLiteral("show")});
 
-			QString ipv4, ipv6;
-			for (const QNetworkAddressEntry &e : ifc.addressEntries()) {
-				if (e.ip().protocol() == QAbstractSocket::IPv4Protocol && ipv4.isEmpty())
-					ipv4 = e.ip().toString() + "/" + QString::number(e.prefixLength());
-				else if (e.ip().protocol() == QAbstractSocket::IPv6Protocol
-					 && !e.ip().isLinkLocal() && ipv6.isEmpty())
-					ipv6 = e.ip().toString() + "/" + QString::number(e.prefixLength());
+		QMap<QString, QVariantMap> byName;
+		QStringList order;
+		auto ensure = [&](const QString &name) {
+			if (!byName.contains(name)) {
+				QVariantMap m;
+				m.insert(QStringLiteral("name"), name);
+				m.insert(QStringLiteral("state"), QString());
+				m.insert(QStringLiteral("ipv4"), QString());
+				m.insert(QStringLiteral("ipv6"), QString());
+				m.insert(QStringLiteral("mac"), QString());
+				byName.insert(name, m);
+				order << name;
 			}
-			if (ipv4.isEmpty() && ipv6.isEmpty())
-				continue;
+			return byName.value(name);
+		};
 
-			QString state = (flags & QNetworkInterface::IsUp) ? QStringLiteral("up")
-									 : QStringLiteral("down");
-			if (flags & QNetworkInterface::IsRunning)
-				state += QStringLiteral(", running");
-			QFile op(QStringLiteral("/sys/class/net/") + ifc.name()
-				 + QStringLiteral("/operstate"));
+		const QRegularExpression linkRe(QStringLiteral(
+			"^\\d+:\\s+([^:]+):\\s+<([^>]*)>.*?state\\s+(\\S+)"));
+		const QRegularExpression macRe(QStringLiteral("link/ether\\s+([0-9a-fA-F:]{17})"));
+		for (const QByteArray &line : linkOut.split('\n')) {
+			const QString l = QString::fromLatin1(line);
+			const QRegularExpressionMatch m = linkRe.match(l);
+			if (!m.hasMatch())
+				continue;
+			QString name = m.captured(1).trimmed();
+			/* "qmapmux0.0@rmnet_ipa0" -> "qmapmux0.0" (addr lines use the
+			 * bare name). */
+			if (name.contains('@'))
+				name = name.left(name.indexOf('@'));
+			if (m.captured(2).contains(QStringLiteral("LOOPBACK")))
+				continue;
+			QString st = m.captured(3);
+			if (st == QStringLiteral("UNKNOWN")
+			    && m.captured(2).contains(QStringLiteral("UP")))
+				st = QStringLiteral("up");
+			QVariantMap e = ensure(name);
+			e.insert(QStringLiteral("state"), st);
+			const QString mac = macRe.match(l).captured(1);
+			if (!mac.isEmpty())
+				e.insert(QStringLiteral("mac"), mac);
+			byName[name] = e;
+		}
+
+		const QRegularExpression addrRe(QStringLiteral(
+			"^\\d+:\\s+(\\S+)\\s+(inet6?)\\s+(\\S+)/(\\d+)(.*)$"));
+		const QRegularExpression scopeRe(QStringLiteral("scope\\s+(\\S+)"));
+		for (const QByteArray &line : addrOut.split('\n')) {
+			const QString l = QString::fromLatin1(line);
+			const QRegularExpressionMatch m = addrRe.match(l);
+			if (!m.hasMatch())
+				continue;
+			const QString name = m.captured(1);
+			if (name == QStringLiteral("lo"))
+				continue;
+			const QString fam = m.captured(2);
+			const QString addr = m.captured(3) + "/" + m.captured(4);
+			const QString scope = scopeRe.match(m.captured(5)).captured(1);
+			QVariantMap e = ensure(name);
+			if (fam == QStringLiteral("inet")
+			    && e.value(QStringLiteral("ipv4")).toString().isEmpty())
+				e.insert(QStringLiteral("ipv4"), addr);
+			else if (fam == QStringLiteral("inet6")
+				 && scope == QStringLiteral("global")
+				 && e.value(QStringLiteral("ipv6")).toString().isEmpty())
+				e.insert(QStringLiteral("ipv6"), addr);
+			byName[name] = e;
+		}
+
+		QVariantList list;
+		for (const QString &name : order) {
+			QVariantMap e = byName.value(name);
+			/* Prefer the operational state from sysfs (link state is admin). */
+			QFile op(QStringLiteral("/sys/class/net/") + name + QStringLiteral("/operstate"));
 			if (op.open(QIODevice::ReadOnly)) {
 				const QString o = QString::fromLatin1(op.readAll()).trimmed();
-				if (!o.isEmpty())
-					state = o;
+				/* "unknown"/"dormant" is normal for virtual netdevs; keep the
+				 * admin link state (UP/DOWN) we parsed from `ip -o link`. */
+				if (o == QStringLiteral("up") || o == QStringLiteral("down"))
+					e.insert(QStringLiteral("state"), o);
 			}
-
-			QVariantMap m;
-			m.insert(QStringLiteral("name"), ifc.name());
-			m.insert(QStringLiteral("state"), state);
-			m.insert(QStringLiteral("ipv4"), ipv4);
-			m.insert(QStringLiteral("ipv6"), ipv6);
-			m.insert(QStringLiteral("mac"), ifc.hardwareAddress());
-			list.append(m);
+			if (e.value(QStringLiteral("ipv4")).toString().isEmpty()
+			    && e.value(QStringLiteral("ipv6")).toString().isEmpty())
+				continue;
+			list.append(e);
 		}
 		std::sort(list.begin(), list.end(),
 			  [](const QVariant &a, const QVariant &b) {
@@ -753,6 +823,7 @@ public:
 		}
 		m_dns = dns.join(QStringLiteral(", "));
 		m_updated = QTime::currentTime().toString(QStringLiteral("HH:mm:ss"));
+		m_interfaces = list;
 		emit changed();
 	}
 
@@ -769,6 +840,38 @@ private:
 
 int main(int argc, char **argv) {
 	QGuiApplication app(argc, argv);
+	/* Headless diagnostic for the Network page: prints exactly what NetCtl
+	 * would hand to QML (interfaces + route + DNS) and exits. */
+	if (argc > 1 && QString::fromLocal8Bit(argv[1]) == QStringLiteral("--dump-net")) {
+		auto timed = [](const QStringList &args) {
+			QElapsedTimer et; et.start();
+			QProcess p; p.start(QStringLiteral("ip"), args);
+			const bool ok = p.waitForFinished(5000);
+			const QByteArray out = p.readAllStandardOutput();
+			fprintf(stderr, "probe %s: ok=%d rc=%d ms=%lld len=%d\n",
+				qPrintable(args.join(' ')), ok, p.exitCode(),
+				(long long)et.elapsed(), (int)out.size());
+		};
+		timed({QStringLiteral("-o"), QStringLiteral("addr"), QStringLiteral("show")});
+		timed({QStringLiteral("-o"), QStringLiteral("link"), QStringLiteral("show")});
+		fprintf(stderr, "PATH=%s\n", qPrintable(qEnvironmentVariable("PATH")));
+		NetCtl n;
+		const QVariantList l = n.property("interfaces").toList();
+		fprintf(stderr, "NetCtl dump: %d interfaces\n", (int)l.size());
+		for (const QVariant &v : l) {
+			const QVariantMap m = v.toMap();
+			fprintf(stderr, "  %s [%s] ipv4=%s ipv6=%s mac=%s\n",
+				qPrintable(m.value(QStringLiteral("name")).toString()),
+				qPrintable(m.value(QStringLiteral("state")).toString()),
+				qPrintable(m.value(QStringLiteral("ipv4")).toString()),
+				qPrintable(m.value(QStringLiteral("ipv6")).toString()),
+				qPrintable(m.value(QStringLiteral("mac")).toString()));
+		}
+		fprintf(stderr, "route=%s\ndns=%s\n",
+			qPrintable(n.property("defaultRoute").toString()),
+			qPrintable(n.property("dns").toString()));
+		return 0;
+	}
 	QCoreApplication::setOrganizationName(QStringLiteral("meizu20"));
 	QCoreApplication::setApplicationName(QStringLiteral("meizu20-tools"));
 	QQmlApplicationEngine engine;
