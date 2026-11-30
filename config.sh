@@ -45,12 +45,12 @@ PKG_FIRMWARE="firmware-meizu-meizu20"
 APK_DIR="${NURA_APK_DIR:-$PMB_WORK/packages/edge/aarch64}"   # 随 PMB_WORK 推导（CI 重定向 /mnt 时自动跟随）
 
 # ---- 现役版本（随每个发布轮更新）----
-REL_LINUX_PKGREL="173"     # ★r173 已上机（mic 非零墙破，2026-12-01）：VA PDM 2.4MHz（DIV4）= stock TX 录音时钟；r171/r173 模块 .ko 逐字节相同（r173 只换 DTB）；同日 r165-r171 均音频 P1.5 中间件（tx 宏 DMIC 使能/DEC 事件/VA 全局复位/插桩），fork tip 见 git log
+REL_LINUX_PKGREL="174"     # ★r174 = 音频残留清零（2026-12-01）：三件 P1.5 插桩 revert（f04472876bbd/16413a7ee4af/8c803b298fd1 → fork 0e1ad129387b），行为修复全留；DTS 仅注释定稿（DTB 与 r173 逐字节同 95e0d659）⇒ Mu 免重编；r173 = mic 非零墙破（VA PDM 2.4MHz = stock TX 录音值）
 REL_DEVICE_PKGREL="99"     # r99 = 上游 UCM pattern 双麦（Mic1=VA DMIC0 / Mic2=VA DMIC1 两个 SectionDevice，单声道、桌面/profile 选一个；PA profiles HiFi (Mic1/2, Speaker/Earpiece) 实测）；r98 = 单链 tplg 4f1f5efd 固化 + route VA DMIC1；r97 = meizu-gnss-qrtr-wait；r96 = GNSS 标准路线收尾（MM 补丁 + xtra）；r93-r95 = tplg 音频轮/自研 loc 过渡件；r90-r92 = flashlight/tplg 中间版；更早留档
 REL_FW_PKGREL="4"          # r4 = 11-19 蜂窝复燃轮上机（+modem_pr mcfg/so 158 件，pmaports f2885ef；已随 r131 发布）
-REL_MU_IMG="$NURA_ROOT/artifacts/mu-r173-a4d74857.img"     # 在机 = mu-r173（mic 非零达成：qcom,dmic-sample-rate=0x00249F00=2.4MHz；boot_b readback a4d74857 逐字节 ✓）；mu-r172 / mu-r171 / mu-r164 / mu-rescue-txoff-469a7708 = 中间件/回滚/诊断件（下轮归位）
-REL_ESP_IMG="$NURA_ROOT/artifacts/esp-recovery-v117.img.gz"  # v117 = r165 ESP（裸 0c99b244/gz 1e42a192，在机）；v116 = r164 ESP（裸 059539fc）；v115 = r163 留档（裸 e033758e）
-REL_KERNEL_VER="#166"      # 在机实绩（ESP v117 内核）；r173 = 只换 DTB（mu-r173）未换内核，仍 #166
+REL_MU_IMG="$NURA_ROOT/artifacts/mu-r173-a4d74857.img"     # 在机 = mu-r173（mic 非零达成：qcom,dmic-sample-rate=0x00249F00=2.4MHz；boot_b readback a4d74857 逐字节 ✓）；r174 的 DTB 与它逐字节相同（95e0d659）⇒ 本轮不重编 Mu；mu-rescue-txoff-469a7708 = 诊断件（勿日用，见 artifacts/README.md）
+REL_ESP_IMG="$NURA_ROOT/artifacts/esp-recovery-v118.img.gz"  # v118 = r174 ESP（裸 f0000c3d/gz 127b0818，待上机）；v117 = r165（裸 0c99b244/gz 1e42a192，上一代在机）；v115 = r163 留档（裸 e033758e）
+REL_KERNEL_VER="#175"      # 期望代际（KBUILD_BUILD_VERSION = pkgrel+1 ⇒ r174 → #175；上机实测为准）；r173 只换 DTB 未换内核（在机曾 #166）
 
 # ---- 回滚锚 ----
 # 已删（2026-10-13 用户拍板：T 时代旧版 bug 多，不再回滚）；rollback.sh 一并删除。

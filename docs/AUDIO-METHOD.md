@@ -375,8 +375,9 @@ wm_adsp 算法控件零暴露（Protect Lite 自主运行）⇒ 纯用户态切 
    pulse 对 verb 里每个映射走 alsa-lib UCM PCM 前缀探针
    （`plug:SLAVE='_ucmNNNN.hw:MEIZU20,2'`），裸 `hw:0,2` 能开而前缀路径开不了
    （ENOENT）⇒ n_mappings=0 ⇒ `Failed to find a working profile` ⇒ **整卡从
-   桌面消失**。Mic 段两次被这个机制打出局。复活条件（写死在 HiFi.conf 注释）：
-   数据面真出样本 + 前缀打开验证过 + **独立 verb**（不塞进 HiFi）。
+   桌面消失**。Mic 段两次被这个机制打出局。复活条件（r99 实测后修订）：
+   **数据面真出样本** + 前缀打开验证过——不必独立 verb（r99 的 Mic1/Mic2 就在
+   HiFi 内，profile 正常；早期的失败是数据面未通时的连带）。
 3. **UCM csets 与 route 钉值互锁**：pulse 每次 enable profile 都重放
    EnableSequence——UCM 里钉什么，工作点就漂回什么。解法 = 两头同值（UCM
    EnableSequence 与 route 脚本钉同一组直驱值）+ route 的漂移重钉环

@@ -38,6 +38,8 @@ script/          build-kernel / build-device / build-esp / build-mu / build-root
                  + pmbootstrap-meizu.sh（wrapper，官方工具组合器）+ 配套 cfg
 tools/           make-esp-recovery.sh + devsh/devpush/devpull（设备通道三件）
                  + abl-re/（启动链逆向复现脚本；配套 docs/BOOT-CHAIN-RE.md）
+                 + audio/（mic-probe.sh 判据探针 + meizu20.m4 生产拓扑 +
+                   tplg-build.sh 机侧构建 + MEIZU20-tplg-r98.bin）
 docs/FLASHING.md 刷机教程（每步带验证点）——动手前必读
 docs/PIPELINE.md 构建管线 + Phase-2 发布清单
 MANIFEST.md      现役产物表 + 已知非回归失败（首 boot 看到别慌的三件）
