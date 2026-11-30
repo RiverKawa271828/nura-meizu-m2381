@@ -51,6 +51,20 @@
 - GPS 关：`Enabled` 70 → 64（GPS bit 清掉，其余不动），notice「GPS off (cell-id location untouched)」。
 - 页面 QML 无 TypeError/引用错误（Kirigami/FormCard/Icon.Label 全解析通过）。
 
+## 4.5 · r21 补段（用户真机反馈：动画卡顿 + 与安卓机差 14°）
+
+- **卡顿根因 = rotv 只有 5 Hz**（实测 census：rotv 5 Hz / mag·accel·gyro 各 25 Hz；
+  libssc 的 `sample-rate` 是只读属性，改不了）。修 = ①C++ 一阶低通（unwrapped，α=0.55）
+  去抖 ②QML `Behavior` 从定长 `RotationAnimation` 改 **`SmoothedAnimation`**
+  （velocity 600 / maximumEasingTime 260）——每来一个样本重定目标，不再「走完-停-再跳」。
+- **14° 偏差取证**：写探针对比 `rotv` 与原始磁力计（`atan2`），关系恒定
+  （静止 12s 内 rotv 70.0 / mag 派 291.1，差恒 -221°≡+139°→换轴向后 = rotv 与 mag 自洽），
+  **不是 libssc 算法 bug**；偏差来自 ADSP 磁北参考 + 本机装配/校准偏置 + 两机并排互扰/赤纬。
+  处置 = 新增**用户校准**：罗盘下方「Set current direction as north」把当前朝向钉成北
+  （offset 存 QSettings，持久）+「Reset offset」；另建议先画 ∞ 字做 ADSP 磁校准。
+- 经纬度偏差：WGS-84 组是 GNSS 原始，国内地图/安卓机通常显示 GCJ-02，
+  对拍要用页面的 **GCJ-02 组**；±5m 级差异属正常 GPS 误差。
+
 ## 5 · 残面
 
 - 用户真机会话眼判：页面观感（罗盘大小/字号）、开关手感、户外真 fix、GCJ-02 与国内地图对拍。

@@ -148,10 +148,15 @@ FormCard.FormCardPage {
 			id: outerRing
 			anchors.fill: parent
 			rotation: -compassItem.head
+			// rotv reports at 5 Hz: a fixed-duration rotation animation
+			// lands, stops and jumps again (looked janky). SmoothedAnimation
+			// retargets on every sample instead, so the dial keeps moving
+			// continuously; wrapping is handled in C++ (angle_norm).
 			Behavior on rotation {
-				RotationAnimation {
-					direction: RotationAnimation.Shortest
-					duration: Kirigami.Units.shortDuration
+				SmoothedAnimation {
+					velocity: 600
+					maximumEasingTime: 260
+					reversingMode: SmoothedAnimation.Immediate
 				}
 			}
 
@@ -217,6 +222,30 @@ FormCard.FormCardPage {
 		visible: !gnssctl.compassReady
 		type: Kirigami.MessageType.Information
 		text: qsTr("Compass sensor not ready")
+	}
+
+	// calibration: the ADSP azimuth is magnetic-north relative plus this
+	// unit's own mount/calibration bias — pin it once against a known north
+	FormCard.FormCard {
+		FormCard.FormButtonDelegate {
+			text: qsTr("Set current direction as north")
+			description: qsTr("Point the phone at north, then tap — offset is remembered")
+			icon.name: "crosshairs"
+			onClicked: gnssctl.setNorth()
+		}
+		FormCard.FormTextDelegate {
+			text: qsTr("Heading offset")
+			description: Math.abs(gnssctl.headingOffset) < 0.05
+				? qsTr("none (raw sensor north)")
+				: (gnssctl.headingOffset > 0 ? "+" : "")
+					+ gnssctl.headingOffset.toFixed(1) + "°"
+		}
+		FormCard.FormButtonDelegate {
+			text: qsTr("Reset offset")
+			visible: Math.abs(gnssctl.headingOffset) >= 0.05
+			icon.name: "edit-reset"
+			onClicked: gnssctl.resetNorth()
+		}
 	}
 
 	// ---- bottom: the data ----------------------------------------------
