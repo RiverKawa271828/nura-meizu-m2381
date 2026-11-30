@@ -74,6 +74,11 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
 - **需求（用户原话）**：meizu20-tools 里加一个小工具——显示当前经纬度 + 海拔、可关闭 GPS、**指南针随手机转动**，下方显示经纬/海拔。
 - **数据面已就绪（本轮完成）**：位置 = geoclue `org.freedesktop.GeoClue2`（modem-gps 源，实测出 fix）；GPS 开关 = ModemManager 标准 D-Bus（`mmcli -m any --location-disable-gps-raw --location-disable-gps-nmea`，只关 GPS 不动 3GPP/IP；或 `Location.Setup`）。
 - **★指南针硬件事实**：stock 传感器表有 **MEMSIC MMC56x3x 磁力计**（0x15/0x16 + 未校准 0x8d/0x8e + `sns_geomag_rv` geomagnetic_rotation_vector）；**当前 pmOS 的 iio-sensor-proxy 只暴露 Accelerometer/Light/Proximity**（`HasCompass` 不在），所以下轮第一件事 = 查 libssc/iio-sensor-proxy 是否支持该磁力计（SSC 侧传感器是否枚举到、registry 是否加载）。接通 = 真指南针；不通的兜底 = GNSS course/heading（仅移动时有值）。
+- **★现成开源件盘点（用户 11-30 夜问「别自己写」，优先复用）**：
+  - **libssc 本身支持 compass/magnetometer**（设备实测 `/usr/lib/libssc.so.2` 里有 compass/magnetometer 符号）⇒ 缺的只是 iio-sensor-proxy 没报 `HasCompass`（我们的 temp/iio-sensor-proxy 已有 6 个 ssc 补丁，下轮先查这一层，可能需要再补一个 compass 暴露补丁）。
+  - **QtSensors 已装且带 `libqtsensors_iio-sensor-proxy.so` 后端**（`qt6-qtsensors 6.12.0`）⇒ 一旦 SensorProxy 有 Compass，Qt 系指南针应用**免改**直接拿到 QCompass。
+  - 候选应用：**Kompass**（KDE Invent，Kirigami/Plasma Mobile 原生，GPL；现状 = 直接读 libiio 的 lis3mdl，需改走 SensorProxy/QtSensors 或在 IIO 层出现磁力计）；**asteroid-compass**（Alpine 仓现成包 2.1.0_git20260512，AsteroidOS 默认指南针，拉 mapplauncherd/qml-asteroid）；**pinephone-compass**（GTK3，仅 LIS3MDL/AF8133J 且拉 py3-pandas，**不适用**）。
+  - 决策：**优先复用**（目标 = SensorProxy 出 Compass → asteroid-compass 或 Kompass 免写表盘；tools 页只做经纬/海拔 + GPS 开关 + 复用组件的宿主），确无合适件才自己画。
 - **实现要点**：新页 Kirigami（沿用 Main.qml → 二级页模式）；特权面 = 复用 meizu20-tools 的 pkexec 助手 + 新增 polkit action（如 `org.meizu20.tools.gnss-control`）；geoclue 读取可走 D-Bus（`/usr/libexec/geoclue-2.0/demos/where-am-i` 为行为参考）；指南针用 SensorProxy Compass 属性（若接通）或 libssc 直读。
 - **验收**：页面显示实时经纬/海拔；开关关掉后 `mmcli --location-status` 的 GPS 源消失、开回来恢复；指南针转动跟手（无磁力计时明确标注降级为 GNSS 航向）。
 
