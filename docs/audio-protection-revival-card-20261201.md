@@ -117,3 +117,18 @@
 4. 写 `CAL_R` 前先确认 DAC/SPK 处于 SPK 模式且 `Amplifier short error` 计数为 0，
    否则保护会直接静音（已踩）。
 5. 机载麦有 150 Hz HPF（§AUDIO-METHOD），THD 判据只看 ≥500 Hz 谐波。
+
+## 8. 设备侧现态（2026-12-01 收工时留档）
+
+- 在机：**#175 + r174 模块 + ESP v118 + mu-r173 + device r99 + tools r44 + iio 3.9-r8**
+- **PA 配置**：`/etc/pulse/daemon.conf` 已还原出厂默认（试验期的 10 ms 片段/
+  speex-float-10 未留下；备份 `/etc/pulse/daemon.conf.bak-20261201` 仍在）。
+  已落的持久修法只有 **`flatpak override --user --env=PULSE_LATENCY_MSEC=200
+  org.kde.elisa`**（存 `~/.local/share/flatpak/overrides/org.kde.elisa`），
+  这是「卡」的正式修法；换镜像/重装系统后要补。
+- 已装 **mpv 0.42.0**（apk，2026-12-01 用户要求做客户端对照用）。
+- `DSP_RX5/6/7` 监视输入按 stock 改过（**运行时**，重启即被驱动默认复位 →
+  P2 时必须落到 DTS/驱动/route.sh，否则每次开机都错）。
+- 音量常态 **50%**（用户明确「不压音量、修好才算」）；此态下人声有削顶杂音是
+  **已知未修**，不是回归。
+- 测试文件（zz-48/zz-48lp 等）已清；`/tmp` 下取证件可随时清。
