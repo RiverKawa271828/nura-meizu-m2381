@@ -53,9 +53,11 @@ Item {
 			? tube.x + (tube.width - width) / 2
 			: tube.x + (tube.width - width) / 2
 				+ level.fraction * (tube.width - width) / 2
+		// the vertical tube is inverted against the raw pitch sign: raising
+		// the top edge must move the bubble up (user check 2026-12-01)
 		y: level.vertical
 			? tube.y + (tube.height - height) / 2
-				- level.fraction * (tube.height - height) / 2
+				+ level.fraction * (tube.height - height) / 2
 			: tube.y + (tube.height - height) / 2
 	}
 }

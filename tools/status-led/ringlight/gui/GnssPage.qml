@@ -117,72 +117,51 @@ FormCard.FormCardPage {
 	}
 
 	// ---- middle: compass with a level on the left and one below ---------
-	// Both tubes are sized to the dial diameter and centred on it (user
-	// 2026-12-01): the left tube spans the dial's height, the bottom tube
-	// spans its width. Real accelerometer data — this page doubles as a
-	// sensor test rig.
+	// Left tube runs the dial's height and sits flush against the left edge;
+	// the bottom tube runs the dial's width and sits flush against the
+	// bottom edge (user 2026-12-01). No text readouts — the bubbles alone.
 	Item {
 		id: compassArea
 		Layout.fillWidth: true
-		Layout.preferredHeight: dial.height + compassArea.bottomH
-			+ compassArea.gap * 2 + Kirigami.Units.gridUnit * 1.2
+		Layout.preferredHeight: compassArea.dialSize + compassArea.bottomH
+			+ compassArea.gap
 
 		readonly property real sideW: Kirigami.Units.gridUnit * 1.3
 		readonly property real bottomH: Kirigami.Units.gridUnit * 1.3
 		readonly property real gap: Kirigami.Units.smallSpacing
 		readonly property real dialSize: Math.max(Kirigami.Units.gridUnit * 7,
 			Math.min(width - sideW - gap,
-				Kirigami.Units.gridUnit * 15 - bottomH - gap * 2
-					- Kirigami.Units.gridUnit * 1.2))
+				Kirigami.Units.gridUnit * 15 - bottomH - gap))
 
 		CompassDial {
 			id: dial
 			width: compassArea.dialSize
 			height: width
-			anchors.horizontalCenter: parent.horizontalCenter
 			anchors.top: parent.top
+			anchors.horizontalCenter: parent.horizontalCenter
+			anchors.horizontalCenterOffset: (compassArea.sideW + compassArea.gap) / 2
 			target: gnssctl.compassReady ? gnssctl.heading : 0
 			velocity: gnssctl.headingVel
 			available: gnssctl.compassReady
 		}
 
-		// left: pitch (front/back lean), as tall as the dial
+		// left: pitch (front/back lean), flush left, as tall as the dial
 		BubbleLevel {
 			vertical: true
 			width: compassArea.sideW
 			height: dial.height
-			anchors.right: dial.left
-			anchors.rightMargin: compassArea.gap
+			anchors.left: parent.left
 			anchors.verticalCenter: dial.verticalCenter
 			angle: gnssctl.pitch
 		}
-		Label {
-			anchors.top: dial.bottom
-			anchors.topMargin: compassArea.gap
-			width: compassArea.sideW
-			horizontalAlignment: Text.AlignHCenter
-			text: gnssctl.pitch.toFixed(0) + "°"
-			font.pixelSize: Kirigami.Units.gridUnit * 0.75
-			opacity: 0.75
-		}
 
-		// bottom: roll (left/right lean), as wide as the dial
+		// bottom: roll (left/right lean), flush bottom, as wide as the dial
 		BubbleLevel {
 			width: dial.width
 			height: compassArea.bottomH
+			anchors.bottom: parent.bottom
 			anchors.horizontalCenter: dial.horizontalCenter
-			anchors.top: dial.bottom
-			anchors.topMargin: compassArea.gap * 2 + Kirigami.Units.gridUnit * 1.2
 			angle: gnssctl.roll
-		}
-		Label {
-			anchors.top: dial.bottom
-			anchors.topMargin: compassArea.gap
-			anchors.horizontalCenter: dial.horizontalCenter
-			text: qsTr("pitch %1° · roll %2°")
-				.arg(gnssctl.pitch.toFixed(0)).arg(gnssctl.roll.toFixed(0))
-			font.pixelSize: Kirigami.Units.gridUnit * 0.75
-			opacity: 0.75
 		}
 	}
 
