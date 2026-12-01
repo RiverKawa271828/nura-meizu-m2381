@@ -7,6 +7,89 @@
 
 ---
 
+## 0. 2026-12-01 续轮进展（★保护核心启动破墙）
+
+**★核心突破**：保护核心一直没起来的原因是 **`cd CAL_STATUS` 没写**。CSPL 启动门槛
+（ROG5 主线移植实证 + 本机实测）= DSP 内存必须同时持有 `CAL_R`（7728..10454）、
+`CAL_STATUS=1`、`CAL_CHECKSUM=CAL_R+1`。缺 STATUS 时实测 `CSPL_STATE=1`、
+`CSPL_ERRORNO=0x0b`，`DSP_TX1` 输出雪花/不可用；补齐后 `CSPL_STATE=0`、`ERRORNO=0`。
+
+**校准正确写法（两种，均已实测）**
+1. 运行时：`Preload Switch=0`（DSP 停止）→ 按 `CAL_AMBIENT → CAL_R → CAL_STATUS →
+   CAL_CHECKSUM` 写（这些控件 flags=0 非 volatile，停止时只进驱动 cache 标 dirty）→
+   `Preload Switch=1` 重新加载启动，`cs_dsp_run` 前 `cs_dsp_coeff_sync_controls` 下发
+   → CSPL 启动。**运行中补写无效**（核心只在 core start 时读校准；实测运行中写
+   STATUS 后 CSPL_STATE 仍 1、ERRORNO=11）。写入顺序照 cs-amp-lib。
+2. ★持久修法（已验证 RCV）：校准直接注入 `.bin`（ROG5 生产同款）——WMDR 追加 XM
+   系数块：`offset = word×4`（28/32/36）、`type=5`（WMFW_ADSP2_XM）、`id=0xCD`、
+   块头 `ver=0x814E0000`、4 字节对齐；`word7=CAL_R`、`word8=CAL_AMBIENT`、
+   `word9..10=CAL_STATUS=1,CAL_CHECKSUM=CAL_R+1`。固件加载即带校准，零用户态时序。
+   机侧已装 `cs35l45-{spk,rcv}-dsp1-spk-prot.bin`（6240B；spk 9599/30/1/9600、
+   rcv 8626/30/1/8627），原件备份 `/root/cs35l45-bin-orig/`。判据（RCV 零运行时
+   写入）：`CAL_R=8626 CAL_AMBIENT=30 CAL_STATUS=1 CAL_CHECKSUM=8627 CSPL_STATE=0
+   CSPL_ERRORNO=0` ✓
+
+**stock 校准答案键（本型号 m2381，flyme audio-post dump）**：SPK `CAL_R=9599
+CAL_STATUS=1 CAL_CHECKSUM=9600 CAL_AMBIENT=30`；RCV `8626/1/8627/30`。
+
+**XM 字偏移（debugfs 控件表实证，`.../DSP1/controls`）**：CAL_R=7、CAL_AMBIENT=8、
+CAL_STATUS=9、CAL_CHECKSUM=10、CAL_R_SELECTED=11、CAL_SET_STATUS=12；CSPL_ENABLE=0、
+CSPL_COMMAND=1、CSPL_STATE=2、CSPL_ERRORNO=3、CSPL_TEMPERATURE=4、
+CSPL_OVERSIGHT_GAIN=5、ATTENUATION=0x4a。校准块基址 0x2800808。
+
+**DSP_TX1 路径残留（未结）**：保护跑起来后 DSP_TX1 出正常声音（不再是雪花），但
+客观测量 1 kHz 纯音仍有 **H3≈−31 dB（直驱 −49 dB）** 与 ±24/±48 Hz 边带（≈1.7% AM）；
+`CSPL_ENABLE=0` 后依旧（CSPL_STATE 仍 0，该控件是否真停待考）。`.bin` 元数据表明
+调音链 = `Equalizer + Actisonic + Rattle Distortion Limiter + Picl`（mono_mix/48k）——
+纯音「抖」很可能来自 RDL/Actisonic 的动态处理（音乐上待用户耳判）。若音乐也抖，
+下一步对照 QCOM vendor 驱动（Zenfone 8 内核 techpack/audio/asoc/codecs/cs35l45）
+多做的初始化：LDPM_CONFIG、CCM_CORE_CONTROL、DSP1 stream arbiter、CSPL params 下发。
+
+**上机现态（2026-12-01 07:40）**：SPK `DACPCM=DSP_TX1`、`DSP_RX1..8 =
+ASP_RX1/ASP_RX2/VMON/IMON/VDD_BATTMON/VDD_BSTMON/CLASSH_TGT/VDD_BATTMON`（= stock）、
+`Preload Switch=1`、CSPL_STATE=0、CAL_STATUS=1；RCV 已预载且保护核心运行（验证用）。
+`SPK ASP_TX1..4` 仍是我们旧配置（VMON/IMON/VDD_BATTMON/VDD_BSTMON），stock 是
+`DSP_TX2/Zero/Zero/Zero`。
+
+### 0.1 第二轮（2026-12-01 离线根因）：UCM 每次启用设备都把路由拉回直驱
+
+**根因**：pmOS `HiFi.conf` 的 `SectionDevice."Speaker"` EnableSequence 写死
+`cset "name='SPK DACPCM Source' 2"` / `RCV=1`。PulseAudio 每次打开 PCM（设备
+启用/空闲恢复）都会重放该序列 ⇒ **功放 DSP 被踢出音频链路**，实验室里手动切
+`DSP_TX1` 也随时被翻回去。这解释了「保护跑起来了但人声照样毛、不应该啊」。
+
+**修法（Phase A，纯用户态）**：
+- UCM 只钉 `DSP1 Firmware=Protection` + `Preload=1` + `DSP_RX1..8` 监视 mux
+  （= stock：ASP_RX1/ASP_RX2/VMON/IMON/VDD_BATTMON/VDD_BSTMON/CLASSH_TGT/
+  VDD_BATTMON）+ `SPK ASP_TX1 Source=DSP_TX2`（stock pilot）+ 音量；
+  **不再碰 DACPCM**（UCM 不能把未校准的 DSP 路径强加上去）。
+- route.sh 启动时做校准并**验证后才切 DACPCM**：
+  `Preload 1`（加载固件、创建 cd CAL_* 控件）→ `Preload 0`（停）→ 写
+  `CAL_AMBIENT=30 / CAL_R / CAL_STATUS=1 / CAL_CHECKSUM=R+1`（缓存）→ `Preload 1`
+  （重新加载+run，`cs_dsp_run` 前 sync dirty 控件）→ 验证
+  `CSPL_STATE=0 && CAL_R_SELECTED==CAL_R` → 切 `DACPCM=DSP_TX1`；失败回退直驱。
+- 运行时序列使 `CAL_SET_STATUS=2`（= stock「Set」）；纯 `.bin` 注入是 **1**
+  （「Default」），CAL_R_SELECTED 相同但来源状态不同。
+
+**stock 工作点离线对拍（stock 运行态 vs 芯片 POR，vendor cache 默认=POR）**：
+- class-H / HVLV / AUD_MEM / BST_BPE 阈值寄存器：**POR 已等于 stock 运行值**
+  （DT 里的值多为冗余重申）；LDPM：主线 patch 已写 `0x1B636` = stock。
+- BOOST_CCM/DCM/OV：stock 真值 = 主线 patch 值（0xF0000003 / 0x08710220 /
+  0x007000D0），vendor cache 表反而是旧的 —— 已排除。
+- **唯一真缺口 = `BLOCK_ENABLES2` bit13（BBPE enable）**：stock=1、我们=0
+  （POR）。ABPE（bit12）stock 也是 0。→ Phase C 候选。
+- **ASP_CONTROL2**：stock `ASP RX 字宽=32`（0x20 字段），主线按 S16_LE 配 16（待评估）。
+- **DSP1RX5/6/7** POR ≠ stock（0x20/0x28/0x3A vs 0x28/0x29/0x21）⇒ 必须由
+  UCM/route 钉死，否则保护模型的 V/I 监视输入是错的。
+
+**上游版本口径**：当前稳定 = 7.4；我们的 fork = 7.3.0-rc6。Cirrus 的 BPE
+（ABPE+BBPE）与 LDPM 补丁系列 2026-11 才进 sound tree、**排队 7.5（未发布）**。
+⇒ 本轮不 rebase；真要 rebase 目标是 7.4（顺带 UFS lane-clk 修复），BPE 届时仍
+需 backport。BBPE 的生效只差 1 个 enable 位（Phase C）。
+
+**Phase B 上机测试卡** = `docs/audio-dsp-path-test-card-20261201.md`（播放中
+DACPCM 不被拉回 + CAL_SET_STATUS=2 + THD 35/50/65% + 双音 IMD + 耳判）。
+
 ## 1. 判词（2026-12-01 实测，勿重跑）
 
 **现象**：flatpak Elisa / mpv / pacat 全部「人声发毛、颗粒、抖」；音量越大越明显。

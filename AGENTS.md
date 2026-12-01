@@ -57,6 +57,16 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
 - **已排除（勿重跑）**：数字链路（0 缺口/满 16-bit/8 路满载仍净）、重采样（48k 原生 + speex-float-10）、内容 >16 kHz（低通版同）、PA 周期粒度（50→20 ms）、增益/垫片重排、功放错误中断（short/global/boost/DSP watchdog 全 0）、PLL（仅起流 unlock）、保护环限幅（`cd ATTENUATION=0x7fffff`≈1.0 未动）。
 - **C 路现场（12-01）**：①与 stock 混音器对拍（`~/work/meizu20-m1/flyme-forensics-20261127/audio-post/mix-controlC0.txt`，418 控件）→ `DSP_RX5/6/7` 语义错（ERR_VOL/VDD_BATTMON/TEMPMON vs stock VDD_BATTMON/VDD_BSTMON/CLASSH_TGT）**已按 stock 改正**；②切 `DACPCM Source=DSP_TX1` 固件正常加载但输出**雪花噪**（纯音 fund≈0）；③再写 stock 的 `cd CAL_R=9599/CAL_CHECKSUM=9600/CAL_AMBIENT=30` → 变**静音** ⇒ 保护算法按 Re 判异常即静音，**CAL_R 必须逐机实测**；④主线 `cs35l45.c` 有 cs_dsp/HALO 与 calibration-error IRQ，但**无校准流程**，也不暴露 stock 的 `DSP Set`/`Preload`/`Boot` 控件。
 - **执行卡 = [docs/audio-protection-revival-card-20261201.md](docs/audio-protection-revival-card-20261201.md)**（步骤/判据/仪器 `tools/audio/thd-probe.sh` 全在内）；**用户已明确「不压音量、修好才算」**，别用降音量当交付。
+- **★下轮已排（2026-12-01 离线轮产出）= 上机验证 DSP 保护路径**：根因 =
+  pmOS UCM 每次启用 Speaker 设备都 `cset DACPCM=1/2` 把功放 DSP 踢出链路
+  （「保护没效果」的真相）；device **r100 已构建未装**：UCM 只钉固件/预载/监视
+  mux/ASP_TX1、**不碰 DACPCM**，route.sh 校准（stop→写 CAL_*→start→验证
+  `CSPL_STATE=0 && CAL_R_SELECTED`，status=2 对齐 stock）通过后才切 `DSP_TX1`，
+  失败自动回退直驱。计划 + 判据 + 回滚见
+  [docs/round-plan-audio-dsp-validation-20261201.md](docs/round-plan-audio-dsp-validation-20261201.md)
+  与 [docs/audio-dsp-path-test-card-20261201.md](docs/audio-dsp-path-test-card-20261201.md)；
+  卡 §0/§0.1 有校准门槛/XM 偏移/CAL_SET_STATUS/BBPE 缺口/7.4-7.5 口径。
+  **纪律新增**：devsh 诊断后查 stray R 进程（本轮两个裸 shell 吃 2 核顶到 95°C）。
 
 ### 音频 P1.5 ✅ 收官（2026-12-01）——mic 非零；同日完成「历史残留清零」轮
 - **成果**：`arecord -D hw:MEIZU20,2` 出非零样本（10s：nonzero 73082 / max 5806 /
