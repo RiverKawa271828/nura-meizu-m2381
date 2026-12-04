@@ -69,6 +69,13 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
   细节 = 卡 §0.2/§0.4/§0.5。
 - 在机 = **#179 + r178 模块 + ESP v122 + mu-r173 + device r100 + fw r5**
   （recovery_a 读回 `27398090`；BBPE 读回 `0x08002010`）。
+- **内核 7.4 rebase = 等正式版（用户 12-04 拍板）**：7.4 仍在 rc 期
+  （本地已拉 v7.4-rc5 对拍，rc6 未出）——rc 期不预演、不改 fork，正式版后一次做。
+  已核可归还项：pcie `#iommu-cells`（上游 `5121d76cb9dd`）、q6apm 守卫
+  （`ef7062864c05`）、fastrpc vmid 合成 hack（上游 `9e47ad9c562e` 标准形态，
+  我们 DTS 已是该 shape）；UFS lane-clk（`f07317a8d57f`）随 rebase 兑现。
+  上游仍未修（勿删）：ath12k 单 pdev 频段 0012 / `no_console_suspend` /
+  RPMH TCS 回收 / battmgr 单位与 `charge_control`。
 
 ### ★下会话主件（用户 2026-12-01 拍板）= 播放「人声杂音/颗粒」根治 → 复活 CS35L45 原厂保护链（C 路）
 - **判词（12-01 实测，非猜）**：一切客户端（flatpak Elisa / mpv / pacat）都「人声发毛」= **扬声器被过驱动（削顶）**，不是数据链 bug。机载麦纯音判据：PA 50% 时 **THD+N −7.5 dB**（3rd 谐波 −10.7），35% 时 **−30.9 dB**（3rd −48.7）→ 3 dB 电平差对应 38 dB 失真跳变。
