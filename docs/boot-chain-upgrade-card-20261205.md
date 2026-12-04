@@ -134,5 +134,13 @@ XBL → ABL → boot_b(Mu, 同步上游)
       - Release 构建 DEBUG 被编掉 ⇒ 诊断走 EFI 变量 `NuraBootDiag-6e757261-…`
         （efivarfs 可读），终值 `boot:loaded`。
 - [ ] P3 initramfs 交付
+      - 第一次上机（ESP v124，root=UUID）**失败黑屏**：根因 = LoadFile2 装错句柄。
+        内核 `efi_load_initrd_dev_path()` 走 `LocateDevicePath(LoadFile2, 厂商媒体 dp)`，
+        协议必须装在「设备路径 = MEDIA_DEVICE_PATH/MEDIA_VENDOR_DP + LINUX_EFI_INITRD_MEDIA_GUID」
+        的**专用 handle** 上；装在 kernel image handle 上 = stub 看不见 → 无 initrd →
+        `root=UUID` 挂不上 → panic。
+      - 修法已入 Mu `8085818d`；重试版 ESP v125 保持 `root=/dev/sda22`（安全档：initrd
+        失败也能起），initrd 生效判据 = dmesg `Run /init as init process` /
+        `Freeing initrd memory`。
 - [ ] P4 多内核/回退
 - [ ] P5 收尾
