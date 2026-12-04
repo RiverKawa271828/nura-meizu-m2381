@@ -22,7 +22,7 @@
 > 每件产物内部组成与构建方式详解 → [DESIGN.md](DESIGN.md)；构建命令 → [PIPELINE.md](PIPELINE.md)。
 
 启动链：`XBL → ABL → boot_b(Mu) → 标准 UEFI BootManager 菜单 → nura 条目(NuraBoot.efi) → 内核(+initrd, root=UUID) → rootfs`；
-recovery_a 是 Mu 的引导介质（ESP）。开机默认显示「Please select boot device」：音量上/下选择、电源键确认；
+recovery_a 是 Mu 的引导介质（ESP）。默认自动启动第一个条目；开机按住音量上进入「Please select boot device」：音量上/下选择、电源键确认；
 条目来自 `nura/boot.conf`（每项一个 Boot####，失败自动落到下一条目）。
 
 **两腿铁律**：换内核 = ESP 腿 + apk 模块腿，同轮完成。只刷 ESP 不装 apk = 内核新模块旧；

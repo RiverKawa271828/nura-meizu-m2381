@@ -55,10 +55,10 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
 - **战果（12-05 实测）**：Mu 同步上游 84 提交（`147965d`；Common/Mu 1dc35b3 / Mu_Basecore b4c49a7 /
   Binaries 保持 036ba9f7）+ nura 配置引导：`\nura\boot.conf` → cmdline 由 Mu 传（`nura.boot=1`）、
   initrd 走 **EFI_LOAD_FILE2**（厂商媒体句柄；size 查询必须回 `EFI_BUFFER_TOO_SMALL`）、
-  **root=UUID**（TD-09 实质解）+ **标准 UEFI BootManager 首项**（每次开机显示「Please select boot
-  device」，音量键/电源键可用——stock ButtonsDxe 提供 SimpleTextIn）+ 每条目一个 Boot####
+  **root=UUID**（TD-09 实质解）+ **标准 UEFI BootManager**（默认条目自动启动；开机按住
+  **音量上**进入「Please select boot device」菜单，音量键/电源键可用——stock ButtonsDxe 提供 SimpleTextIn）+ 每条目一个 Boot####
   （NuraBoot.efi 按 id 启动，失败自动走 BootOrder 回退）。
-- 在机 = **#179 + mu-r178-7de8b4b1 + ESP v130（recovery_a 926b0edd ✓）+ device r100 + fw r5**；
+- 在机 = **#179 + mu-r178-a3f7a426 + ESP v130（recovery_a 926b0edd ✓）+ device r100 + fw r5**；
   回滚锚 = mu-r173-a4d74857 + ESP v122。
 - 坑册：①设备路径直接 LoadImage → 内核 stub `EFI_UNSUPPORTED`，必须 SourceBuffer+BootPolicy TRUE+
   ParentHandle=NULL；②变量存储 RAM-backed（NV 不跨重启）⇒ Boot####/BootOrder 每次启动手工重建
@@ -85,7 +85,7 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
   enable；`DACPCM=DSP_TX1` 最后切；校准前确保 DSP `running=N`）；
   route.sh 的启动/验证按上游形态重写，不用 I2C/手动 hack 交付。
   细节 = 卡 §0.2/§0.4/§0.5。
-- 在机 = **#179 + r178 模块 + ESP v130 + mu-r178-7de8b4b1 + device r100 + fw r5**（12-05 启动链升级：BootManager 首项可见/可选，cmdline+initrd+root=UUID 生效）
+- 在机 = **#179 + r178 模块 + ESP v130 + mu-r178-a3f7a426 + device r100 + fw r5**（12-05 启动链升级：默认自动启动，音量上进 BootManager；cmdline+initrd+root=UUID 生效）
   （recovery_a 读回 `27398090`；BBPE 读回 `0x08002010`）。
 - **内核 7.4 rebase = 等正式版（用户 12-04 拍板）**：7.4 仍在 rc 期
   （本地已拉 v7.4-rc5 对拍，rc6 未出）——rc 期不预演、不改 fork，正式版后一次做。
@@ -201,7 +201,7 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
 - **渲染** = 8ms 墙钟 Timer + 角速度前馈 + 比例修正（`FrameAnimation` 在用户会话里**不触发**，r27-r31 冻盘事故）；**2D 表盘**（3D 倾斜版用户嫌丑已撤）；独立控件 `CompassDial.qml`（Canvas 刻度画一次 + 环形字母 + 固定指针）。
 - **两支气泡水平仪**：左=竖直（pitch，气泡方向已翻正）、底=横（roll），**管长填满槽位 = 罗盘直径**、贴边、无文字。
 - **GPS 开关已实证非摆设**：开 → MM `Enabled=70` 且 GGA 时间戳每 5s 前进（引擎在跑）；关 → `64`、GGA 冻结（引擎停）。位置 = MM `gps-nmea` 解析 GGA + 3s staleness（旧值不谎报）+ WGS-84/GCJ-02 双 datum。
-- 在机 = **#179 + r178 + v130 + mu-r178-7de8b4b1 + device r100 + fw r5 + tools r44 + iio 3.9-r8**（12-05 启动链升级收官：Mu cmdline/initrd 交付 + root=UUID + 标准 UEFI BootManager；r178 = BBPE 前置；DSP 路径未验收——route.sh 校准验证仍 fallback 直驱，**直驱只诊断**）。音频 P1.5 与非回归保持；残面 = DSP 路径上游对齐（卡 §0.4/§0.5）+ 北斗星座分解。详见 `docs/gnss-compass-page-card-20261201.md`。
+- 在机 = **#179 + r178 + v130 + mu-r178-a3f7a426 + device r100 + fw r5 + tools r44 + iio 3.9-r8**（12-05 启动链升级收官：Mu cmdline/initrd 交付 + root=UUID + 标准 UEFI BootManager；r178 = BBPE 前置；DSP 路径未验收——route.sh 校准验证仍 fallback 直驱，**直驱只诊断**）。音频 P1.5 与非回归保持；残面 = DSP 路径上游对齐（卡 §0.4/§0.5）+ 北斗星座分解。详见 `docs/gnss-compass-page-card-20261201.md`。
 ## 现态·历史（归档，2026-11-27 ～ 11-30）
 
 全量快照（GPS 轮收官态、音频 P0/P1 态、5E9/GD2/GN5 相机各轮、Flyme 取证窗、

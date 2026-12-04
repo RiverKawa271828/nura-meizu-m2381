@@ -3,7 +3,7 @@
 > 每个发布轮更新「现役」表；锚点表只在变动时更新并同步 `config.sh` + FLASHING.md。
 > 历史轮次明细 = 本仓 git log + 私有工作区 experiment-log，本表只保现役。
 
-## 工作态（2026-12-05 **启动链升级 ✅ P1-P4 上机收官**：Mu 同步 Project-Silicium 上游 84 提交（merge `147965d`，Common/Mu→1dc35b3 / Mu_Basecore→b4c49a7 / Binaries 保持 036ba9f7 pin）+ nura 配置引导链：`\nura\boot.conf` 双条目 → 内核 **cmdline 由 Mu 传**（`nura.boot=1`）、**initrd 由 EFI_LOAD_FILE2 交付**（厂商媒体句柄 + size 查询回 BUFFER_TOO_SMALL）、**root=UUID**（TD-09 实质解）+ **标准 UEFI BootManager** 为 BootOrder 首项（每次开机显示「Please select boot device」，音量键选择/电源确认，实测可用）+ 每配置条目一个 Boot####（NuraBoot.efi 按条目 id 启动，失败自动走 BootOrder 回退——实测 broken→mainline）。在机 = **#179 + mu-r178-7de8b4b1 + ESP v130（recovery_a 读回 926b0edd ✓）+ device r100 + fw r5**；回滚锚 = mu-r173-a4d74857 + ESP v122。)**
+## 工作态（2026-12-05 **启动链升级 ✅ P1-P4 上机收官**：Mu 同步 Project-Silicium 上游 84 提交（merge `147965d`，Common/Mu→1dc35b3 / Mu_Basecore→b4c49a7 / Binaries 保持 036ba9f7 pin）+ nura 配置引导链：`\nura\boot.conf` 双条目 → 内核 **cmdline 由 Mu 传**（`nura.boot=1`）、**initrd 由 EFI_LOAD_FILE2 交付**（厂商媒体句柄 + size 查询回 BUFFER_TOO_SMALL）、**root=UUID**（TD-09 实质解）+ **标准 UEFI BootManager**（默认条目自动启动；开机按住**音量上**进入「Please select boot device」，音量键/电源确认，实测可用）+ 每配置条目一个 Boot####（NuraBoot.efi 按条目 id 启动，失败自动走 BootOrder 回退——实测 broken→mainline）。在机 = **#179 + mu-r178-a3f7a426 + ESP v130（recovery_a 读回 926b0edd ✓）+ device r100 + fw r5**；回滚锚 = mu-r173-a4d74857 + ESP v122。)**
 
 ---
 
@@ -19,11 +19,11 @@
 |---|---|---|---|
 | 内核 apk | 7.3.0_**rc6**-r**178**（**在机 #179**，fork tip `f8a8ceb580aa` = 音频 DSP 修复链：r175 fast use case + GPR RX 插桩摘除；r176/r177 BBPE 尝试；r178 = BBPE 移到 DSP Preload PRE_PMU（启动前置位，保 CSPL 校准）；r174 = 音频残留清零；r173 = mic 非零；r161 及更早 = git log） | 在机（模块文件 live） | 机上 apk add |
 | ESP | **v130**（启动链升级生产件，**2026-12-05 recovery_a 实测 926b0edd**；内核 + `initramfs` 14.1MB + `\nura\boot.conf` 双条目[mainline root=UUID / rescue built-in]；裸 `926b0edd` / gz `bba87eae`；v122 = 旧回滚锚[裸 27398090]；v123-v128 = 中间件，v128 = 双条目回退测试） | 926b0edd（裸） | recovery_a |
-| Mu 镜像 | **mu-r178-7de8b4b1**（**在机 boot_b**；上游同步 + nura 配置引导 + 标准 BootManager；b4c49a7 basecore + 构建期 no-op ProtectUefiImage 补丁；旧 `mu-r173-a4d74857` = 回滚锚；`mu-rescue-txoff-469a7708` = 诊断救砖件，勿日用） | 7de8b4b1 | boot_b |
+| Mu 镜像 | **mu-r178-a3f7a426**（**在机 boot_b**；上游同步 + nura 配置引导 + 标准 BootManager；b4c49a7 basecore + 构建期 no-op ProtectUefiImage 补丁；旧 `mu-r173-a4d74857` = 回滚锚；`mu-rescue-txoff-469a7708` = 诊断救砖件，勿日用） | a3f7a426 | boot_b |
 | 设备包 / 固件包 | **r100**（2026-12-01：UCM 不碰 DACPCM + route.sh 运行时 CSPL 校准/验证后才切 DSP_TX1，失败回退直驱；r99 = 上游 UCM 双麦 pattern；r98 = 单链 tplg `4f1f5efd` + route VA DMIC1；r97 = GNSS qrtr-wait；更早留档）/ **r5**（+`spk-music.txt`/`rcv-music.txt` fast use case；r4 = 11-19 蜂窝，已随 r131 发布） | 在机 apk live | 机上 apk add |
 | libcamera | **99990.8.0-r2**（11-27：pmaports temp/libcamera 刷新上游 0.8.0 + 0003 system-heap-first 补丁；~~5E9 轮补 RGGB/CSI2 debayer 补丁~~ **→ 11-29 晚取证改判：静态路径源码级+重放级双排除无结构性 bug，不打补丁**；红→绿真凶 = 用户窗 GUI 日志取证） | 在机 apk live | 机上 apk add |
 | rootfs | **仓内回程件 meizu-meizu20-r138-plasma-mobile.img.gz**（11-27 一百三十重打版：内核 r138 + 设备包 r89 + **hexagonrpcd 0.4.0-r8**[r9 孤儿坏件清除后] + libcamera r2 + 直装收编 + edge 基础包当日态含 webengine 6.140.0-r3[用户人肉下载入本地仓]；裸 4979687424B / gz 1242737060B，sha256 `ec969644…`，gzip -t + debugfs 全量版本对拍过；本地裸件 `meizu-meizu20-plasma-mobile-local.img` 免解压直刷；⚠旧 gz sha 040e6437 = **含毒 r9 已作废勿刷**）｜ Release 面 = r131 双 UI（plasma `b18a6be1` / phosh `fcd6c662`，2026-11-24 上线；本 gz 为下一 Release 的 plasma rootfs 天然候选） | ec969644（gz） | userdata |
-| 上机期望 | `uname -v` → **#179**（**2026-12-05 实测 ✓**：启动链升级 = mu-r178-7de8b4b1 + ESP v130；菜单选 mainline → `/proc/cmdline` 含 `nura.boot=1 nura.entry=0` + `root=UUID=32e82d30-…`；`dmesg` = `Freeing initrd memory: 13840K`；failed=0；回退链实测：broken 条目 → 自动落 mainline） | — | — |
+| 上机期望 | `uname -v` → **#179**（**2026-12-05 实测 ✓**：启动链升级 = mu-r178-a3f7a426 + ESP v130；菜单选 mainline → `/proc/cmdline` 含 `nura.boot=1 nura.entry=0` + `root=UUID=32e82d30-…`；`dmesg` = `Freeing initrd memory: 13840K`；failed=0；回退链实测：broken 条目 → 自动落 mainline） | — | — |
 
 **历史实验件判词（叙事细节 = git log + PANEL-CORRUPTION §6，本表不追记）**：
 - **r88/v69**（`msm.zero_clkout_timing` 旋钮，10-19 上机）→ **0xC4 洗清**（排雷表 #13 终审）+ bloff 结构性免疫实锤（PANEL §5④/§6 条 1）+ upgrade.sh UNTRUSTED 假绿坑根治。

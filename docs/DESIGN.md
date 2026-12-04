@@ -74,7 +74,7 @@ XBL（原封）→ ABL（原封）→ boot_b: Mu-UEFI（我们构建）──标
 | BootShim | ~4.7KB 预算的 AArch64 汇编跳板：把固件本体搬到运行地址、准备栈与 CPU 状态后跳进 Mu 入口（改动受硬约束，见私有仓硬定律） |
 | Mu FD（m2381Pkg） | Mu-UEFI 固件本体：DXE 驱动族（块设备 / 文件系统 / 显示 / 平台）+ UEFI 引导管理（扫到 ESP 的 `BOOTAA64.EFI` 并加载） |
 | FdtBlob | **我们的设备树**（`sm8550-meizu-20.dtb`）烤在固件 FV 里——**内核唯一 DT 源** |
-| NuraBoot | m2381Pkg 的配置引导：读 ESP `\nura\boot.conf`，按条目把 **cmdline**（LoadOptions）与 **initrd**（EFI_LOAD_FILE2 厂商媒体句柄）交给内核；标准 UEFI BootManager 为 BootOrder 首项，每条目一个 `Boot####`（失败自动回退下一条目） |
+| NuraBoot | m2381Pkg 的配置引导：读 ESP `\nura\boot.conf`，按条目把 **cmdline**（LoadOptions）与 **initrd**（EFI_LOAD_FILE2 厂商媒体句柄）交给内核；默认条目自动启动，开机按住音量上进入标准 UEFI BootManager 菜单；每条目一个 `Boot####`（失败自动回退下一条目） |
 
 - 构建：Mu 树（fork Project-Silicium/Mu-Silicium，分支 `meizu20-mars-port`）经
   `build-mu.sh`。**触发条件 = 仅 DTS 变了**（内核纯代码改动不用重编 Mu）；
