@@ -124,8 +124,15 @@ XBL → ABL → boot_b(Mu, 同步上游)
 
 ## 5. 进度
 
-- [ ] P1 上游同步 + 构建验证
-- [ ] P2 cmdline 交付
+- [x] P1 上游同步 + 构建验证（Mu `sync-upstream-20261205` merge 84 提交；产物 mu-r178-17723cf6；verify 全绿）
+- [x] P2 cmdline 交付（2026-12-05 上机）：Mu `d11a5118` + ESP v123；**实机 `/proc/cmdline` 含
+      `nura.boot=1`，failed=0**
+      - 关键坑（新入册）：内核 EFI stub 在本链上**不接受按设备路径直接 `LoadImage`**
+        （StartImage 返回 `EFI_UNSUPPORTED`）；必须照 `EfiBootManagerBoot` 的形态 →
+        **读文件到内存 + `LoadImage(TRUE, …, SourceBuffer, Size)` + 手动设
+        `LoadedImage.LoadOptions`（UTF-16）+ `ParentHandle=NULL`**。
+      - Release 构建 DEBUG 被编掉 ⇒ 诊断走 EFI 变量 `NuraBootDiag-6e757261-…`
+        （efivarfs 可读），终值 `boot:loaded`。
 - [ ] P3 initramfs 交付
 - [ ] P4 多内核/回退
 - [ ] P5 收尾
