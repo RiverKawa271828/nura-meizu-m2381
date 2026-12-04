@@ -133,7 +133,15 @@ XBL → ABL → boot_b(Mu, 同步上游)
         `LoadedImage.LoadOptions`（UTF-16）+ `ParentHandle=NULL`**。
       - Release 构建 DEBUG 被编掉 ⇒ 诊断走 EFI 变量 `NuraBootDiag-6e757261-…`
         （efivarfs 可读），终值 `boot:loaded`。
-- [ ] P3 initramfs 交付
+- [x] P3 initramfs 交付（2026-12-05 上机全通）：Mu `6cd39558` + ESP **v127**
+      - 判据实测：`root=UUID=32e82d30-…` 在 `/proc/cmdline`；`dmesg` = `Freeing initrd
+        memory: 13840K`；`/proc/1/comm` = systemd；failed=0。
+      - 两个坑：①LoadFile2 必须装在 **厂商媒体设备路径专用 handle**（`LocateDevicePath`
+        只认这个）②size 查询（Buffer=NULL）必须回 **EFI_BUFFER_TOO_SMALL**（Linux stub
+        的契约；回 SUCCESS 会被静默当成"无 initrd"）。
+      - 第三个坑：内核 CONFIG_CMDLINE 自带 `pmos.debug-shell`，有 initramfs 时会让
+        pmOS initramfs 停在 debug shell 不挂根 ⇒ build-esp 的 cmdline 里摘掉
+        （内核 config 本体清理留 P5 内核轮，避免本轮 bump）。
       - 第一次上机（ESP v124，root=UUID）**失败黑屏**：根因 = LoadFile2 装错句柄。
         内核 `efi_load_initrd_dev_path()` 走 `LocateDevicePath(LoadFile2, 厂商媒体 dp)`，
         协议必须装在「设备路径 = MEDIA_DEVICE_PATH/MEDIA_VENDOR_DP + LINUX_EFI_INITRD_MEDIA_GUID」
