@@ -31,6 +31,23 @@ else
 	echo "[1/3] 跳过 DTB 同步（沿用现 FdtBlob $(sha256sum "$FDTBLOB" | cut -c1-8)…）"
 fi
 
+echo "[2/3] 应用 m2381 Mu_Basecore 补丁（tools/mu-patches，幂等）"
+BASECORE="$PIN_MU_DIR/Mu_Basecore"
+[ -e "$BASECORE/.git" ] || nura_die "Mu_Basecore 子模块未检出: $BASECORE"
+shopt -s nullglob
+for p in "$NURA_ROOT"/tools/mu-patches/*.patch; do
+	name="$(basename "$p")"
+	if git -C "$BASECORE" apply --check --reverse "$p" >/dev/null 2>&1; then
+		echo "    已在: $name"
+	elif git -C "$BASECORE" apply --check "$p" >/dev/null 2>&1; then
+		git -C "$BASECORE" apply "$p"
+		echo "    已应用: $name"
+	else
+		nura_die "Mu_Basecore 补丁无法应用（上游漂移？）: $p"
+	fi
+done
+shopt -u nullglob
+
 echo "[2/3] build_uefi.py -d m2381（clang 需 linuxbrew PATH；约 1-7 分钟增量）"
 cd "$PIN_MU_DIR"
 export PATH="${NURA_LINUXBREW:-$HOME/ubuntu/.linuxbrew/bin:$HOME/.linuxbrew/bin}:$PATH"

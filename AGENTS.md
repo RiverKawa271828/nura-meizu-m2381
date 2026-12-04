@@ -49,6 +49,16 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
 出帧调研无卡——随下轮立项再立）
 ```
 
+## ▶ 进行中（2026-12-05 用户拍板「都做」）：启动链升级改造（Mu 上游同步 + initramfs/TD-09 + 多内核菜单）
+
+- 执行卡 = [docs/boot-chain-upgrade-card-20261205.md](docs/boot-chain-upgrade-card-20261205.md)
+  （P1 Mu 同步上游 → P2 cmdline 交付 → P3 initramfs/LoadFile2 解 TD-09 → P4 多内核/回退 → P5 收尾）。
+- 审计要点：上游领先 84 提交（共享面 = Common/Mu + BootManager/MsBootOptions + USB MassStorage）；
+  `Mu_Basecore` 有父仓未提交的 no-op ProtectUefiImage 补丁（本战役必须收编）；
+  内核 EFI stub 语义 = 有 LoadOptions 就用（**传 cmdline 无需改内核**）；
+  rootfs 已有 `/boot/initramfs`（13.16MiB）且 fstab 用 UUID；ESP 余量 ≈85MiB。
+- 边界：P1 只构建不刷；P2 起 boot_b + recovery_a 双件同轮；红线照 FLASHING §8。
+
 ## ▶ 下会话排面（2026-12-04 更新）：**★下会话主件 = 按上游/stock 时序把 DSP 保护路径做通（用户 12-04 裁定：不搞直驱、只对齐上游做法）**；BBPE 真凶已定位（r178/#179 上机）；音频 P1.5 ✅ 收官；GNSS/指南针 ✅ r34
 
 ### ★2026-12-04 收尾判词（用户裁定：不搞直驱，只对齐上游做法）

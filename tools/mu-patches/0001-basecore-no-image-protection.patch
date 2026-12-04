@@ -1,0 +1,17 @@
+diff --git a/MdeModulePkg/Core/Dxe/Misc/MemoryProtection.c b/MdeModulePkg/Core/Dxe/Misc/MemoryProtection.c
+index 8950c38ee6..aeecf058fb 100644
+--- a/MdeModulePkg/Core/Dxe/Misc/MemoryProtection.c
++++ b/MdeModulePkg/Core/Dxe/Misc/MemoryProtection.c
+@@ -498,6 +498,12 @@ ProtectUefiImage (
+   EFI_STATUS               Status           = EFI_SUCCESS;
+   UINT32                   RequiredAlignment;
+ 
++  // m2381 port (T7): disable image protection wholesale.  Even the
++  // DO_NOT_PROTECT branch clears access attributes over the whole image
++  // range, which faults on the 44MB loader image (Data Abort FAR=0).
++  // Our chain carries no memory-protection requirements.
++  return EFI_SUCCESS;
++
+   /*
+   DEBUG ((DEBUG_INFO, "ProtectUefiImageCommon - 0x%x\n", LoadedImage));
+   DEBUG ((DEBUG_INFO, "  - 0x%016lx - 0x%016lx\n", (EFI_PHYSICAL_ADDRESS)(UINTN)LoadedImage->ImageBase, LoadedImage->ImageSize));
