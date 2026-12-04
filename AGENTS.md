@@ -49,23 +49,39 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
 出帧调研无卡——随下轮立项再立）
 ```
 
-## ▶ 下会话排面（2026-12-01 更新）：**★下会话主件 = 复活功放 DSP 扬声器保护（用户拍板 C 路；根治大音量人声杂音）**；音频 P1.5 ✅ 收官 + 残留清零轮 ✅ 已上机（#175 + r174 模块 + ESP v118 + mu-r173；mic 非零 103447/max 473，failed=0）；meizu20-tools GNSS/指南针页 ✅ r34 收官
+## ▶ 下会话排面（2026-12-04 更新）：**★下会话主件 = 按上游/stock 时序把 DSP 保护路径做通（用户 12-04 裁定：不搞直驱、只对齐上游做法）**；BBPE 真凶已定位（r178/#179 上机）；音频 P1.5 ✅ 收官；GNSS/指南针 ✅ r34
+
+### ★2026-12-04 收尾判词（用户裁定：不搞直驱，只对齐上游做法）
+- **真凶 = BBPE**（`BLOCK_ENABLES2` bit13，stock `0x2010` / 我们 `0x0010`）：
+  I2C 直读实证（DEVID 验协议）；临时写 `0x2010` 用户耳判「干净很多」；
+  r178（fork `f8a8ceb580aa`）把 BBPE 写在 DSP `Preload` PRE_PMU（启动前），
+  修掉 r177 的 `GLOBAL_EN` POST_PMU 整寄存器写清 CSPL 校准
+  （`CAL_R_SELECTED=0`/`CSPL_OVERSIGHT_GAIN=0` → 保护静音、无声）。
+- **已证伪/翻案**：`ATTENUATION` = host 系数（wmfw flags 无 V）⇒ 旧
+  「保护未限幅」排除作废；PLL_FORCE_EN 只在固件加载期；fast use case
+  （`03697b7a51d8`+fw r5）是 stock parity，但不是「沙子」的 audible 根因。
+- **未结**：route.sh 校准验证（volatile 读 + PA 占功放）仍 fallback 直驱；
+  DSP 路径的「越放越沙」残留未验收；**直驱只诊断，不做交付**。
+- **下轮做法**：按 stock HAL 时序/上游 7.4-7.5 BPE 系列重做 DSP 路径
+  （BBPE 在 setup；CAL 用 stock `DSP Set` 语义；fast use case 在 path
+  enable；`DACPCM=DSP_TX1` 最后切；校准前确保 DSP `running=N`）；
+  route.sh 的启动/验证按上游形态重写，不用 I2C/手动 hack 交付。
+  细节 = 卡 §0.2/§0.4/§0.5。
+- 在机 = **#179 + r178 模块 + ESP v122 + mu-r173 + device r100 + fw r5**
+  （recovery_a 读回 `27398090`；BBPE 读回 `0x08002010`）。
 
 ### ★下会话主件（用户 2026-12-01 拍板）= 播放「人声杂音/颗粒」根治 → 复活 CS35L45 原厂保护链（C 路）
 - **判词（12-01 实测，非猜）**：一切客户端（flatpak Elisa / mpv / pacat）都「人声发毛」= **扬声器被过驱动（削顶）**，不是数据链 bug。机载麦纯音判据：PA 50% 时 **THD+N −7.5 dB**（3rd 谐波 −10.7），35% 时 **−30.9 dB**（3rd −48.7）→ 3 dB 电平差对应 38 dB 失真跳变。
 - **为什么 Android 同硬件干净**：stock 的扬声器振幅/热保护跑在**功放 DSP**（`cs35l45-spk-dsp1-spk-prot.wmfw` + Meizu 自己的 `...\piano-noise\...\right.bin`），我们「直驱」把它整层绕开；直驱态 DSP 根本没运行（`DSP1 Protection * STATE` 读即 `EPERM`）。
-- **已排除（勿重跑）**：数字链路（0 缺口/满 16-bit/8 路满载仍净）、重采样（48k 原生 + speex-float-10）、内容 >16 kHz（低通版同）、PA 周期粒度（50→20 ms）、增益/垫片重排、功放错误中断（short/global/boost/DSP watchdog 全 0）、PLL（仅起流 unlock）、保护环限幅（`cd ATTENUATION=0x7fffff`≈1.0 未动）。
+- **已排除（勿重跑）**：数字链路（0 缺口/满 16-bit/8 路满载仍净）、重采样（48k 原生 + speex-float-10）、内容 >16 kHz（低通版同）、PA 周期粒度（50→20 ms）、增益/垫片重排、功放错误中断（short/global/boost/DSP watchdog 全 0）、PLL（仅起流 unlock）、~~保护环限幅（ATTENUATION=0x7fffff≈1.0）~~ **12-04 翻案：ATTENUATION 是 host 系数（wmfw flags 无 V），不能用来排除；见卡 §0.2/§0.4**。
 - **C 路现场（12-01）**：①与 stock 混音器对拍（`~/work/meizu20-m1/flyme-forensics-20261127/audio-post/mix-controlC0.txt`，418 控件）→ `DSP_RX5/6/7` 语义错（ERR_VOL/VDD_BATTMON/TEMPMON vs stock VDD_BATTMON/VDD_BSTMON/CLASSH_TGT）**已按 stock 改正**；②切 `DACPCM Source=DSP_TX1` 固件正常加载但输出**雪花噪**（纯音 fund≈0）；③再写 stock 的 `cd CAL_R=9599/CAL_CHECKSUM=9600/CAL_AMBIENT=30` → 变**静音** ⇒ 保护算法按 Re 判异常即静音，**CAL_R 必须逐机实测**；④主线 `cs35l45.c` 有 cs_dsp/HALO 与 calibration-error IRQ，但**无校准流程**，也不暴露 stock 的 `DSP Set`/`Preload`/`Boot` 控件。
 - **执行卡 = [docs/audio-protection-revival-card-20261201.md](docs/audio-protection-revival-card-20261201.md)**（步骤/判据/仪器 `tools/audio/thd-probe.sh` 全在内）；**用户已明确「不压音量、修好才算」**，别用降音量当交付。
-- **★下轮已排（2026-12-01 离线轮产出）= 上机验证 DSP 保护路径**：根因 =
-  pmOS UCM 每次启用 Speaker 设备都 `cset DACPCM=1/2` 把功放 DSP 踢出链路
-  （「保护没效果」的真相）；device **r100 已构建未装**：UCM 只钉固件/预载/监视
-  mux/ASP_TX1、**不碰 DACPCM**，route.sh 校准（stop→写 CAL_*→start→验证
-  `CSPL_STATE=0 && CAL_R_SELECTED`，status=2 对齐 stock）通过后才切 `DSP_TX1`，
-  失败自动回退直驱。计划 + 判据 + 回滚见
-  [docs/round-plan-audio-dsp-validation-20261201.md](docs/round-plan-audio-dsp-validation-20261201.md)
-  与 [docs/audio-dsp-path-test-card-20261201.md](docs/audio-dsp-path-test-card-20261201.md)；
-  卡 §0/§0.1 有校准门槛/XM 偏移/CAL_SET_STATUS/BBPE 缺口/7.4-7.5 口径。
+- **12-01 离线轮（历史）**：UCM 每次 Speaker 都 `cset DACPCM=1/2` 把 DSP 踢出
+  链路（「保护没效果」的真相）——已由 device r100 修（UCM 不碰 DACPCM），
+  r100 已上机（「已构建未装」作废）。r100 的 route.sh 校准/验证在有流或 PA
+  占功放时仍会失败并 fallback 直驱；按 12-04 裁定这只是诊断态，不算交付。
+  旧计划/测试卡 = docs/round-plan-audio-dsp-validation-20261201.md /
+  docs/audio-dsp-path-test-card-20261201.md（判据已按 12-04 收尾更新）。
   **纪律新增**：devsh 诊断后查 stray R 进程（本轮两个裸 shell 吃 2 核顶到 95°C）。
 
 ### 音频 P1.5 ✅ 收官（2026-12-01）——mic 非零；同日完成「历史残留清零」轮
@@ -155,12 +171,12 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
 - **蓝牙 ✅ 收官（11-29 深夜实测）**：驱动链全通（hci_uart/btqca/btbcm 模块 Live + hci0 `REDACTED-MAC`）+ bluez active + Powered: yes（用户开关）+ 空口 8s 实扫见 8 设备（收发健康）+ journal 零 error；**端到端判词 = 用户此前实测鼠标/键盘/手柄/音频全正常**；配对库空 = r138 重刷常态（用时重配即可）。从「未验收」域移除，未驱动硬件面余 = 指纹（大件，qbt 驱动本体未定位）/IR ⓗ/NFC/视频编码 EVA/GNSS 判负挂起。
 - **▶ 音频轮（11-30 → P1.5 12-01 收官，历史档）**：P0 真值审计三点仍有效（①stock 音频 techpack 源码在 `meizu20-m1/m2381-gki-modules-src`，gki-build 仓勿用 ②WCD9385/SWR 挂起档销案：stock `wcd-disabled=1` + swr-dmic 全 disabled ③DTS dai-link 必须贴 stock 形态）；**「mic 域 = TX 宏」判词已作废**（真形 = VA 宏，见上方收官块）。P1 流程雷仍有效 = fork 必须 commit 后再 build-kernel（tarball = git archive 分支 ref）。旧挂账三件：RCV 375/3 已落包；破音余量 / 通话预埋 → P2。
 
-## 现态（2026-12-01 凌晨 **meizu20-tools GNSS/指南针页 ✅ 大捷收官（tools r34，用户判定「收官，大捷」）**）：
+## 现态（2026-12-04 **音频 DSP 保护轮收尾（r178/#179）：BBPE 真凶已修；DSP 路径未验收；用户裁定不搞直驱/只对齐上游**）：
 - **罗盘 = 自己算**（★关键翻案）：ADSP 的 SSC `rotv` 在本移植**偏约 69°**（实测同一时刻 rotv 24.5° vs 原始磁力计倾斜补偿 93.6°，用户两台参考机读 85/91）⇒ 弃用 rotv，改 **mag+accel 倾斜补偿**：`Bh = B - (B·ĝ)ĝ`，`heading = atan2(-Bh.x, Bh.y)`，25 Hz 原生、实测与参考机吻合（83~87°）。
 - **渲染** = 8ms 墙钟 Timer + 角速度前馈 + 比例修正（`FrameAnimation` 在用户会话里**不触发**，r27-r31 冻盘事故）；**2D 表盘**（3D 倾斜版用户嫌丑已撤）；独立控件 `CompassDial.qml`（Canvas 刻度画一次 + 环形字母 + 固定指针）。
 - **两支气泡水平仪**：左=竖直（pitch，气泡方向已翻正）、底=横（roll），**管长填满槽位 = 罗盘直径**、贴边、无文字。
 - **GPS 开关已实证非摆设**：开 → MM `Enabled=70` 且 GGA 时间戳每 5s 前进（引擎在跑）；关 → `64`、GGA 冻结（引擎停）。位置 = MM `gps-nmea` 解析 GGA + 3s staleness（旧值不谎报）+ WGS-84/GCJ-02 双 datum。
-- 在机 = **#175 + r174 + v118 + mu-r173 + device r99 + fw r4 + tools r44 + iio 3.9-r8**（音频残留清零轮后；GNSS/tools 零回归）。残面 = 北斗星座分解挂待办（QMI LOC SV info 路线）。详见 `docs/gnss-compass-page-card-20261201.md`。
+- 在机 = **#179 + r178 + v122 + mu-r173 + device r100 + fw r5 + tools r44 + iio 3.9-r8**（r178 = BBPE 前置；BBPE 硬件读回 `0x08002010`；DSP 路径未验收——route.sh 校准验证仍 fallback 直驱，**直驱只诊断**）。音频 P1.5 与非回归保持；残面 = DSP 路径上游对齐（卡 §0.4/§0.5）+ 北斗星座分解。详见 `docs/gnss-compass-page-card-20261201.md`。
 ## 现态·历史（归档，2026-11-27 ～ 11-30）
 
 全量快照（GPS 轮收官态、音频 P0/P1 态、5E9/GD2/GN5 相机各轮、Flyme 取证窗、

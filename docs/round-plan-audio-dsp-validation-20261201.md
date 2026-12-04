@@ -2,6 +2,10 @@
 
 > 立卡 2026-12-01。上一轮（离线根因+修复）已收官：device r100 已构建未安装。
 > 本轮 = 唯一需要上机的一轮；纯用户态、可停、可回滚。
+>
+> **2026-12-04 收尾（用户裁定）**：不搞直驱、只对齐上游做法。本计划的
+> 「失败回退直驱」只作诊断，不是交付；r178/#179 已上机、BBPE 已修
+> （卡 §0.4/§0.5）；DSP 路径按下轮 stock HAL 时序重做。
 
 ## 0. 目标与边界
 
@@ -38,9 +42,15 @@
    - `amixer cget name="SPK DACPCM Source"` = **3**（RCV 同）；
    - debugfs `.../cs35l45.7-0031/DSP1/running` = Y；
    - `cd CSPL_STATE=0`、`CAL_R_SELECTED=9599`、`CAL_SET_STATUS=2`。
+   - 记录 `cd UPDATE_PARAMS_CONFIG`（400B）首 12 字节——r100 尚未含
+     fast-switch，预期仍是 `.bin` 默认（`48 05 00 00 …`）；Phase C0 后应变成
+     `00 00 00 40 00 00 00 04 00 00 03 00`（= 64,4,768,1237）。
 6. **播放中复验（关键）**：放歌后再查一次 DACPCM，必须仍为 3（UCM 不再拉回）。
-7. **客观测量**：`thd-probe.sh 1000 35/50/65 8`；
-   判据：50% 与 65% 档 THD+N ≤ −30 dB、H3 ≤ −40 dB（旧直驱 50% = −7.5 dB）。
+7. **客观测量（含等响度对齐）**：`thd-probe.sh 1000 35/50/65 8`；
+   **先看同一录音的基波幅度**——DSP 路径若比直驱热 1–2 dB，必须按基波对齐后
+   再比 H3（直驱 35%→50% 的 H3 斜率约 13 dB/dB，裸比会把「更响」误判成
+   「DSP 加失真」）。对齐后判据：50% 与 65% 档 THD+N ≤ −30 dB、
+   H3 ≤ −40 dB（旧直驱 50% = −7.5 dB）。
 8. **双音 IMD（时间允许）**：700+900 Hz，观察 500/1100 Hz 互调，DSP vs 直驱对照。
 9. **耳判（主判据）**：大音量人声不毛不颗粒、无「抖」、音量不降；听筒单独切
    Earpiece 试一次。
@@ -67,16 +77,42 @@
 - devsh 尽量用单行/短命令，避免多行循环+命令替换留下后台子 shell。
 - 播放热测试：同曲 10 min 对比 `thermal_zone` 与 `qcom-battmgr-bat/temp`。
 
-## 5. 若 Phase B 不达标 → Phase C 分流（按因果逐项）
+## 5. 若 Phase B 不达标 → Phase C 分流（2026-12-01 晚按新证据重排）
 
-1. **BBPE enable**（`BLOCK_ENABLES2` bit13，stock=1/POR=0）——最小内核补丁
-   （上游 BPE 系列 7.5 才发布，届时以其 DT 形态替换）。
-2. **vendor DSP 时序 backport**：`PLL_FORCE_EN`（播放期）、boot 后
-   `CSPL_MBOX_CMD_PAUSE`、`CCM_CORE_CONTROL=PM_REMAP|CORE_RESET`、
-   `DSP1_STREAM_ARB_TX1/MSTR1`。
-3. **纯音 ±24/±48 Hz 边带**：period_size 256/512/1024/2048 对照 + 双音 IMD，
-   区分「块边界/调度」vs「固定调制源」；必要时做 DSP 中性调音（逐模块恢复）。
-4. **7.4 rebase** 另立轮（7.5 未发布；BPE 系列届时 backport；UFS lane-clk 修复
+> 依据 = 执行卡 §0.2（stock HAL XML + wmfw flags + vendor fast-switch 源码）。
+
+0. **fast use case 下发（头号，先做）**：stock 音乐路径 `speaker` =
+   `spk_calib`+`rcv_calib`，`Fast Use Case Switch Enable=1`，文件
+   `spk-music.txt`/`rcv-music.txt`。做法：
+   ① firmware 包补 `spk-music.txt`/`rcv-music.txt`（vendor-root/firmware 原件）；
+   ② 驱动移植 vendor `cs35l45_do_fast_switch()`（`m2381-gki-modules-src/meizu/
+   cs35l45/cs35l45.c` 804–980 行）：写 `CSPL_UPDATE_PARAMS_CONFIG`（YM，
+   400B）→ `CSPL_COMMAND=8` → 轮询 `CSPL_STATE=0`；在 DSP1 POST_PMU 后按
+   amp 选文件各下一次。
+   判据：机侧 `UPDATE_PARAMS_CONFIG` 首字 = `00 00 00 40 00 00 00 04 00 00 03 00`
+   （= 64,4,768,1237，stock idle 同值）；`CSPL_STATE=0`；再测 THD/耳判。
+1. **等响度 A/B（先做，防止把「更响」误判成「DSP 加失真」）**：同一录音测
+   直驱 vs DSP 的基波幅度；按基波对齐后再比 H3/IMD。直驱 35%→50% 的 H3
+   斜率约 13 dB/dB，+1.5~2 dB 就够把 −49 推到 −31。
+2. **BBPE enable**（`BLOCK_ENABLES2` bit13，stock=1/机侧=0；
+   机侧实测 `0x00000010`）——最小内核补丁（上游 BPE 系列 7.5 才发布，
+   届时以其 DT 形态替换）。
+3. **DSP 链路小差异逐项单变量**：`SPK ASP_TX1 Source=DSP_TX1`（stock；现
+   DSP_TX2）→ `ASP RX 字宽 32`（stock；现 `ASP_CONTROL2=0x10180200`=16，
+   需 PCM/machine 同步改，风险较高，放最后）。
+4. **保护遥测/持续性**：用 V 位遥测（`CSPL_OVERSIGHT_GAIN`、
+   `BDLOG_MAX_EXC`/`BDLOG_OVER_EXC_COUNT`、`CSPL_TEMPERATURE`、
+   `SPK_OUTPUT_POWER`、`RTLOG_*`）判断保护是否真的动作；测试改成
+   30–60 s 持续大电平节目（热/位移保护是秒~分钟级，8 s 纯音很可能不触发）。
+   **不要再用 `ATTENUATION`**（host 系数，无 V 位；stock 三态恒 0x7fffff）。
+5. **算法隔离**（仍失真才做）：`-out` 平直参数集或 diag/cali 固件做链路对照；
+   双音 IMD 700+900 Hz；采样率切换（若固件支持）看 ±24/±48 Hz 边带是否
+   按采样率缩放（ALSA period_size 改不到 DSP 内部 1024 样本块，判别力弱）。
+6. **vendor DSP 时序 parity**（非播放根因，最后）：`PLL_FORCE_EN` 只在固件
+   加载期（PRE_PMU/POST_PMU），不是播放期；`CSPL_MBOX_CMD_PAUSE`、
+   `CCM_CORE_CONTROL=PM_REMAP|CORE_RESET`、`DSP1_STREAM_ARB_TX1/MSTR1`
+   按 vendor 形态补齐即可。
+7. **7.4 rebase** 另立轮（7.5 未发布；BPE 系列届时 backport；UFS lane-clk 修复
    一并带入）。
 
 ## 6. 本轮遗留顺手项（非阻塞）

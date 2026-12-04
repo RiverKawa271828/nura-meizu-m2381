@@ -49,7 +49,8 @@ CSPL_OVERSIGHT_GAIN=5、ATTENUATION=0x4a。校准块基址 0x2800808。
 ASP_RX1/ASP_RX2/VMON/IMON/VDD_BATTMON/VDD_BSTMON/CLASSH_TGT/VDD_BATTMON`（= stock）、
 `Preload Switch=1`、CSPL_STATE=0、CAL_STATUS=1；RCV 已预载且保护核心运行（验证用）。
 `SPK ASP_TX1..4` 仍是我们旧配置（VMON/IMON/VDD_BATTMON/VDD_BSTMON），stock 是
-`DSP_TX2/Zero/Zero/Zero`。
+`DSP_TX1/Zero/Zero/Zero`（HAL XML 与 418 控件 dump 两处一致；此前写 `DSP_TX2`
+是把 RCV 的 `ASP_TX2=DSP_TX1` 记混了）。
 
 ### 0.1 第二轮（2026-12-01 离线根因）：UCM 每次启用设备都把路由拉回直驱
 
@@ -90,6 +91,162 @@ ASP_RX1/ASP_RX2/VMON/IMON/VDD_BATTMON/VDD_BSTMON/CLASSH_TGT/VDD_BATTMON`（= sto
 **Phase B 上机测试卡** = `docs/audio-dsp-path-test-card-20261201.md`（播放中
 DACPCM 不被拉回 + CAL_SET_STATUS=2 + THD 35/50/65% + 双音 IMD + 耳判）。
 
+### 0.2 2026-12-01 晚 · 外部模型（GPT/DeepSeek）回复复核 + 新证据
+
+> **2026-12-01 上午更新（★判词修正）**：audible「沙子」的真凶 = **BBPE**
+> （`BLOCK_ENABLES2` bit13，stock=0x2010/我们=0x0010），见 §0.4。
+> 下面把 fast use case 当「头号缺口」的判断作废（它仍是 stock parity，
+> 但不是这次听感的根因）。
+
+> 结论先行：上一轮根因（UCM 把 DACPCM 拉回直驱）只解释「DSP 从未在链路里」，
+> **不解释「DSP 已在链路里仍发毛」**。两份回复大方向都对了一部分，但都没看到
+> stock HAL 的**播放态**配置（我们此前也没有）；真正的头号缺口是
+> **fast use case 参数集（`spk-music.txt` / `rcv-music.txt`）从未下发**。
+
+**① ATTENUATION 不是遥测（DeepSeek 判断正确，已实证）**
+- 解析 `cs35l45-spk-dsp1-spk-prot.wmfw` v0.61.0 控件描述符：`ATTENUATION`
+  flags=`0x0003`（W|R，**无 V**）⇒ host 写的系数；读回只是写进去的
+  `0x7fffff`。`CSPL_STATE`/`CSPL_OVERSIGHT_GAIN`/`CAL_R_SELECTED`/
+  `CAL_SET_STATUS`/`DIAG_F0`/`SPK_OUTPUT_POWER`/`RTLOG_*` 才是 V 位遥测。
+- stock 三态 dump（idle/post/incall）的 `ATTENUATION` 也全是 `00 7f ff ff`。
+- ⇒ **撤回**下面 §2 的「保护环在限幅 → 排除」；§4 P1 的「ATTENUATION 随内容
+  变化」判据作废。保护是否动作改用 `CSPL_OVERSIGHT_GAIN`、
+  `BDLOG_MAX_EXC`、`BDLOG_OVER_EXC_COUNT`、`CSPL_TEMPERATURE`、
+  `SPK_OUTPUT_POWER`、`RTLOG_*`（后两者先 `RTLOG_ENABLE=1`）。
+
+**② stock 音乐播放态的真值在 HAL XML，不在 mixer dump**
+- 三份 stock dump **全是非播放态**：`audio-post` 的 AudioFlinger 是
+  `Standby: yes`、无活动轨（09:21 是通话后；idle 09:08 / incall 09:20）。
+  此前「stock `Fast Use Case Switch Enable=0`」是 idle 读数，不能当播放态。
+- 真值 = `vendor-root/etc/audio/sku_kalama/mixer_paths_meizu_stub.xml`
+  （Meizu 专用变体；CS35L45 块 68–138 行，路径 303–340 行）：
+  - `speaker` 路径 = `spk_calib` + `rcv_calib`（`bypass_*` 被注释掉）⇒
+    音乐 = **双功放 DSP 路径**，不是直驱；
+  - `SPK/RCV Fast Use Case Switch Enable = 1`
+    （文件 `spk-music.txt` / `rcv-music.txt`）；
+  - `SPK/RCV DSP1 Enable Switch = 1`、`AMP Enable Switch = 1`；
+  - `DSP1 Boot Switch = 1`、Preload=1、`DACPCM=DSP_TX1`、
+    `DSP_RX1..8` 监视 mux 与我们一致；
+  - `Digital PCM Volume=817`（vendor 原始刻度；mainline 409 = 同 0 dB 点）、
+    `AMP PCM Gain=19dB`、`BBPE Enable=1`、`SPK ASP_TX1 Source=DSP_TX1`。
+- 我们对应缺口（按优先级）：
+  1. **fast use case 完全没实现**：mainline `cs35l45.c` 无 fast-switch
+     代码/控件；vendor 的 `cs35l45_do_fast_switch()`（`m2381-gki-modules-src/
+     meizu/cs35l45/cs35l45.c` 804–980 行）= 请求 txt → 64 字写入
+     `CSPL_UPDATE_PARAMS_CONFIG`（YM，400B 控件）→ `CSPL_COMMAND=8`
+     （UPDATE_PARAM）→ 轮询 `CSPL_STATE=0`。stock idle 的
+     `UPDATE_PARAMS_CONFIG` 首字 = `00 00 00 40 00 00 00 04 00 00 03 00`
+     （= 64,4,768,1237，即 spk-music 头），而基础 `.bin` 在 YM 0 首字 =
+     `48 05 00 00 …` ⇒ **stock DSP 的参数块与 `.bin` 默认不同，是运行时载入的**；
+     我们的 DSP 只吃 `.bin`，没有这一步 ⇒ 保护/调音参数不是 stock 音乐档。
+  2. **BBPE=0**（stock HAL=1；机侧实测 `BLOCK_ENABLES2=0x00000010`，bit13=0）。
+  3. `SPK ASP_TX1 Source=DSP_TX2`（stock=DSP_TX1；仅 TX 监视口，优先级低）。
+  4. `ASP RX 字宽=16`（stock=32；机侧实测 `ASP_CONTROL2=0x10180200`，
+     RX width 字段=0x10；stock 播放链是 S24/S32 ⇒ 32。待评估，非首要）。
+- `cali/diag` 固件与 txt 都没进 firmware 包（只装了 prot 的 wmfw/bin）。
+
+**③ 校准/增益/PLL 三条旧怀疑的处置**
+- 校准：`CAL_SET_STATUS=2`（stock 三态也是 2）、`CAL_R_SELECTED=CAL_R`，
+  当前无缺口。`DIAG_F0=0` 在 stock 也如此（dump 实测），不是「stock 会写」。
+- 增益结构：stock 音乐 = analog 19 dB + digital 817（≈0 dB）+ 双 SPK，
+  与我们 3/409 同点 ⇒ **H5 作为「配置差异」排除**。但 DSP 路径有效电平
+  **未做过等响度对齐**（mono_mix/EQ 可能更热）：直驱 H3 在 35%→50% 的斜率
+  约 13 dB/dB，+1.5~2 dB 就能把 H3 从 −49 推到 −31 ⇒ 现有 H3 对比**不能**
+  证明 DSP 加了失真，必须先测同一录音的基波幅度/等响度复测。
+- PLL_FORCE_EN：vendor 只在 DSP 固件加载期置位（`cs35l45_dsp_loader_ev`，
+  PRE_PMU 置 / POST_PMU 清），**不是播放期**；stock dump 亦为 0。
+  `AL_SAMPLE_RATE_HW=0xbb80`（48k）、`AUDIO_BLK_SIZE=0x20`、
+  `ADE_IN_NUM_SAMPLES=0x400` ⇒ GPT 的 P0（播放期 PLL/rate slip）不成立；
+  ±24/±48 Hz 更像 DSP 1024 样本块的算法/控制环调制。ALSA period_size
+  改不到 DSP 内部块，该实验判别力弱；改采样率（若固件支持）才有区分力。
+- LDPM：mainline `cs35l45-tables.c` 已写 `0x0001B636`（= stock），不是缺口；
+  GPT 的 LDPM 段落基于旧 tree，勿照抄。
+
+**④ 修正后的 Phase C 顺序（详见 round-plan §5）**
+1. fast use case 下发（firmware 包加 txt + 驱动移植 vendor fast-switch）；
+2. 等响度 A/B（基波对齐后再比 H3/IMD）；
+3. BBPE bit13 → ASP_TX1=DSP_TX1 → ASP 32 位（逐项单变量）；
+4. 用 V 位遥测 + 30–60 s 高电平持续节目判断保护是否真的动作
+   （热/位移保护时间常数是秒~分钟级，8 s 纯音很可能根本不触发）；
+5. 仍失真才查 RDL/Actisonic/Picl 算法参数（可用 `-out` 平直参数集或
+   diag/cali 固件做链路对照）。
+
+### 0.3 实施回执（2026-12-01 08:30）
+
+- **内核 fork**（分支 `meizu20-t4b`）：
+  - `03697b7a51d8` ASoC: cs35l45: load Meizu fast-use-case CSPL params after DSP boot
+    —— 从 `wm_adsp.part`（`cs35l45-spk`/`cs35l45-rcv`）选
+    `spk-music.txt`/`rcv-music.txt`；解析逗号分隔 blob → 写
+    `CSPL_UPDATE_PARAMS_CONFIG`（YM/alg 0xcd）→ `CSPL_COMMAND=8`
+    （UPDATE_PARAM）→ 轮询 `CSPL_STATE=0`。挂点 = DSP1 preload POST_PMU
+    + audio path POST_PMU（RESUME 后重试）；失败非致命（首次未校准的 boot
+    会在 route.sh 写完 CAL_* 的重启后再试）。`fast_switch_done` 防重入，
+    DSP stop 时清零。
+  - `b6876679f6f8` soc: qcom: apr: drop GPR RX per-packet print（r39 插桩的
+    `dev_info_ratelimited` 删除；r45 APM 探针用的 RX 计数器保留）。
+- **firmware 包 r5**（pmaports `80c61bc`）：`spk-music.txt`（sha
+  `a4a59926…`）/ `rcv-music.txt`（sha `49979757…`）装到 `/lib/firmware/`。
+- **验收点**（上机后）：
+  1. `dmesg | grep fast-switch` 应见 SPK/RCV 各一条 `loaded, CSPL running`；
+  2. `.../DSP1/controls` 里 `UPDATE_PARAMS_CONFIG` 首 12 字节 =
+     `00 00 00 40 00 00 00 04 00 00 03 00`（= 64,4,768,1237）；
+  3. `CAL_SET_STATUS=2`、`CSPL_STATE=0`、`DACPCM=DSP_TX1`；
+  4. 等响度对齐后 THD/IMD + 耳判（见 §0.2 ④）。
+- 若 fast-switch 日志报 `write params failed`：先确认 debugfs 控件名是否
+  为 `CSPL_UPDATE_PARAMS_CONFIG`（wmfw 原名；stock dump 显示成
+  `UPDATE_PARAMS_CONFIG` 是 vendor 驱动的别名），再查 boot/校准时序。
+
+### 0.4 ★判词（2026-12-01 上午）：真凶 = BBPE（`BLOCK_ENABLES2` bit13）
+
+- **判据（I2C 直读，协议已用 DEVID 验证）**：SPK(0x31)/RCV(0x30)
+  `BLOCK_ENABLES2` 均 = `0x00000010`（bit13=0；stock 值 `0x2010`）。
+  I2C 写 `0x2010` 后 **用户耳判「音频很干净」**。此前的 fast-switch/
+  校准/DSP 路径都不是这个「沙子」的根因。
+- **机制**：BBPE = boost/headroom。50% 下直驱与 DSP 都在功放电压级削顶
+  （H3 −10 dB 级）；保护核心 `CSPL_OVERSIGHT_GAIN=1.0`、
+  `BDLOG_OVER_EXC_COUNT=0`——它只管热/位移，不管电压削顶。补 BBPE 后
+  headroom 回来，沙子消失。
+- **驱动修法（最终）**：`f8a8ceb580aa` 在 DSP1 `Preload` 的 **PRE_PMU**
+  （`wm_adsp_early_event` 之前 = DSP 核启动前）写
+  `BLOCK_ENABLES2=0x2010`。**不能在 DSP 启动后写**：
+  `238567f4e540` 的 GLOBAL_EN POST_PMU 版本整寄存器写会清掉 `cs_dsp`
+  位/校准（实测 `CAL_R_SELECTED=0`、`CSPL_OVERSIGHT_GAIN=0` → 保护
+  静音、无声）。`f19f13b4eb34` 的 probe patch 条目也不够（regcache RMW
+  丢 bit13，实测 cache `0x08000010`、硬件 `0x00000010`）。
+  直驱路径靠 UCM 的 `Preload=1` 覆盖；**精确写，不要 set_bits/RMW**。
+- **CAL 时序铁律（r177 事故）**：写 CAL_* 前 DSP 必须真停
+  （`.../DSP1/running=N`）；有播放流时 `Preload 0` 停不下核，CAL 只进
+  cache 不同步，同样 `CAL_R_SELECTED=0` → 保护静音。route.sh 的
+  `cal_amp` 必须加 `running=N` 检查（PA 停止/流 suspend 后再校准）。
+- **fast-switch 定位修正**：`03697b7a51d8`（spk-music/rcv-music 下发）仍是
+  stock parity（stock HAL 的 speaker 路径确实这么做），但**不是**这次听感的
+  根因；保留，别再把它当第一嫌疑。
+- **保护路径现状（未结）**：route.sh 的校准验证读 volatile
+  `CSPL_STATE`/`CAL_R_SELECTED`，DSP 休眠时读为空；PA 占着功放时
+  `Preload 0` 停不下 RCV → fallback 直驱。直驱+BBPE 已是干净声；若仍要
+  DSP 保护，另修 route.sh：PA 停止时校准、用非 volatile `CAL_R` 判据、
+  上机后再读 V 位遥测。
+- **PA 层**：卸载 `module-suspend-on-idle` + `tsched=no` 是针对「断开又
+  接上」嗒声的尝试（运行时生效，重启回默认）；若嗒声回来再持久化
+  （PA drop-in / 设备包）。它与本次「沙子」是两件事。
+
+### 0.5 2026-12-04 收尾裁定（用户：不搞直驱，只对齐上游做法）
+
+- **用户裁定**：设备不再动；**直驱只诊断，不做交付**；DSP 路径按
+  **上游/stock 做法**重做，不用 I2C/手动 hack 收尾。
+- **本轮上机态**：`#179 + r178 模块 + ESP v122 + mu-r173 + device r100 +
+  fw r5`；`BLOCK_ENABLES2` 硬件读回 `0x08002010`（BBPE ✓）；`DACPCM` 由
+  route.sh fallback 直驱（诊断态）；**DSP 路径未验收**。
+- **下轮（唯一主件）**：按 stock HAL 时序/上游 7.4-7.5 BPE 系列重做：
+  ①BBPE 在 setup（r178 已前置）；②CAL 用 stock `DSP Set` 语义（不是
+  `cd CAL_*` + Preload hack）；③fast use case 在 path enable（stock
+  `speaker` 路径）；④`DACPCM=DSP_TX1` 最后切；⑤校准前确保
+  `DSP1/running=N`；⑥route.sh/UCM 启动序按上游形态（PA 不占功放/校准前
+  停流），失败回退只当日志，不作为交付路径。
+- **验收（用户耳判为主）**：大音量音乐「沙」消失且不压音量；DSP 保护
+  telemetry（`CSPL_OVERSIGHT_GAIN`/`BDLOG_*`/`CSPL_TEMPERATURE`）随持续
+  大电平节目动作；放音中 `CAL_R_SELECTED` = 9599/8626。
+
 ## 1. 判词（2026-12-01 实测，勿重跑）
 
 **现象**：flatpak Elisa / mpv / pacat 全部「人声发毛、颗粒、抖」；音量越大越明显。
@@ -127,7 +284,7 @@ DACPCM 不被拉回 + CAL_SET_STATUS=2 + THD 35/50/65% + 双音 IMD + 耳判）�
 | 增益分配/垫片位置 | PA/垫片/功放数字/模拟重排 18 dB | 无关 |
 | 功放错误域 | short/global/boost/undervoltage/DSP watchdog 全 0 | 排除 |
 | 时基抖动 | 1 kHz 瞬时频率 stdev 0.54 Hz（稳态 0） | 无 wow/flutter |
-| 保护环在限幅 | `SPK DSP1 Protection cd ATTENUATION = 0x7fffff`（Q23≈1.0） | 排除 |
+| ~~保护环在限幅~~ | ~~`cd ATTENUATION` 恒 0x7fffff~~ | **判据作废（§0.2）**：ATTENUATION 是 host 写的系数（wmfw flags=0x0003，无 V），不是限幅遥测；stock 三态也恒 0x7fffff。保护是否动作只看 V 位遥测。 |
 
 ## 3. C 路现态与三个已知阻塞
 
@@ -156,8 +313,11 @@ DACPCM 不被拉回 + CAL_SET_STATUS=2 + THD 35/50/65% + 双音 IMD + 耳判）�
 - 按 Cirrus 保护流程做 Re 测量（驱动/用户态皆可），写
   `cd CAL_R` / `cd CAL_CHECKSUM`（= R+1）/ `cd CAL_AMBIENT`；若主线驱动缺
   `CAL_SET_STATUS`/`Preload`/`Boot` 控件，在 fork 内补（参考 stock 控件名）。
-- **判据**：播放中 `cd ATTENUATION` 随内容/音量变化（不再恒 1.0）；
-  `thd-probe.sh` 在 50–70% 音量下 THD+N ≤ −30 dB；不出现保护误触发静音。
+- **判据**：播放中 V 位遥测有动作——`CSPL_OVERSIGHT_GAIN` 偏离 1.0、
+  `BDLOG_MAX_EXC`/`BDLOG_OVER_EXC_COUNT`/`CSPL_TEMPERATURE` 随持续大电平
+  节目变化，或 `RTLOG_*`（先 `RTLOG_ENABLE=1`）有记录；**不要看
+  `ATTENUATION`（host 系数，无 V 位）**。
+  `thd-probe.sh` 在等响度对齐后 50–70% 档 THD+N ≤ −30 dB；不出现保护误触发静音。
 
 **P2 · 集成**
 - `route.sh` 改为 DSP 路径钉值（`DACPCM Source=DSP_TX1` + 保护参数 + 校准值落盘），

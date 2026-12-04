@@ -2,6 +2,10 @@
 
 > 2026-12-01 建立。前置 = device-meizu-meizu20 r100（UCM/route.sh 改为 stock DSP 路径）
 > 已装且重启。**本卡不刷机**，只做安装后验证与测量；判据先行，每步独立可停。
+>
+> **2026-12-04 收尾**：BBPE 真凶已修（r178/#179，`BLOCK_ENABLES2=0x2010`
+> 在 DSP Preload 前置位）；直驱 fallback 只诊断；DSP 路径未验收，按下轮
+> 上游/stock 时序重做（卡 §0.4/§0.5）。
 
 ## 0. 为什么这轮和以前不同
 
@@ -60,12 +64,17 @@ for n in 41 42 43 44 45 46; do amixer -c MEIZU20 cget numid=$n | tail -1; done
 /tmp/thd-probe.sh 1000 65 8
 ```
 
-判据（卡 §4）：
-- 50% 与 65% 档 THD+N **≤ −30 dB**、H3 ≤ −40 dB = 保护生效（对比直驱 −7.5 dB）。
-- 若 50% 仍 > −20 dB → 保护未真正介入，转 Phase C（PLL_FORCE_EN / mailbox / CCM /
-  stream arbiter / BBPE）并复测。
-- 纯音若仍有「抖」（±24/±48 Hz 边带）：记录 thd-probe 的 wav，按 GPT 建议做
-  period_size 256/512/1024/2048 对照（边带随周期变 = 块边界/调度；不变 = 固定调制源）。
+判据（卡 §4，2026-12-01 晚按 §0.2 修正）：
+- **先等响度对齐**：同一录音先比直驱/DSP 的基波幅度；DSP 热 1–2 dB 就足以让
+  H3 从 −49 跳到 −31（直驱斜率约 13 dB/dB）。对齐后再判：50% 与 65% 档
+  THD+N **≤ −30 dB**、H3 ≤ −40 dB = 保护生效（对比直驱 −7.5 dB）。
+- 若 50% 仍 > −20 dB → 转 Phase C：**① fast use case 参数集
+  （spk-music.txt/rcv-music.txt + CSPL_UPDATE_PARAMS_CONFIG + COMMAND=8）** →
+  ② BBPE bit13 → ③ ASP_TX1=DSP_TX1 / ASP 32 位 → ④ V 位保护遥测。**不要再先
+  试 PLL_FORCE_EN**（vendor 只在固件加载期用，stock 播放态=0）。
+- 纯音若仍有「抖」（±24/±48 Hz 边带）：先记录 wav。period_size 对照判别力弱
+  （DSP 内部块 = 1024 样本，ALSA period 改不到它）；优先做「换采样率看边带是否
+  按比例缩放」或「-out 平直参数集/ diag 固件对照」。
 
 双音 IMD（GPT 建议，±24 Hz 之外的第二判据）：
 ```sh

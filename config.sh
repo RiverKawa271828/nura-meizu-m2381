@@ -45,12 +45,12 @@ PKG_FIRMWARE="firmware-meizu-meizu20"
 APK_DIR="${NURA_APK_DIR:-$PMB_WORK/packages/edge/aarch64}"   # 随 PMB_WORK 推导（CI 重定向 /mnt 时自动跟随）
 
 # ---- 现役版本（随每个发布轮更新）----
-REL_LINUX_PKGREL="174"     # ★r174 = 音频残留清零（2026-12-01）：三件 P1.5 插桩 revert（f04472876bbd/16413a7ee4af/8c803b298fd1 → fork 0e1ad129387b），行为修复全留；DTS 仅注释定稿（DTB 与 r173 逐字节同 95e0d659）⇒ Mu 免重编；r173 = mic 非零墙破（VA PDM 2.4MHz = stock TX 录音值）
-REL_DEVICE_PKGREL="99"     # r99 = 上游 UCM pattern 双麦（Mic1=VA DMIC0 / Mic2=VA DMIC1 两个 SectionDevice，单声道、桌面/profile 选一个；PA profiles HiFi (Mic1/2, Speaker/Earpiece) 实测）；r98 = 单链 tplg 4f1f5efd 固化 + route VA DMIC1；r97 = meizu-gnss-qrtr-wait；r96 = GNSS 标准路线收尾（MM 补丁 + xtra）；r93-r95 = tplg 音频轮/自研 loc 过渡件；r90-r92 = flashlight/tplg 中间版；更早留档
-REL_FW_PKGREL="4"          # r4 = 11-19 蜂窝复燃轮上机（+modem_pr mcfg/so 158 件，pmaports f2885ef；已随 r131 发布）
-REL_MU_IMG="$NURA_ROOT/artifacts/mu-r173-a4d74857.img"     # 在机 = mu-r173（mic 非零达成：qcom,dmic-sample-rate=0x00249F00=2.4MHz；boot_b readback a4d74857 逐字节 ✓）；r174 的 DTB 与它逐字节相同（95e0d659）⇒ 本轮不重编 Mu；mu-rescue-txoff-469a7708 = 诊断件（勿日用，见 artifacts/README.md）
-REL_ESP_IMG="$NURA_ROOT/artifacts/esp-recovery-v118.img.gz"  # v118 = r174 ESP（裸 f0000c3d/gz 127b0818，待上机）；v117 = r165（裸 0c99b244/gz 1e42a192，上一代在机）；v115 = r163 留档（裸 e033758e）
-REL_KERNEL_VER="#175"      # 期望代际（KBUILD_BUILD_VERSION = pkgrel+1 ⇒ r174 → #175；上机实测为准）；r173 只换 DTB 未换内核（在机曾 #166）
+REL_LINUX_PKGREL="178"     # ★r178 = 音频 DSP 路径修复链（fork f8a8ceb580aa）：r175 fast use case（spk/rcv-music）+ GPR RX 插桩摘除；r176/r177 BBPE(0x2010) 尝试；r178 = BBPE 移到 DSP Preload PRE_PMU（启动前置位，避免 CSPL 校准被整寄存器写清掉）；r174 = 音频残留清零；上机 #179
+REL_DEVICE_PKGREL="100"    # r100 = UCM 不碰 DACPCM + route.sh 运行时 CSPL 校准/验证后才切 DSP_TX1（失败回退直驱）；r99 = 上游 UCM 双麦 pattern；r98 = 单链 tplg 4f1f5efd + route VA DMIC1；r97 = GNSS qrtr-wait；更早留档
+REL_FW_PKGREL="5"          # r5 = + spk-music.txt/rcv-music.txt（stock HAL fast use case 参数）；r4 = 11-19 蜂窝复燃（+modem_pr；已随 r131 发布）
+REL_MU_IMG="$NURA_ROOT/artifacts/mu-r173-a4d74857.img"     # 在机 = mu-r173（qcom,dmic-sample-rate=0x00249F00=2.4MHz；boot_b readback a4d74857 ✓）；r174-r178 的 DTB 与它逐字节同（95e0d659）⇒ 未重编 Mu；mu-rescue-txoff-469a7708 = 诊断件
+REL_ESP_IMG="$NURA_ROOT/artifacts/esp-recovery-v122.img.gz"  # v122 = r178 ESP（裸 27398090 / gz e30a0b9d；2026-12-01 双腿上机 #179 recovery_a 读回 27398090 ✓）；v118 = r174 留档（裸 f0000c3d）；v119-v121 = 本轮中间件
+REL_KERNEL_VER="#179"      # 期望代际（pkgrel+1 ⇒ r178 → #179；2026-12-01 实测 #179）
 
 # ---- 回滚锚 ----
 # 已删（2026-10-13 用户拍板：T 时代旧版 bug 多，不再回滚）；rollback.sh 一并删除。
