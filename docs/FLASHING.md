@@ -14,14 +14,16 @@
 | 产物 | 是什么 | 刷到哪 | 什么时候需要动 |
 |---|---|---|---|
 | `mu-rXX-YYYYYYYY.img` | Mu-UEFI 固件镜像（内含设备树 FdtBlob） | **boot_b** | 设备树/Mu 代码变了 |
-| `esp-recovery-vNN.img.gz` | 100MiB FAT32 ESP，`BOOTAA64.EFI` = 内核（仓内 gz 化，刷写自动解压） | **recovery_a** | 每次换内核 |
+| `esp-recovery-vNN.img.gz` | 100MiB FAT32 ESP：`BOOTAA64.EFI` = 内核 + `nura/boot.conf`（mainline/rescue 双条目）+ `nura/initramfs.img`（仓内 gz 化，刷写自动解压） | **recovery_a** | 每次换内核 / 换 initramfs / 改 boot.conf |
 | `linux-meizu-meizu20-*.apk` | 内核 vmlinuz + 全部模块 | 机上 `apk add` | 每次换内核（与 ESP 同轮！） |
 | `device/firmware-*.apk` | 用户态胶水 + 固件 blob | 机上 `apk add` | 改了包内容 |
 | `meizu-meizu20.img` | pmOS rootfs（含同轮内核+设备包，刷完即完整系统） | **userdata** | 重装系统；Release 直刷随包提供（gz） |
 
 > 每件产物内部组成与构建方式详解 → [DESIGN.md](DESIGN.md)；构建命令 → [PIPELINE.md](PIPELINE.md)。
 
-启动链：`XBL → ABL → boot_b(Mu) → 内核 → rootfs`；recovery_a 是 Mu 的备援引导（MsBootPolicy 标准路径）。
+启动链：`XBL → ABL → boot_b(Mu) → 标准 UEFI BootManager 菜单 → nura 条目(NuraBoot.efi) → 内核(+initrd, root=UUID) → rootfs`；
+recovery_a 是 Mu 的引导介质（ESP）。开机默认显示「Please select boot device」：音量上/下选择、电源键确认；
+条目来自 `nura/boot.conf`（每项一个 Boot####，失败自动落到下一条目）。
 
 **两腿铁律**：换内核 = ESP 腿 + apk 模块腿，同轮完成。只刷 ESP 不装 apk = 内核新模块旧；
 只装 apk 不刷 ESP = 引导旧内核配新模块。两种半死状态都会让你怀疑人生。

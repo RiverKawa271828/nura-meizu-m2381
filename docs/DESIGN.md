@@ -74,6 +74,7 @@ XBL（原封）→ ABL（原封）→ boot_b: Mu-UEFI（我们构建）──标
 | BootShim | ~4.7KB 预算的 AArch64 汇编跳板：把固件本体搬到运行地址、准备栈与 CPU 状态后跳进 Mu 入口（改动受硬约束，见私有仓硬定律） |
 | Mu FD（m2381Pkg） | Mu-UEFI 固件本体：DXE 驱动族（块设备 / 文件系统 / 显示 / 平台）+ UEFI 引导管理（扫到 ESP 的 `BOOTAA64.EFI` 并加载） |
 | FdtBlob | **我们的设备树**（`sm8550-meizu-20.dtb`）烤在固件 FV 里——**内核唯一 DT 源** |
+| NuraBoot | m2381Pkg 的配置引导：读 ESP `\nura\boot.conf`，按条目把 **cmdline**（LoadOptions）与 **initrd**（EFI_LOAD_FILE2 厂商媒体句柄）交给内核；标准 UEFI BootManager 为 BootOrder 首项，每条目一个 `Boot####`（失败自动回退下一条目） |
 
 - 构建：Mu 树（fork Project-Silicium/Mu-Silicium，分支 `meizu20-mars-port`）经
   `build-mu.sh`。**触发条件 = 仅 DTS 变了**（内核纯代码改动不用重编 Mu）；
@@ -91,9 +92,14 @@ XBL（原封）→ ABL（原封）→ boot_b: Mu-UEFI（我们构建）──标
 
 - "recovery" 只是分区名（stock 语义），这条链里它就是普通 ESP；Mu 经 MsBootPolicy
   的可移动介质标准路径扫到它，构成 boot_b 之外的备援引导。
-- 构建：`build-esp.sh`（从内核 apk 抽 vmlinuz-efi 灌入）；每版 +1（vNN），sha 记
-  [MANIFEST.md](../MANIFEST.md)。发布 gz 化（100MiB 裸镜像超 GitHub 单文件上限），
-  刷写 / verify 自动解压。
+- 内容（2026-12-05 起）：`BOOTAA64.EFI`（内核）+ `\nura\boot.conf`（条目表，
+  mainline = initramfs + `root=UUID=…`；rescue = 无 initrd/built-in cmdline）+
+  `\nura\initramfs.img`（同轮 `/boot/initramfs`，约 14MiB）。
+- 构建：`build-esp.sh [--initramfs FILE] [--root spec] [--conf FILE]`（从内核 apk 抽
+  vmlinuz-efi；cmdline 默认逐字复制 apk config 的 CONFIG_CMDLINE，并摘掉
+  `pmos.debug-shell`——有 initramfs 时它会让 pmOS initramfs 停在调试 shell）；每版 +1
+  （vNN），sha 记 [MANIFEST.md](../MANIFEST.md)。发布 gz 化（100MiB 裸镜像超 GitHub
+  单文件上限），刷写 / verify 自动解压。
 
 ### 2.3 userdata：`meizu-meizu20-rNN.img(.gz)`（pmOS rootfs，~4.4G，首启自动扩满）
 

@@ -150,5 +150,13 @@ XBL → ABL → boot_b(Mu, 同步上游)
       - 修法已入 Mu `8085818d`；重试版 ESP v125 保持 `root=/dev/sda22`（安全档：initrd
         失败也能起），initrd 生效判据 = dmesg `Run /init as init process` /
         `Freeing initrd memory`。
-- [ ] P4 多内核/回退
+- [x] P4 多内核/回退（2026-12-05 上机）：**标准 UEFI BootManager** 为 BootOrder 首项（每次开机
+      显示「Please select boot device」），一份 `nura: <title>` / 条目；NuraBoot.efi 按 OptionalData
+      的条目 id 启动；实测回退链：`nura: broken` 失败 → 自动落 `nura: pmOS mainline`。
+      - 输入面已证实可用：stock `ButtonsDxe` **提供 `SimpleTextIn`**（音量键/电源键），
+        先前「无 keypad」判断是我 GUID 字节序查错所致，作废。
+      - 变量存储 **RAM-backed**（NV 写不跨重启，UnixNU 同结论）⇒ Boot####/BootOrder 每次
+        启动由 `NuraDeviceBootManagerLib` 手工重建（照 `UniXNUDxe` 的 EFI_LOAD_OPTION 序列化）。
+      - ~~跨重启启动成功标记~~ 不适用（同上，变量不持久）；「失败回退」= BDS 按 BootOrder
+        继续下一条目，已实测。
 - [ ] P5 收尾
