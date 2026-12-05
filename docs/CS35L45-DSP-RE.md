@@ -81,27 +81,47 @@
   ⚠ **尚未确认解析落地**（见 §4 悬案 3）；fw 包（r5）仍带原版 bin（c3b4d6ea）——
   任何固件包重装会冲掉机上注入版，durable 化（fw r6）等窗内数据定谳后再打。
 
-## 4. 开放悬案（12-05 深夜态；Flyme 窗目标）
+## 4. Flyme 窗定谳（2026-12-05 夜：②③关闭；①收窄为我方注入/同步 bug）
 
-1. **★SEL 回落之谜**：route verify 时 SEL=9599（多次、含 retry boot），随后播放态
-   SEL=8392（默认值）。已知事实链：
-   - pre_run 写缓存 → cs_dsp_coeff_sync_controls 推送；force enabled=1 后仍回落
-     （75dfc657 无效）→ 非（或不只是）enabled 门。
-   - debugfs ctl 态（r180 播放中）：CAL_R=dirty、CAL_STATUS=clean、CAL_CHECKSUM=dirty
-     ⇒ **sync 部分失败/被后续 reload 重置**（set 标记语义 = cs_dsp.c:834 写置位、
-     :1082 清位——待查 :1082 所属路径）。
-   - 关 fast-switch（txt 挪走）SEL 仍 8392 ⇒ 非 UPDATE_PARAM clobber（但当时的
-     A/B 只测了「无声」没测 SEL，**证据不闭环**）。
-   - cd 直写（running 态）cache=9599 但 SEL 不变 ⇒ CSPL 只在 init/reinit 读校准。
-   - 注入版 bin 存疑：若 HALO wmfw 的 alg region 只有 HALO_XM_PACKED 型，
-     ADSP2_XM 型注入块会静默跳过（find_alg_region NULL）⇒ XM 永远回到 bin 默认
-     8392-triple ⇒ **每个 reload 都把校准打回默认** —— 与全部观察相容，待验证。
-   - 「SEL=9599 的 verify 读数」来源存疑：verify 读数与后续 8392 的矛盾未解。
-2. **stock 播放态活体**（历史三态 dump 全非播放态 = 证据类空缺）：Flyme 播放中
-   SEL/Set 组/fast-switch/UPDATE_PARAMS_CONFIG 长什么样、SEL 是否也「回落」、
-   stock 用什么顺序让校准与 UPDATE_PARAM 共存 —— 一窗定谳。
-3. **stock bin md5**：若 ≠ 原版锚 c3b4d6ea = 我们一直在用错 blob。
-4. fw r6（注入版 bin 入包）与 route 状态机终形 = 窗内数据后收口。
+0. **窗内活体（播放态 + 暂停态双采，tinymix 全量 421 控件）**：
+   - **stock SEL 不回落**：播放态 CAL_R_SELECTED = 9599/8626 = CAL_R，**暂停态也
+     保持不回落**（XM 持有校准跨流起灭；TEMPERATURE 播放中爬升、暂停回落=遥测活）。
+     ⇒ 回落到 8392 = **纯我方** reload 路径行为：每次 reload 被打回 bin 默认
+     —— 首要嫌疑不变（ADSP2_XM 注入块 vs HALO region 类型），但已可拿窗内拉回的
+     **stock 原版 wmfw/bin 直接解析 region 类型定谳**（存 flyme-forensics-20261205/）。
+   - **stock 播放全链绿**：CSPL_STATE=RUNNING / ERRORNO=0 / SET_STATUS=2（HAL 写）/
+     BBPE On / fast-switch On(spk-music.txt) / 双 amp Amplifier Mode=SPK；
+     OVERSIGHT_GAIN=1.0 中性（满音量快照无限幅动作）。
+   - **③ 关闭**：stock bins = 原版锚逐字同（spk prot `c3b4d6ea` / rcv prot
+     `5700b016` / wmfw `6d1234f4`，三档固件共用一 wmfw）。无「用错 blob」问题。
+     新增资产 = **cali/diag 两档固件**（校准/诊断专用，bin 各异）+ 10 个
+     fast-switch 场景 txt（spk/rcv × music/game/movie/voice/music-out）。
+   - **persist 出厂槽完好**：`[1 8627 8626 | 1 9600 9599]`（L=RCV/R=SPK）+
+     resistance 13Ω——9008 整刷没碰它；**我方注入值 = 出厂真值**。校准读取通道 =
+     `/sys/devices/virtual/misc/msm_cirrus_playback/{calibration_data,resistance}`。
+   - **新发现编排层**：ADSP 侧 `capi_cirrus_sp.so`（/vendor/lib/rfsa/adsp）+
+     PAL `handleCirrusSpDelta`（切 delta 前后静音扬声器，logcat 实录）⇒ stock
+     保护链 = wmfw CSPL + ADSP capi + PAL 编排三层，我方此前只对标了 wmfw 层。
+   - **stock 读数技法（长期有效）**：stock **无 debugfs**（只 tracefs）⇒ XM 读数
+     走 **ALSA byte 控件 `cspl_XM_struct_t`（612B）tinymix 全量 dump**；
+     字段映射 = dump word d ↔ alg word d+2（CAL_R/CHECKSUM/R_SELECTED 三锚标定，
+     OVERSIGHT=0x00100000/AMBIENT=23°C/SET=2 全落位互证）。
+   - **★用户新事实：stock 现在也沙沙**（stock 时代参照记忆 = 干净）+ stock 软件
+     变量全绿 ⇒ 「沙沙」主导假设翻回**喇叭物理损伤**（过驱测试期 50% PA
+     THD −7.5dB 长期研磨）。判别双验：①Flyme 上蓝牙耳机放同曲（干净=硬件，
+     仍沙=源/感知）②回 nura 后 thd-probe A/B 对 12-01 基线（当时 35% PA
+     −30.9dB）。
+
+1. **SEL 回落之谜（我方根因，收窄）**：stock 证伪「回落是普遍行为」后，我方链
+   = pre_run 写缓存 → sync 推送 → verify 9599，随后播放态 8392：
+   - force enabled=1 无效（75dfc657）→ 非 enabled 门；debugfs ctl 态
+     CAL_R=dirty/CAL_STATUS=clean/CAL_CHECKSUM=dirty ⇒ sync 部分失败或被后续
+     reload 重置（set 位 = cs_dsp.c:834 置位、:1082 清位，路径待查）。
+   - 关 fast-switch 仍 8392 ⇒ 非 UPDATE_PARAM clobber（当时 A/B 证据不闭环，可重测）。
+   - 注入块落地性 = 头号待验证（stock wmfw/bin 已在手，离线可析）。
+2. ~~stock 播放态活体~~ ✅ 已采（见 §4.0）；历史三态 dump 证据空缺已补。
+3. ~~stock bin md5~~ ✅ 关闭：= 原版锚。
+4. fw r6（注入版 bin 入包）与 route 状态机终形 = 注入块定谳后收口。
 
 ## 5. 坑册（本轮新增）
 

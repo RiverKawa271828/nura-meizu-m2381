@@ -68,7 +68,7 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
   initramfs 产物目前从在机 `/boot/initramfs` 抽取，构建管线化留 P5 后续。
   **12-05 用户拍板重心转音频 ⇒ P5 两件挂起**，音频轮收官后点名复燃。
 
-## ▶ 下会话排面（2026-12-05 深夜定稿）：**★主件 = Flyme 取证窗（用户已拍板刷回；全域清单已备 meizu20/meizu20-m1/flyme-window-capture-checklist-20261205.md——P0 音频播放态/相机 tuning/振动 RTP bin + P1 指纹 HAL+EngineerMode/Aicy TTS 录音 + P2 热/NFC/ToF/传感器杂项；回程 = FLASHING 首刷三件 mu-r178+esp-v132+r138-plasma → upgrade.sh 补 apk 腿 r180+r103 即回现役）**；音频 DSP 轮实现面已上机（#181/r180/v132/r103），**SEL 回落悬案挂卡**（docs/CS35L45-DSP-RE.md §4），窗内数据定谳；12-04 裁定「不搞直驱、只对齐上游」继续有效；启动链 P5 残面挂起；音频 P1.5 ✅ 收官；GNSS/指南针 ✅ r34
+## ▶ 下会话排面（2026-12-06 凌晨更新）：**★主件 = 音频 SEL 回落根治——注入块落地性定谳**（stock 原版 wmfw/bin 已入库 `meizu20-m1/flyme-forensics-20261205/cirrus-fw/`，解析 alg region 类型 vs ADSP2_XM 注入块即可定谳；stock SEL 不回落已证 = 纯我方 reload bug）。**Flyme 取证窗 ✅ 12-05/06 全收官**（判词 = meizu20-m1/flyme-window-capture-checklist-20261205.md + RE 文档 §4）：①stock 播放/暂停态 SEL 均不回落 ②stock bins=原版锚 ③persist 槽完好 ④130 配方通话活体全对上 ⑤**右主喇叭物理损伤定谳**（四轮耳判+三轮配平实测+thd 同点位劣化 13.5dB：35%PA −30.9→−17.4dB；修复=售后换件，换件前 SPK 路音质耳判被污染；归因=直驱过驱期）⑥指纹 qbt 全链规格+FOD(540,1766)@1080×2400 ⑦IR pwm_ir 活体+实出光 ⑧距离传感翻案 = STK3A7X@SSC（nura libssc 可及=新候补）⑨EVA 硬编实锤 ⑩相机 tuning 118MB 入库。**硬性禁令两条（已入主档禁令节）**：严禁直驱扬声器（12-05）+ 严禁直驱振动马达（12-06）；诊断旁路须逐案请示。**回程 ✅ 已毕**（12-06：首刷三件+upgrade 补腿全绿，在机 = #181+r180/v132/mu-r178+device r103+fw r5+tools r44，readback 前段精确匹配；旧 rootfs 首刷缺 curl/tools 依赖坑 = FLASHING §3.5 已录）。启动链 P5 残面挂起；音频 P1.5 ✅；GNSS/指南针 ✅ r34
 
 ### 音频 DSP 轮·深夜态（2026-12-05；experiment-log 一百四十三 + docs/CS35L45-DSP-RE.md）
 - **在机 = #181 + r180 + ESP v132（读回 `404e3229` ✓）+ mu-r178 不动 + device r103 + fw r5**；机上 bin = 注入版（spk 9599/rcv 8626）；fast-switch txt 在位。

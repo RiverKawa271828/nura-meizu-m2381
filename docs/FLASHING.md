@@ -180,6 +180,12 @@ script/readback.sh <boot_b_sha> <recovery_a_sha>
 autoconnect + boot 救援件在包）——插 SIM 卡即自动注册上网。
 NFC 用户态默认摘除照旧（设备包 mask，README 状态表）。
 
+**⚠ 旧代 rootfs 首刷 + 新 apk 腿 = 依赖缺口（2026-12-06 实战）**：r138-plasma rootfs
+早于 `meizu20-tools`/`curl`（device r97 起的新依赖），设备侧镜像仓库不可达（正常噪音）
+⇒ upgrade.sh apk add 会 rc=3。解法 = 依赖包随 --apk 一起推：tools/fw 从本地包仓，
+curl/libcurl 从 Alpine 镜像直下 aarch64 apk（`pmbootstrap chroot apk fetch` 不行——
+native chroot = x86_64 架构错）。同坑适用于任何「rootfs 构建时间 < 依赖引入时间」的首刷。
+
 ### 3.6 读回对不上？
 
 只对不上的那一腿重刷（`--boot-b` 或 `--recovery-a` 单刷），再读回。连续两次对不上 = 换线/换口，
