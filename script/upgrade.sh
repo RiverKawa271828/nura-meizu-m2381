@@ -201,6 +201,20 @@ if [ -n "$EXPECT_UNAME" ]; then
 	esac
 fi
 
+# 启动链面（12-05 起 ESP 带 nura/boot.conf；Mu 传 cmdline 并打 nura.boot=1）。
+# 仅警告不判死：rescue 条目（音量上菜单手选）无 initrd、cmdline 为内建，属合法态。
+if [ "$SKIP_ESP" = 0 ]; then
+	echo "[验收] /proc/cmdline（启动链面）"
+	CMDLINE_OUT=$(dev_cmd "cat /proc/cmdline") || true
+	echo "  ${CMDLINE_OUT//[[:cntrl:]]/ }" | head -c 300; echo
+	if printf '%s\n' "$CMDLINE_OUT" | grep -q "nura.boot=1"; then
+		echo "  ✓ nura.boot=1 在（Mu 经 boot.conf 传了 cmdline，新链生效）"
+	else
+		echo "  ⚠ nura.boot=1 不在——进的是 rescue 条目或 boot.conf 未读到；音量上查菜单，"
+		echo "    或 host 侧 mcopy -i esp.img ::nura/boot.conf - 对拍 ESP 内容"
+	fi
+fi
+
 if [ "$SKIP_ESP" = 0 ]; then
 	echo "[验收] recovery_a dd 读回对 sha（刷写时长不算证据，只看读回）"
 	dev_grep 'dd if=$(readlink -f /dev/disk/by-partlabel/recovery_a) bs=4096 | sha256sum' \

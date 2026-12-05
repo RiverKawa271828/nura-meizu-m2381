@@ -9,9 +9,15 @@
 | 腿 | 内容 | 升级时 |
 |---|---|---|
 | **apk**（rootfs 内包） | 内核模块 + 用户态 | ✅ 装（步骤 1） |
-| **recovery_a**（ESP） | 内核本体（`BOOTAA64.EFI`） | ✅ 刷（步骤 2） |
+| **recovery_a**（ESP） | 内核本体（`BOOTAA64.EFI`）+ `nura/boot.conf`（mainline/rescue 双条目）+ `nura/initramfs.img`（★2026-12-05 起三件套） | ✅ 刷（步骤 2） |
 | boot_b（Mu-UEFI） | 固件 + 设备树 | ❌ 不动（仅当 Release 说明标注「Mu 更新」才刷） |
 | userdata（rootfs） | 根文件系统 + /home | ❌ 永不动 |
+
+**启动链两句话（12-05 升级后）**：Mu（boot_b）读 ESP 的 `nura/boot.conf`，
+默认条目自动启动（cmdline 由 Mu 传并打 `nura.boot=1` 标记，initrd 走
+EFI_LOAD_FILE2，`root=UUID` 解 TD-09）；开机按住**音量上** = 标准 UEFI
+「Please select boot device」菜单。`boot.conf` 的 cmdline 由 build-esp.sh
+从内核 CONFIG_CMDLINE 自动镜像（含 root=UUID），所以 ESP 腿每次换内核都要重刷。
 
 两条腿必须来自**同一个 Release**（内核二进制与模块同 apk 出产，天然配对）；
 唯一硬纪律 = **步骤 1 和 2 之间不要重启**——中断了就补完另一条腿再重启。
@@ -59,16 +65,24 @@ fastboot reboot
 重启后第一件事：
 
 ```bash
-uname -v        # 应显示 #N = 新内核 pkgrel + 1（如 r85 → #86）
+uname -v                # ① 应显示 #N = 新内核 pkgrel + 1（如 r85 → #86）
+cat /proc/cmdline       # ② 应含 nura.boot=1 与 root=UUID=…（= Mu 真在传 cmdline）
 ```
 
-对上即成。smoke：`systemctl --failed` 为 0 + 音频/触控正常。
+①对上、②含 `nura.boot=1` 即成（②缺 = 进了 rescue 条目或 boot.conf 没读到——
+音量上确认菜单，或对拍 ESP 内容：host 侧 `mcopy -i esp.img ::nura/boot.conf -`）。
+smoke：`systemctl --failed` 为 0 + 音频/触控正常。
 
 ## 回滚
 
 升级翻车（新内核有问题）→ 下载**上一轮 Release** 的 apk + ESP，按同样两步刷回去
 （顺序无关，两腿之间别重启的纪律不变）。历史 Release 全部保留在 GitHub Releases 页
 （现役之外另有上一轮存档）。
+
+**锚点配对语义（12-05 起有效）**：回滚锚 = 旧链配对（mu-r173 + ESP v122）与
+新链配对（mu-r178 + ESP v130+）各自成对；**不要混刷**——新 Mu 读不到旧格式 ESP
+的 boot.conf 时走内建 cmdline（无 initrd，能进但非现役形态）；旧 Mu 完全无视
+`nura/boot.conf`（自动用内建 cmdline，同样非现役形态）。
 
 最坏情况（系统都进不去）→ [FLASHING.md](FLASHING.md) §6：fastboot 三件全量重刷回家
 （⚠ 清 userdata 数据，最后手段）。
@@ -83,5 +97,10 @@ uname -v        # 应显示 #N = 新内核 pkgrel + 1（如 r85 → #86）
 - **「boot_b 到底刷不刷」**：永远以本轮 Release 说明为准。没提 = 不刷（近几轮 DTS 零改动，
   mu 镜像一直沿用，看 SHA256SUMS 里 mu 件 hash 是否变化即可）。
 - **「为什么两腿要同轮」**：ESP 里的 `BOOTAA64.EFI` = 内核本体，apk 里的
-  `/lib/modules/` = 模块；两者来自同一个 apk 才能互相咬合（上机验证点 `#N = pkgrel+1`，
-  详见 [MANIFEST.md](../MANIFEST.md) 版本号速查）。
+  `/lib/modules/` = 模块；两者来自同一个 apk 才能互相咬合（上机验证点 `#N = pkgrel+1`）。
+  12-05 起 ESP 还带 `nura/boot.conf`（cmdline 由 build-esp.sh 从该内核的
+  CONFIG_CMDLINE 自动镜像）与 `nura/initramfs.img`——跨轮混 ESP 同样是旧 cmdline
+  配新内核的隐患，所以 ESP 必须与新 apk 同轮。
+- **「开机进了『Please select boot device』菜单」**：开机瞬间按住了音量上（标准
+  UEFI BootManager，12-05 起）。不按键 = 默认条目自动启动；菜单里音量键选择、
+  电源键确认，选错条目（rescue）会进无 initramfs 的内建 cmdline 形态。

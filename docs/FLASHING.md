@@ -196,10 +196,11 @@ NFC 用户态默认摘除照旧（设备包 mask，README 状态表）。
 
 ```bash
 ssh user@172.16.42.1 'uname -v'                    # ① #N = pkgrel+1（示例 r131 → #132）
-ssh user@172.16.42.1 'cat /proc/asound/cards'      # ② 卡名 MEIZU20 注册
-ssh user@172.16.42.1 'ls /sys/class/backlight'     # ③ 背光在
-ssh user@172.16.42.1 'systemctl --failed'          # ④ 非零项对照 MANIFEST「已知非回归失败」表
-journalctl -b | grep -iE "error|fail" | head       # ⑤ 无新红
+ssh user@172.16.42.1 'grep -o "nura.boot=1" /proc/cmdline'   # ② 新启动链生效（Mu 经 boot.conf 传了 cmdline；缺 = 进了 rescue 条目）
+ssh user@172.16.42.1 'cat /proc/asound/cards'      # ③ 卡名 MEIZU20 注册
+ssh user@172.16.42.1 'ls /sys/class/backlight'     # ④ 背光在
+ssh user@172.16.42.1 'systemctl --failed'          # ⑤ 非零项对照 MANIFEST「已知非回归失败」表
+journalctl -b | grep -iE "error|fail" | head       # ⑥ 无新红
 ```
 触摸划两下、音量键、WiFi 能连上。全过 = 收工；有红 = 记 journal，回滚，慢慢查。
 
