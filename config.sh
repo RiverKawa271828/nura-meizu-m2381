@@ -45,12 +45,12 @@ PKG_FIRMWARE="firmware-meizu-meizu20"
 APK_DIR="${NURA_APK_DIR:-$PMB_WORK/packages/edge/aarch64}"   # 随 PMB_WORK 推导（CI 重定向 /mnt 时自动跟随）
 
 # ---- 现役版本（随每个发布轮更新）----
-REL_LINUX_PKGREL="179"     # ★r179 = 音频 S1：stock DSP Set CAL_* 校准进内核（fork bb11065041eb：四控件缓存 + dsp->pre_run 在 enable_core 后/start 前写 XM + boot 后 CSPL_STATE/CAL_R_SELECTED 验证日志 + MODULE_IMPORT_NS FW_CS_DSP）；r178 = BBPE Preload PRE_PMU（0x2010）+ fast use case；上机 #180
-REL_DEVICE_PKGREL="102"    # r102 = 音频 S2 补件：带电 CSPL init（0.6s 静音脉冲供电后验证 SEL；无电 boot 时 CSPL init 挑不起来 = SEL=0/遥测 disabled，12-05 实测定谳）；r101 = route.sh 改调 DSP Set 控件 + fallback 反转 + DACPCM 哨兵；r100 = UCM 不碰 DACPCM；更早留档
+REL_LINUX_PKGREL="180"     # ★r180 = 音频 S1 修正：force cal ctl enabled（75dfc65739a7——HALO boot 流里固件 enable 事件在 start 后，sync 的 enabled 门会把校准跳掉 = SEL boot 间非确定回落 8392，已实测）；r179 = stock DSP Set CAL_* 校准进内核（bb11065041eb）；r178 = BBPE Preload PRE_PMU + fast use case；上机 #181
+REL_DEVICE_PKGREL="103"    # r103 = CAL 哨兵（漂移环监视 CAL_R_SELECTED 回落即自愈重校准）+ r102 带电 CSPL init + r101 DSP Set/fallback 反转/DACPCM 哨兵；r100 = UCM 不碰 DACPCM；更早留档
 REL_FW_PKGREL="5"          # r5 = + spk-music.txt/rcv-music.txt（stock HAL fast use case 参数）；r4 = 11-19 蜂窝复燃（+modem_pr；已随 r131 发布）
 REL_MU_IMG="$NURA_ROOT/artifacts/mu-r178-a3f7a426.img"     # ★2026-12-05 启动链升级 = Mu 上游同步（merge 147965d）+ nura 配置引导（cmdline/initrd/LoadFile2）+ 标准 UEFI BootManager（Boot Manager 首项 + 每配置条目一个 Boot####）；在机 boot_b readback a3f7a426 ✓；默认自动启动 + 音量上进标准 BootManager；旧在机 mu-r173-a4d74857 = 回滚锚（无 nura 链）；mu-rescue-txoff-469a7708 = 诊断件
-REL_ESP_IMG="$NURA_ROOT/artifacts/esp-recovery-v131.img.gz"  # ★v131 = r179 内核（音频 S1）+ 同 v130 的 \nura\boot.conf 双条目 + initramfs 14.1MB（与在机 /boot/initramfs sha 同 793efde8）；裸 aa1529d0 / gz c3f21b53；v130 = 启动链升级生产 ESP（裸 926b0edd）= 回滚锚；v122 = 旧链锚（裸 27398090）
-REL_KERNEL_VER="#180"      # 期望代际（pkgrel+1 ⇒ r179 → #180）
+REL_ESP_IMG="$NURA_ROOT/artifacts/esp-recovery-v132.img.gz"  # ★v132 = r180 内核 + v130 同款 boot.conf 双条目 + initramfs（sha 793efde8）；裸 404e3229 / gz ce68ca96；v131 = r179 版（裸 aa1529d0）次锚；v130 = 启动链升级版（裸 926b0edd）；v122 = 旧链锚
+REL_KERNEL_VER="#181"      # 期望代际（pkgrel+1 ⇒ r180 → #181）
 
 # ---- 回滚锚 ----
 # 已删（2026-10-13 用户拍板：T 时代旧版 bug 多，不再回滚）；rollback.sh 一并删除。
