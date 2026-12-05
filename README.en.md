@@ -138,6 +138,16 @@ see ✗) | **suspend
 (s2idle: automatic idle suspend + power button/RTC wake + WoWLAN keeps the link;
 screen-off idle ≈ 0.58 W, s2idle ≈ 0.45 W)**.
 
+> **⚠ Hardware damage notice (2026-12-06)**: the right main speaker (SPK channel) is
+> confirmed **physically damaged** — four rounds of listening tests + three balancing
+> passes + a 13.5 dB same-point THD degradation (35% PA: −30.9 → −17.4 dB); attributed
+> to the early direct-drive overdrive test period; repair = speaker replacement (service
+> center). **Until the replacement, SPK-path audio quality cannot be objectively
+> verified** (any listening judgment is contaminated by the damage), so
+> **quality-side acceptance (CS35L45 DSP protection-chain effectiveness, the listening
+> test gate) is on hold pending the replacement**. Functional aspects (sound output /
+> routing / recording / volume control) are unaffected and work as usual.
+
 **◐ In progress / experimental**
 Waydroid (proven zero-patch on the r84 rootfs; not shipped in the plasma rootfs).
 

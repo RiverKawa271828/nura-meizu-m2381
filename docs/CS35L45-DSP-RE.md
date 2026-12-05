@@ -78,10 +78,12 @@
 - **bin 校准注入**（12-01 配方，`tools/audio/cs35l45-cali-inject.py`）：WMDR 追加
   XM item（type=5/ADSP2_XM, id=0xCD, ver=0x814E0000, offset=28=word7, len=16B,
   data=R/AMBIENT/STATUS/CHECKSUM 大端）。在机已注入（spk 9599 / rcv 8626）。
-  ⚠ **尚未确认解析落地**（见 §4 悬案 3）；fw 包（r5）仍带原版 bin（c3b4d6ea）——
-  任何固件包重装会冲掉机上注入版，durable 化（fw r6）等窗内数据定谳后再打。
+  ✅ **12-06 离线定谳：注入块完全落地**（格式/寻址/加载三重证明，见 §4.1）；
+  **但 r179 起为死码**——每次 boot 被 pre_run+sync 覆写（见 §4.1 时序）。fw r6
+  （注入版入包）**判负不打**：保持 fw r5 原版 bin = stock 对齐；机上注入版无害
+  （被覆写），设备窗顺手恢复原版。
 
-## 4. Flyme 窗定谳（2026-12-05 夜：②③关闭；①收窄为我方注入/同步 bug）
+## 4. SEL 回落悬案（12-05 Flyme 窗采证 → 12-06 离线终审定谳）
 
 0. **窗内活体（播放态 + 暂停态双采，tinymix 全量 421 控件）**：
    - **stock SEL 不回落**：播放态 CAL_R_SELECTED = 9599/8626 = CAL_R，**暂停态也
@@ -112,16 +114,40 @@
      仍沙=源/感知）②回 nura 后 thd-probe A/B 对 12-01 基线（当时 35% PA
      −30.9dB）。
 
-1. **SEL 回落之谜（我方根因，收窄）**：stock 证伪「回落是普遍行为」后，我方链
-   = pre_run 写缓存 → sync 推送 → verify 9599，随后播放态 8392：
-   - force enabled=1 无效（75dfc657）→ 非 enabled 门；debugfs ctl 态
-     CAL_R=dirty/CAL_STATUS=clean/CAL_CHECKSUM=dirty ⇒ sync 部分失败或被后续
-     reload 重置（set 位 = cs_dsp.c:834 置位、:1082 清位，路径待查）。
-   - 关 fast-switch 仍 8392 ⇒ 非 UPDATE_PARAM clobber（当时 A/B 证据不闭环，可重测）。
-   - 注入块落地性 = 头号待验证（stock wmfw/bin 已在手，离线可析）。
+1. **★注入块落地性定谳（2026-12-06 离线终审，stock wmfw/bin + fork 源码 + 设备
+   debugfs 活体三方对拍；解析器 = `tools/audio/cs35l45-wmfw-dump.py`）**：
+   - **落地证实（三重）**：①格式层——cs35l45 注册 5 个 DSP mem region
+     （PM/XM/YM PACKED + XM/YM UNPACK24，cs35l45.c:1719），bin item type=5 有专属
+     UNPACK24 窗；halo wmfw setup 为每算法建 4 个 alg region（type 5/0x11/6/0x12
+     @同 base，cs_dsp.c:2148），(type=5, alg=0xCD) 必命中；版本不匹配仅 WARN。wmfw
+     解码：alg[0] id=0xCD xm_base=0x202 ym_base=0x27（Halo2 packed 线格式破解后
+     五路互证：vendor=2/fw=0x4FA00/v0.61.0/n_algs=5 + F204/F205/F206/F20B base 与
+     debugfs 活体逐一吻合）。②寻址层——bin item offset=**裸字节**尾加
+     （`reg=region_to_reg(mem,base)+offset`，cs_dsp.c:2367-2369）⇒ 注入块写址 =
+     0x2800000+0x202×4+28 = **0x2800824 = 活体 CAL_R 寄存器精确命中**，16B =
+     CAL_R/AMBIENT/STATUS/CHECKSUM 四词全中；stock bin 自身 item[1]（YM off 408B
+     = word102 = CSPL_CONFIG 位址）同语义自证。③加载层——内核 bin item 步进 =
+     4B 对齐 `(len+20+3)&~3`（cs_dsp.c:2412）⇒ stock 尾部 0x00 = item[4] 对齐
+     pad（非游离字节），stock/注入版 bin 均干净收尾 load 成功。
+   - **但 r179 起注入 = 死码**：boot 序 = power_up[wmfw load → **bin load（注入
+     9599 入 XM）**] → cs_dsp_run[enable_core → **pre_run（cache→ctl cache）** →
+     **sync_controls（推 XM）** → start_core → CSPL init 读 XM]。pre_run+sync 在
+     bin 之后、init 之前**每次覆写** ⇒ 注入值活不过同一次 boot。r178 时代（无
+     pre_run）注入是唯一写者（当年 verify 9599 全靠它，机制真实有效）；r179 起
+     被 S1 覆写。「首要嫌疑 = 注入块未落地（region 类型不匹配静默跳过）」**整体
+     证伪**。
+   - **SEL 回落 8392 根因收窄 = boot 时驱动 cache 是默认值**：铁证 = r180 boot
+     日志 `calibration set for boot: CAL_R=8392 STATUS=1 CHECKSUM=8393`（boot 期
+     amps 触发的 DSP boot，route.sh DSP Set 尚未跑 → pre_run 写默认 triple）。
+     r180（75dfc657）已修 enabled 门一面；**残余 = 播放 boot 的 cache 供值时序**
+     （为何那次 boot cache 回 8392：候选 = boot 期竞态 / 哨兵重校准值 / 模块态
+     重置）。**下设备窗判据 = 播放 boot journal 的 pre_run 行 CAL_R 值**（一眼定
+     cache 态）+ boot 全 timeline（amps boot vs route.sh DSP Set vs 播放）。
 2. ~~stock 播放态活体~~ ✅ 已采（见 §4.0）；历史三态 dump 证据空缺已补。
 3. ~~stock bin md5~~ ✅ 关闭：= 原版锚。
-4. fw r6（注入版 bin 入包）与 route 状态机终形 = 注入块定谳后收口。
+4. ~~fw r6（注入版 bin 入包）~~ **判负不打**（12-06）：注入无效果（被覆写），
+   真值供给唯一正道 = DSP Set cache（stock HAL 语义：path enable 前供值）；fw r5
+   原版 bin 即终形。route 状态机终形 = 设备窗 timeline 定 cache 竞态后收口。
 
 ## 5. 坑册（本轮新增）
 
@@ -140,11 +166,27 @@
 8. devsh 默认读窗 6s 截断长命令（--wait 显式）；shell 哨兵勿用 `pgrep -f` 自匹配
    模式；wm_adsp ctl 名匹配 = strncmp 前缀（"CAL_R" 也匹配 "CAL_R_SELECTED"，
    cs_dsp_get_ctl 取列表首个——写 CAL_R 时若列表序不利会写错控件，未证伪）。
+9. **wmfw region 头 = `[offset:3B LE][type:1B][len:4B LE]`**（cs_dsp.c:1606-1607
+   同一 union 双读：offset=le32&0xffffff / type=be32&0xff）——按「4B 大端 type」读
+   会得到 0x38000005 这类错位假值。
+10. **Halo2 packed 线格式 = 12B 组 3×BE32 寄存器装 4×24bit 词**（R0=w0低24+w1高8 /
+    R1=w1低16+w2低16 / R2=w2高8+w3全24；解码式见解析器文件头）——按 3 字节均匀
+    切会得到 <<4 错位值。破解法 = 已知真值（fw id/vendor/版本/n_algs）暴力锚定。
+11. **bin item offset 与 ctl offset 单位不同**：bin item offset = **裸字节**尾加
+    （cs_dsp.c:2367-2369，region_to_reg 之后）；ctl offset = **词**（在
+    region_to_reg 内乘 stride）。混用 = 写址差 stride 倍。
+12. **内核 bin item 步进 = 4B 对齐 `(len+20+3)&~3`**（cs_dsp.c:2412）——不对齐步进
+    解析会把 item pad 当游离字节，误判「文件尾不齐 → 注入会 EOVERFLOW」假警报；
+    stock bin 尾部 0x00 实为 item[4] 对齐 pad（Windows 工具 NUL 尾）。
+13. cs35l45 DSP mem region 同时注册 packed(0x10/0x11/0x12) 与 UNPACK24(type5/6)
+    双窗（cs35l45.c:1719）——type5 item 不是「无家可归」，勿凭 HALO 常识判死。
 
 ## 6. 资源与仪器
 
 - 仪器：`tools/audio/thd-probe.sh`（纯音 THD+N + IMD 双音 1k+7k 模式）；
-  `tools/audio/cs35l45-cali-inject.py`（bin 注入器）；`tools/audio/mic-probe.sh`。
+  `tools/audio/cs35l45-cali-inject.py`（bin 注入器）；
+  `tools/audio/cs35l45-wmfw-dump.py`（wmfw/bin 结构解析器：region 表 / alg 表 /
+  item 寻址对拍 + Halo2 packed 解码，12-06 定谳仪器）；`tools/audio/mic-probe.sh`。
 - stock 真值源（窗内补齐播放态）：HAL XML（mixer_paths_meizu_stub.xml）+ vendor
   源码（本文 §2）+ 418 三态 dump（1127 版已丢失盘上零副本，窗内重采）+
   audio HAL .so（窗内拉取，RE 校准时序）。
