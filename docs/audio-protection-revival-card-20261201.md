@@ -370,7 +370,9 @@ DACPCM 不被拉回 + CAL_SET_STATUS=2 + THD 35/50/65% + 双音 IMD + 耳判）�
 6. UCM（HiFi.conf）零改动（r100 判词），但重验 EnableSequence 无 `DACPCM` cset。
 - firmware r5 不动（txt 已在）；无 Mu/ESP 需求（DTS 未变）。
 
-**S3 · 上机验收（用户在场；顺序 = 判据先轻后重）**
+**S3 · 上机验收（顺序 = 判据先轻后重；★无人值守边界：①boot 面 ②遥测面 ③客观面
+⑤回归面可无人值守先跑并落战报；④耳判主门 = 用户窗**——无人值守轮不得因客观面
+全绿就宣布收官，收官定版必待耳判）**
 1. boot 面：`fast-switch: spk-music loaded, CSPL running` ×2；route 日志 =
    `CSPL protection RUNNING`，**无** fallback/FAILED 行；
    `CAL_SET_STATUS=2`、放音中 `CAL_R_SELECTED` = 9599/8626。
@@ -391,6 +393,14 @@ DACPCM 不被拉回 + CAL_SET_STATUS=2 + THD 35/50/65% + 双音 IMD + 耳判）�
 bit13（BBPE 精确写）；debugfs 名（`cd CAL_*` vs stock 别名
 `CSPL_UPDATE_PARAMS_CONFIG`）；DSP 休眠 volatile 读空；`amixer` 只碰控件
 不开 PCM（PA 占 hw:0,0）；换 tplg 必 reboot（本轮无 tplg 变更）。
+
+**无人值守轮判据方向（2026-12-05 用户确认）**：全部对齐 stock——校准 =
+stock「DSP Set」语义（`CAL_SET_STATUS=2`，`running=N` 门）；fast use case =
+stock speaker 路径 enable 下发；`DACPCM=DSP_TX1` 最后切；BBPE `0x2010` =
+stock parity 不动；监视 mux/音量工作点维持 stock 值。真值源 =
+`mixer_paths_meizu_stub.xml`（HAL XML）+ vendor `cs35l45.c`（m2381-gki-
+modules-src）+ 418 控件三态 dump；对不上的点停在「记档待拍板」，
+不擅自发挥（禁猜律）。
 
 ## 1. 判词（2026-12-01 实测，勿重跑）
 
