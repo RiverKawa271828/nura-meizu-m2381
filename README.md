@@ -3,6 +3,8 @@
 > English version: [README.en.md](README.en.md)
 
 > 一句话：把 Nura（postmarketOS edge + 主线内核）完整跑在魅族 20（m2381 / SM8550 / kalama）上的全流程项目——源码在哪、用哪个工具出哪个镜像、刷到哪个分区、怎么回滚，四件事一张图说完。
+>
+> 立项时间：**2026-09-20**（魅族 20 开线）；首个里程碑 = 2026-09-29 pmOS 于标准 UEFI 链完整启动。
 
 ## 免责与救砖（刷机前必读）
 
@@ -72,41 +74,48 @@ script/flash-batch.sh --i-am-present   # 一车刷（需人在设备旁）
 ## 启动链 30 秒
 
 ```
-XBL → ABL → boot_b: Mu-UEFI (m2381Pkg) ──送核──→ 主线内核 (EFI stub/zboot)
-                 ↘ recovery_a: ESP (BOOTAA64.EFI = 内核，U-Boot 式备援)    root = /dev/sda22 (userdata, ext4)
+XBL → ABL → boot_b: Mu-UEFI (m2381Pkg, 标准 UEFI BootManager)
+                 ├─ 读 ESP \nura\boot.conf 选条目：默认条目自动启动，按住音量上 = 进启动菜单
+                 ├─ 送核 = 内核（EFI stub）+ cmdline（root=UUID，LoadOptions）+ initrd（EFI_LOAD_FILE2）
+                 ↘ recovery_a: ESP (BOOTAA64.EFI = 内核，BootOrder 备援)    root = UUID (userdata, ext4)
 四条腿各自独立更新：boot_b = Mu 镜像 ｜ recovery_a = ESP ｜ apk = 内核模块腿 ｜ userdata = rootfs（日常升级只动 ESP + apk 两条 → UPGRADE.md）
 ```
 
-- **boot_b（Mu 镜像）**：链载 UEFI 固件，内含我们的设备树（FdtBlob）。DT 变了才需要重刷。
-- **recovery_a（ESP）**：100MiB FAT32，`\EFI\BOOT\BOOTAA64.EFI` = 内核本体。换内核刷它。
+- **boot_b（Mu 镜像）**：链载 UEFI 固件，内含我们的设备树（FdtBlob）+ NuraBoot 配置引导
+  （读 `\nura\boot.conf` 交付 cmdline/initrd）。DT 变了才需要重刷。
+- **recovery_a（ESP）**：100MiB FAT32 = `BOOTAA64.EFI`（内核本体）+ `\nura\boot.conf`
+  （启动条目表）+ `\nura\initramfs.img`。换内核刷它。
 - **apk（模块腿）**：内核包 = vmlinuz + /usr/lib/modules。**刷 ESP ≠ 换模块，两腿必须同轮走**。
 - **userdata（rootfs）**：pmOS 根文件系统，日常不动。
 
 为什么长这样、每件镜像内部是什么 → **[docs/DESIGN.md](docs/DESIGN.md)**（启动链原理与镜像解剖）；
 启动链完整逆向（stock ABL 反汇编级结论、为什么直刷必死、Mu/BootShim 如何工作、在你设备上的复现指南）→ **[docs/BOOT-CHAIN-RE.md](docs/BOOT-CHAIN-RE.md)**。
 
-## 硬件状态（2026-12-01 @ 现役 #175 / r174 + ESP v118；本表只保现态，进度叙事在私有工作区 experiment-log）
+## 硬件状态（2026-12-05 @ 现役 #179 / r178 + ESP v130；本表只保现态，进度叙事在私有工作区 experiment-log）
 
 **✅ 可工作**
 显示（OLED，60–144Hz 多档刷新 + 背光/自动亮度）｜触控｜GPU 加速｜WiFi 双频含 5G（睡眠保连接
 WoWLAN）｜蓝牙（含音频输出 + BLE HID 键鼠/手柄）｜充电（PD）+ 电池电量计（µAh 单位已修）｜
-扬声器播放（直驱路径，干净无杂音；顶部听筒单元并入 Speaker 对箱，另有 Earpiece 单独档）｜**录音/麦克风（板载双麦 DMIC0/1，
+扬声器播放（直驱路径 BBPE 修复后干净；原厂 CS35L45 DSP 保护链攻坚中；顶部听筒单元并入
+Speaker 对箱，另有 Earpiece 单独档）｜**录音/麦克风（板载双麦 DMIC0/1，
 VA 宏 + TX3 端口 + 2.4MHz PDM 时钟；UCM 暴露 Mic1/Mic2 两个单声道输入；HPF 150Hz 上游原样）**｜
 视频硬解（H.264/HEVC/VP9）｜传感器四类 +
-转屏（幅值门/投票门，动中不乱翻）｜震动（AW8697）｜**蜂窝：5G NR registered + 插卡即用全自动
+转屏（幅值门/投票门，动中不乱翻）｜**GNSS 定位 + 指南针（ModemManager AFW 补丁 +
+XTRA 助手，geoclue 直接可用；罗盘/水平仪页在 Meizu20-Tools）**｜震动（AW8697）｜**蜂窝：5G NR registered + 插卡即用全自动
 数据 + 双卡切换 + 短信收发（移动卡；广电卡待 VoLTE 开通）**｜**相机：四摄全齐出帧**（3P9 广角 GUI 拍照全链 + GN5 主摄/GD2 前摄/5E9 景深直采满帧；
 GUI 取景方向已正；GD2+5E9 GUI 颜色互换挂优化待办）｜**手电筒/闪光灯（SY7808 双芯，plasma
 快捷开关已接线）**｜**状态灯特效 Meizu20-Tools（开机动画/流光/呼吸/骰子/摇动联动）**｜
-zram｜Docker 容器｜NCM USB 网络（调试通道）｜**suspend（s2idle：空闲自动睡 + 电源键/RTC
+zram｜Docker 容器｜NCM USB 网络（调试通道）｜USB-C host/OTG（U 盘存储主链实测全通；
+DP 视频外接判负见 ✗）｜**suspend（s2idle：空闲自动睡 + 电源键/RTC
 唤醒 + WoWLAN 保链路；屏灭底噪 ≈0.58W，s2idle 睡态 ≈0.45W）**。
 
 **◐ 攻坚中/实验态**
-Waydroid（r84 rootfs 实证零补丁跑通；plasma rootfs 未随装）｜
-USB-C host/扩展坞（typec 栈已点亮，整机实测随手验）。
+Waydroid（r84 rootfs 实证零补丁跑通；plasma rootfs 未随装）。
 
 **◐ 挂起（战役冻结、判决与素材都在档，复燃有路径）**
-NFC（ST NCI 芯片活体实锤，a80000 I3C 模式定谳；**用户态默认摘除**）｜GNSS（引擎启动
-GeneralError 46 = modem 内部 PDS/EFS 域，非固件缺料）。
+NFC（ST NCI 芯片活体实锤，a80000 I3C 模式定谳，st21nfc 驱动素材在档；**用户态默认摘除**）｜
+WCD9385/SoundWire 编解码（stock 自身 `wcd-disabled=1`；本板无 3.5mm、USB-C 模拟音频缺席，
+无用户可见功能目标——录音走板载 VA 宏双麦，不依赖它）。
 
 **✗ 不可工作**
 通话音频（modem 语音会话层 =

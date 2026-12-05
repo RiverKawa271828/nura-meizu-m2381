@@ -23,10 +23,11 @@
 另一颗雷，非 ABL 所为，见 §3.3）。
 
 ```
-XBL（原封）→ ABL（原封）→ boot_b: Mu-UEFI（我们构建）──标准 UEFI 引导──→ ESP 上的内核（EFI stub）
-                               ↘ recovery_a: ESP = 备援引导（MsBootPolicy 标准路径）
-                                                         ↓
-                                            root=/dev/sda22（userdata, ext4, pmOS rootfs）
+XBL（原封）→ ABL（原封）→ boot_b: Mu-UEFI（我们构建，标准 UEFI BootManager）
+                               ├─ 读 ESP \nura\boot.conf 选条目（默认自动启动；音量上 = 菜单）
+                               ↘ recovery_a: ESP = 备援引导（BOOTAA64.EFI，BootOrder 回退）
+                                                          ↓
+                                            root=UUID（userdata, ext4, pmOS rootfs）
 ```
 
 设计要点：
@@ -39,8 +40,9 @@ XBL（原封）→ ABL（原封）→ boot_b: Mu-UEFI（我们构建）──标
 - **Mu = 全功能 UEFI 固件**：设备树（FdtBlob）直接烤在固件 FV 里，出厂自带 SMBIOS
   （`MEIZU 20` / `m2381` 命名串的来源），然后按 UEFI 标准加载 ESP 上的
   `\EFI\BOOT\BOOTAA64.EFI`（= 内核本体）。
-- **内核以 EFI stub 接管**：从 UEFI 拿内存映射与运行时服务，cmdline（`root=/dev/sda22`
-  烤在内核里，**无 initramfs**）直挂 userdata 上的 pmOS rootfs → systemd → phosh。
+- **内核以 EFI stub 接管**：从 UEFI 拿内存映射与运行时服务；cmdline（LoadOptions）与
+  initrd（EFI_LOAD_FILE2）由 Mu 的 NuraBoot 按 `\nura\boot.conf` 交付，
+  `root=UUID` 挂 userdata 上的 pmOS rootfs → systemd → 桌面。
 
 ### 1.2 链上每一环怎么坏、怎么救
 

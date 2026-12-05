@@ -4,6 +4,9 @@
 > **Meizu 20 (m2381 / SM8550 / kalama)** — where the sources live, which tool builds
 > which image, which partition each image flashes to, and how to roll back.
 >
+> Project started: **2026-09-20** (Meizu 20 line opened); first milestone 2026-09-29 —
+> pmOS booting end-to-end on the standard UEFI chain.
+>
 > 中文版：[README.md](README.md) ｜ Detailed flashing guide (docs/) is currently Chinese-only.
 
 ## Disclaimer & rescue (read before flashing)
@@ -89,15 +92,19 @@ distro switch / brick recovery. The two commands and rollback → **[docs/UPGRAD
 ## Boot chain in 30 seconds
 
 ```
-XBL → ABL → boot_b: Mu-UEFI (m2381Pkg) ──launches──→ mainline kernel (EFI stub/zboot)
-                 ↘ recovery_a: ESP (BOOTAA64.EFI = kernel, U-Boot-style fallback)    root = /dev/sda22 (userdata, ext4)
+XBL → ABL → boot_b: Mu-UEFI (m2381Pkg, standard UEFI Boot Manager)
+                 ├─ reads ESP \nura\boot.conf to pick an entry: default auto-boots; hold Volume Up = boot menu
+                 ├─ launches kernel (EFI stub) + cmdline (root=UUID via LoadOptions) + initrd (EFI_LOAD_FILE2)
+                 ↘ recovery_a: ESP (BOOTAA64.EFI = kernel, BootOrder fallback)    root = UUID (userdata, ext4)
 Four independently updatable legs: boot_b = Mu image | recovery_a = ESP | apk = kernel modules | userdata = rootfs
 ```
 
 - **boot_b (Mu image)**: chainloaded UEFI firmware with our device tree (FdtBlob) baked
-  in. Only reflashed when the DT changes.
-- **recovery_a (ESP)**: 100MiB FAT32, `\EFI\BOOT\BOOTAA64.EFI` = the kernel itself.
-  Reflashed on every kernel change.
+  in, plus the NuraBoot config boot (reads `\nura\boot.conf` to deliver cmdline/initrd).
+  Only reflashed when the DT changes.
+- **recovery_a (ESP)**: 100MiB FAT32 = `BOOTAA64.EFI` (the kernel itself) +
+  `\nura\boot.conf` (boot entry table) + `\nura\initramfs.img`. Reflashed on every
+  kernel change.
 - **apk (module leg)**: kernel package = vmlinuz + /usr/lib/modules. **Flashing the ESP
   is NOT a kernel upgrade — the two legs must move in the same round.**
 - **userdata (rootfs)**: the pmOS root filesystem; untouched in daily use.
@@ -105,35 +112,41 @@ Four independently updatable legs: boot_b = Mu image | recovery_a = ESP | apk = 
 Why it looks this way, and what each image contains → **[docs/DESIGN.md](docs/DESIGN.md)**
 (Chinese).
 
-## Hardware status (2026-11-29 @ current #162 / Release r131; current state only, history in the private experiment log)
+## Hardware status (2026-12-05 @ current #179 / r178 + ESP v130; current state only, history in the private experiment log)
 
 **✅ Working**
 Display (OLED, 60–144Hz multi-rate + backlight/auto-brightness) | touch | GPU
 acceleration | WiFi dual-band incl. 5G (WoWLAN keeps the link while asleep) |
 Bluetooth (incl. audio output + BLE HID keyboards/mice/gamepads) | charging (PD) +
-fuel gauge (µAh unit fixed) | speaker playback (direct-drive path, clean audio;
-top unit joins the Speaker pair, with a separate Earpiece device) | **recording/microphone (two onboard PDM mics on
+fuel gauge (µAh unit fixed) | speaker playback (direct-drive path, clean since the
+BBPE fix; factory CS35L45 DSP protection chain in progress; top unit joins the
+Speaker pair, with a separate Earpiece device) | **recording/microphone (two onboard PDM mics on
 DMIC0/1: VA macro + TX3 port + 2.4 MHz PDM clock; UCM exposes Mic1/Mic2 as
 separate mono inputs; upstream 150 Hz HPF)** | video hard-decode (H.264/HEVC/VP9) | four sensor
-classes + rotation (magnitude gate / voting gate — no flips mid-motion) | vibration
+classes + rotation (magnitude gate / voting gate — no flips mid-motion) |
+**GNSS positioning + compass (ModemManager AFW patches + XTRA assistant; geoclue
+works out of the box; compass/spirit-level page in Meizu20-Tools)** | vibration
 (AW8697) | **cellular: 5G NR registered + plug-in-and-go automatic data + dual-SIM
 switch + SMS (China Mobile card; the other card awaits VoLTE provisioning)** |
 **camera: all four sensors capture (3P9 wide = full plasma-camera GUI capture
 chain; GN5 main / GD2 front / 5E9 depth = full-frame raw captures; GUI framing
 directions OK; GD2+5E9 GUI red↔green swap pending tuning)** | **flashlight (dual
 SY7808 chips, wired into the plasma quick toggle)** | **LED effects via Meizu20-Tools (boot animation / flow / breath / dice /
-shake)** | zram | Docker containers | NCM USB network (debug channel) | **suspend
+shake)** | zram | Docker containers | NCM USB network (debug channel) | USB-C
+host/OTG (USB-storage main chain verified end to end; DP video out judged dead,
+see ✗) | **suspend
 (s2idle: automatic idle suspend + power button/RTC wake + WoWLAN keeps the link;
 screen-off idle ≈ 0.58 W, s2idle ≈ 0.45 W)**.
 
 **◐ In progress / experimental**
-Waydroid (proven zero-patch on the r84 rootfs; not shipped in the plasma rootfs) |
-USB-C host/docks (typec stack lit; spot-check on device).
+Waydroid (proven zero-patch on the r84 rootfs; not shipped in the plasma rootfs).
 
 **◐ Suspended (frozen battles with documented verdicts and revival paths)**
-NFC (ST NCI chip alive, a80000 I3C mode verdict; **userspace removed by default**) |
-GNSS (engine start GeneralError 46 = modem-internal PDS/EFS domain, not missing
-firmware).
+NFC (ST NCI chip alive, a80000 I3C mode verdict, st21nfc driver sources archived;
+**userspace removed by default**) |
+WCD9385/SoundWire codec (stock itself ships `wcd-disabled=1`; no 3.5mm jack and no
+USB-C analog audio on this board, so no user-visible feature target — recording
+uses the onboard VA-macro dual mics and does not depend on it).
 
 **✗ Not working**
 call audio (modem voice-session layer = AGM voice
