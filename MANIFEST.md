@@ -3,7 +3,7 @@
 > 每个发布轮更新「现役」表；锚点表只在变动时更新并同步 `config.sh` + FLASHING.md。
 > 历史轮次明细 = 本仓 git log + 私有工作区 experiment-log，本表只保现役。
 
-## 工作态（2026-12-05 **启动链升级 ✅ P1-P4 上机收官**：Mu 同步 Project-Silicium 上游 84 提交（merge `147965d`，Common/Mu→1dc35b3 / Mu_Basecore→b4c49a7 / Binaries 保持 036ba9f7 pin）+ nura 配置引导链：`\nura\boot.conf` 双条目 → 内核 **cmdline 由 Mu 传**（`nura.boot=1`）、**initrd 由 EFI_LOAD_FILE2 交付**（厂商媒体句柄 + size 查询回 BUFFER_TOO_SMALL）、**root=UUID**（TD-09 实质解）+ **标准 UEFI BootManager**（默认条目自动启动；开机按住**音量上**进入「Please select boot device」，音量键/电源确认，实测可用）+ 每配置条目一个 Boot####（NuraBoot.efi 按条目 id 启动，失败自动走 BootOrder 回退——实测 broken→mainline）。在机 = **#179 + mu-r178-a3f7a426 + ESP v130（recovery_a 读回 926b0edd ✓）+ device r100 + fw r5**；回滚锚 = mu-r173-a4d74857 + ESP v122。)**
+## 工作态（2026-12-05 **音频 DSP S1/S2 轮上机 ✅（耳判主门待用户窗）**：stock「DSP Set」校准语义进内核（fork `bb11065041eb`：`DSP Set CAL_*` 四控件缓存 + `dsp->pre_run` 在 enable_core 后/start 前写 XM + boot 后 CSPL 验证日志）+ route.sh 上游形态重写（device r102：DSP Set 调用 + **fallback 反转**[失败=标志文件不自动直驱] + **带电 CSPL init**[0.6s 静音脉冲；无电 boot 时 CSPL init 挑不起来 = SEL=0/遥测 disabled 实测] + DACPCM 哨兵）。**S3 无人值守面全绿**：播放中 `CAL_R_SELECTED=9599/8626` + **`CAL_SET_STATUS=2`（stock Set 语义）** + OVERSIGHT/TEMP/BDLOG 活体 + 睡醒循环存活；回归 mic 93761 非零 / failed=0。在机 = **#180 + r179 + ESP v131（recovery_a 读回 aa1529d0 ✓）+ mu-r178-a3f7a426 不动 + device r102 + fw r5**；启动链面 `nura.boot=1` ✓。回滚锚 = mu-r173-a4d74857 + ESP v122（旧链配对）或 v130（新链次锚）。)**
 
 ---
 
@@ -17,13 +17,13 @@
 
 | 件 | 版本 | sha8 | 刷写目标 |
 |---|---|---|---|
-| 内核 apk | 7.3.0_**rc6**-r**178**（**在机 #179**，fork tip `f8a8ceb580aa` = 音频 DSP 修复链：r175 fast use case + GPR RX 插桩摘除；r176/r177 BBPE 尝试；r178 = BBPE 移到 DSP Preload PRE_PMU（启动前置位，保 CSPL 校准）；r174 = 音频残留清零；r173 = mic 非零；r161 及更早 = git log） | 在机（模块文件 live） | 机上 apk add |
-| ESP | **v130**（启动链升级生产件，**2026-12-05 recovery_a 实测 926b0edd**；内核 + `initramfs` 14.1MB + `\nura\boot.conf` 双条目[mainline root=UUID / rescue built-in]；裸 `926b0edd` / gz `bba87eae`；v122 = 旧回滚锚[裸 27398090]；v123-v128 = 中间件，v128 = 双条目回退测试） | 926b0edd（裸） | recovery_a |
-| Mu 镜像 | **mu-r178-a3f7a426**（**在机 boot_b**；上游同步 + nura 配置引导 + 标准 BootManager；b4c49a7 basecore + 构建期 no-op ProtectUefiImage 补丁；旧 `mu-r173-a4d74857` = 回滚锚；`mu-rescue-txoff-469a7708` = 诊断救砖件，勿日用） | a3f7a426 | boot_b |
-| 设备包 / 固件包 | **r100**（2026-12-01：UCM 不碰 DACPCM + route.sh 运行时 CSPL 校准/验证后才切 DSP_TX1，失败回退直驱；r99 = 上游 UCM 双麦 pattern；r98 = 单链 tplg `4f1f5efd` + route VA DMIC1；r97 = GNSS qrtr-wait；更早留档）/ **r5**（+`spk-music.txt`/`rcv-music.txt` fast use case；r4 = 11-19 蜂窝，已随 r131 发布） | 在机 apk live | 机上 apk add |
+| 内核 apk | 7.3.0_**rc6**-r**179**（**在机 #180**，fork tip `bb11065041eb` = 音频 S1：stock「DSP Set CAL_*」校准语义进内核（四控件缓存 + `dsp->pre_run` apply + boot 后 CSPL 验证日志 + `MODULE_IMPORT_NS("FW_CS_DSP")`）；r178 = BBPE Preload PRE_PMU（0x2010）+ fast use case；r174 = 音频残留清零；r173 = mic 非零；更早 = git log） | 在机（模块文件 live） | 机上 apk add |
+| ESP | **v131**（r179 内核 + v130 同款 `\nura\boot.conf` 双条目 + `initramfs` 14.1MB[与在机 /boot/initramfs sha `793efde8` 同]；**2026-12-05 recovery_a 实测 `aa1529d0`**；裸 `aa1529d0` / gz `c3f21b53`；v130 = 次锚[裸 926b0edd]；v122 = 旧链锚[裸 27398090]） | aa1529d0（裸） | recovery_a |
+| Mu 镜像 | **mu-r178-a3f7a426**（**在机 boot_b 不动**；上游同步 + nura 配置引导 + 标准 BootManager；旧 `mu-r173-a4d74857` = 回滚锚；`mu-rescue-txoff-469a7708` = 诊断救砖件，勿日用） | a3f7a426 | boot_b |
+| 设备包 / 固件包 | **r102**（12-05：带电 CSPL init[0.6s 静音脉冲] + r101 DSP Set 调用/fallback 反转/DACPCM 哨兵；r100 = UCM 不碰 DACPCM；r99 = 上游 UCM 双麦 pattern；更早留档）/ **r5**（+`spk-music.txt`/`rcv-music.txt` fast use case；r4 = 11-19 蜂窝，已随 r131 发布） | 在机 apk live（route.sh 在机↔仓 sha `f34f1535` 同） | 机上 apk add |
 | libcamera | **99990.8.0-r2**（11-27：pmaports temp/libcamera 刷新上游 0.8.0 + 0003 system-heap-first 补丁；~~5E9 轮补 RGGB/CSI2 debayer 补丁~~ **→ 11-29 晚取证改判：静态路径源码级+重放级双排除无结构性 bug，不打补丁**；红→绿真凶 = 用户窗 GUI 日志取证） | 在机 apk live | 机上 apk add |
 | rootfs | **仓内回程件 meizu-meizu20-r138-plasma-mobile.img.gz**（11-27 一百三十重打版：内核 r138 + 设备包 r89 + **hexagonrpcd 0.4.0-r8**[r9 孤儿坏件清除后] + libcamera r2 + 直装收编 + edge 基础包当日态含 webengine 6.140.0-r3[用户人肉下载入本地仓]；裸 4979687424B / gz 1242737060B，sha256 `ec969644…`，gzip -t + debugfs 全量版本对拍过；本地裸件 `meizu-meizu20-plasma-mobile-local.img` 免解压直刷；⚠旧 gz sha 040e6437 = **含毒 r9 已作废勿刷**）｜ Release 面 = r131 双 UI（plasma `b18a6be1` / phosh `fcd6c662`，2026-11-24 上线；本 gz 为下一 Release 的 plasma rootfs 天然候选） | ec969644（gz） | userdata |
-| 上机期望 | `uname -v` → **#179**（**2026-12-05 实测 ✓**：启动链升级 = mu-r178-a3f7a426 + ESP v130；菜单选 mainline → `/proc/cmdline` 含 `nura.boot=1 nura.entry=0` + `root=UUID=32e82d30-…`；`dmesg` = `Freeing initrd memory: 13840K`；failed=0；回退链实测：broken 条目 → 自动落 mainline） | — | — |
+| 上机期望 | `uname -v` → **#180**（**2026-12-05 实测 ✓**：r179/v131/device r102；`/proc/cmdline` 含 `nura.boot=1` ✓；音频 = route 日志 `CSPL protection RUNNING` + 播放中 `CAL_R_SELECTED=9599/8626` + `CAL_SET_STATUS=2`；failed=0） | — | — |
 
 **历史实验件判词（叙事细节 = git log + PANEL-CORRUPTION §6，本表不追记）**：
 - **r88/v69**（`msm.zero_clkout_timing` 旋钮，10-19 上机）→ **0xC4 洗清**（排雷表 #13 终审）+ bloff 结构性免疫实锤（PANEL §5④/§6 条 1）+ upgrade.sh UNTRUSTED 假绿坑根治。

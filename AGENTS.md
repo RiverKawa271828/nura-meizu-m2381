@@ -68,7 +68,16 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
   initramfs 产物目前从在机 `/boot/initramfs` 抽取，构建管线化留 P5 后续。
   **12-05 用户拍板重心转音频 ⇒ P5 两件挂起**，音频轮收官后点名复燃。
 
-## ▶ 下会话排面（2026-12-05 更新）：**★下阶段主件 = 音频专项收官——CS35L45 stock DSP 路径（用户 12-05 拍板重心转音频；执行序 S0–S4 + 验收清单 = 音频卡 §0.6，落地级细排 = §0.7）**；12-04 裁定「不搞直驱、只对齐上游」继续有效；启动链 P5 残面挂起（音频后复燃）；音频 P1.5 ✅ 收官；GNSS/指南针 ✅ r34
+## ▶ 下会话排面（2026-12-05 深夜更新）：**★音频 S0–S3 无人值守段 ✅ 上机全绿（r179/v131/r102 = #180；详态见下「音频 S1/S2 轮」块）；余 = 耳判主门（用户窗）+ 客观面（安静窗）+ S4 集成**；12-04 裁定「不搞直驱、只对齐上游」继续有效；启动链 P5 残面挂起；音频 P1.5 ✅ 收官；GNSS/指南针 ✅ r34
+
+### 音频 S1/S2 轮（2026-12-05 上机 ✅；experiment-log 一百四十三）
+- **在机 = #180 + r179 + ESP v131（recovery_a 读回 `aa1529d0` ✓）+ mu-r178 不动 + device r102 + fw r5**；`nura.boot=1` ✓；failed=0。
+- **S1 内核**（fork `bb11065041eb`）：stock「DSP Set CAL_*」四控件（缓存；CAL_R put 自动推 checksum）+ `dsp->pre_run` 在 cs_dsp_run 的 enable_core 后/start 前写 XM（unlocked 原语防死锁）+ boot 后 CSPL 验证日志（`set 9599` 上机）。答案键 = 本地 vendor 源码（卡 §0.8）；两外仓零新料；**Flyme 窗 = 条件弹药**（S3 残留播放态对照 / ASP 32-bit / 恢复 1127 丢失 dump——mix-controlC0 等已确认盘上零副本）。
+- **S2 route.sh**（device r102 `78471f6`）：DSP Set 调用（Preload 三段舞退 `--legacy`）+ **fallback 反转**（失败=标志文件不自动直驱）+ **带电 CSPL init**（0.6s 静音脉冲；★无电 boot 时 CSPL init 挑不起来 = SEL=0/遥测 disabled，RTLOG 写读回判别法定谳）+ DACPCM 哨兵 + PA 占卡 suspend。
+- **S3 无人值守面全绿**：播放中 `CAL_R_SELECTED=9599/8626` + **`CAL_SET_STATUS=2`（stock Set 语义硬门）** + OVERSIGHT/TEMP/BDLOG 活体 + **睡醒循环存活**；boot 面无 fallback；回归 mic 93761 非零 / 409+375+3 钉值 / failed=0。
+- **余项**：耳判主门（「沙」消失 + 「越放越沙」复判，用户窗）→ 客观面（等响度 A/B + IMD，安静窗；thd-probe 已补 IMD 模式）→ 高电平保护触发动作观测 → S4 集成清单（冷启=下次自然重启）→ 收官定版。
+- **升级面追新**（用户点名）：UPGRADE.md/upgrade.sh/FLASHING §5 已补启动链形态（ESP 三件套/cmdline 验收面/回滚锚配对语义/`nura.boot=1` 检查 warn 不判死）。
+- **坑册**：checkpatch≠编译自检（`snd_kcontrol_chip` 习语漂移）；cs_dsp 符号须 `MODULE_IMPORT_NS("FW_CS_DSP")`；`Firmware:Protection` cset 自带 boot（写入序须早于 Firmware put）；无流 boot CSPL init 不启动；V-RW 写读回 = volatile 路径健康判别法。
 
 ### ★2026-12-04 收尾判词（用户裁定：不搞直驱，只对齐上游做法）
 - **真凶 = BBPE**（`BLOCK_ENABLES2` bit13，stock `0x2010` / 我们 `0x0010`）：
