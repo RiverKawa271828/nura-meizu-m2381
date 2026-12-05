@@ -316,6 +316,82 @@ DACPCM 不被拉回 + CAL_SET_STATUS=2 + THD 35/50/65% + 双音 IMD + 耳判）�
 - [ ] Mic1/Mic2 录音回归 ✓
 - [ ] WCD/SWR 挂起理由在档（本节修正 2，独立子项目不阻断收官）
 
+### 0.7 下轮细排（2026-12-05，按现场代码核过；S0–S4 的落地级拆解）
+
+**现场基点（2026-12-05 核实）**：
+- 内核 fork tip `f8a8ceb580aa`：BBPE 写在 `DSP1 Preloader` PRE_PMU（`cs35l45.c`
+  约 :147，`regmap_write` 精确写——勿改 set_bits/RMW，regcache 丢 bit13 有前科）；
+  fast-switch（`03697b7a51d8`）挂在 preload POST_PMU + audio path POST_PMU 双点
+  （`cs35l45.c` 约 :161/:331），读 `/lib/firmware/spk-music.txt|rcv-music.txt`。
+- 驱动校准面：只有 cs_dsp 系数控件 `cd CAL_*`（XM 字 7/8/9/10），**无** stock 的
+  `DSP Set`/`DSP1 Boot/Enable` 控件组。
+- route.sh（device r100）现逻辑 = Preload 1→等控件出现→Preload 0→写四个 CAL_*→
+  Preload 1→验 `CSPL_STATE=0 && CAL_R_SELECTED`→过则 `DACPCM=DSP_TX1`、
+  败则 fallback 直驱（现机诊断态即由此而来）；尾部 20×30s 漂移 re-pin 环只盯音量。
+
+**S0 · 基线固化（纯机侧，可无人值守，零构建）**
+- 现机直驱（BBPE 已修）= 基线 A。`thd-probe.sh` 固定协议：48k/16-bit 同一 WAV、
+  35/50/65% 三档、1kHz 纯音（H2/H3/H4/THD+N）+ 双音 IMD + 30–60s 真实节目各一段；
+  机载麦固定位置；全部原始输出归档进本卡 §8 基线表。
+- 顺手记录：长节目「越放越沙」在直驱态是否仍存在（对照 DSP 路径复判）。
+- 纪律：诊断后查 stray 进程（R 脚本吃核前科）；机载麦 150Hz HPF ⇒ 谐波判据 ≥500Hz。
+
+**S1 · fork 轮（kernel bump r178→r179 ⇒ 上机 #180）**
+1. **CAL 语义进内核（本轮唯一新驱动件）**：把 route.sh 的「Preload 三段舞 + 写
+   `cd CAL_*` + 验证」收编成驱动侧校准接口（形态实现时定：新增 mixer 控件或
+   Preload 路径内挂钩），语义三铁律——
+   ①写前强制 `DSP1/running=N`（运行中直接 -EBUSY，把 r177 事故变成内核门）；
+   ②写序 `CAL_AMBIENT→CAL_R→CAL_STATUS→CAL_CHECKSUM`，落地态
+   `CAL_SET_STATUS=2`（stock「Set」）；③reload 后内核侧验
+   `CSPL_STATE=0 && CAL_R_SELECTED==CAL_R` 并打日志。
+   对拍上游：cs-amp-lib 校准语义（ Cirrus 7.4-7.5 系列）为形态参照；7.4 rebase
+   仍等正式版（用户 12-04 拍板），本轮在 7.3 fork 上做，rebase 时按上游重排。
+2. **fast-switch 挂点复核（不改默认行为）**：核对现挂点与 stock「path enable」
+   语义的差（stock = speaker 路径 enable 时 `Fast Use Case Switch Enable=1`）；
+   若实现为 UCM/route 可钉的控件（stock parity）记为候补，不强制本轮做。
+3. BBPE 不动；`b6876679f6f8` 插桩摘除已含。
+- **刷写面**：内核代码变更 = apk 腿 + ESP 腿（v131）同轮；DTS 零变化 ⇒ Mu 不重编。
+  DTS 无关刷写按 11-20 豁免可无人值守；两腿升级走 upgrade.sh。
+
+**S2 · device 包轮（r100→r101）**
+`meizu-audio-route.sh` 按上游形态重写：
+1. 时序前置：校准必须在 PA 占卡之前（service 已 Before=plasma；若仍遇占用，
+   先 `pactl suspend` 双 sink 再校准）；每 amp 校准前显式读 `running`，
+   非 N = 记日志**重试一次**，再败 = 停在校准失败态。
+2. **fallback 语义反转**：校准/验证失败 → 日志明示 `DSP PATH FAILED` +
+   落标志文件（`/run/nura-audio/dsp-path-failed`）供事后取证；直驱只留诊断用，
+   **不再是交付回退**（12-04 裁定；脚本不再自动切 ASP_RX）。
+3. 校准改调 S1 内核接口（单控件写，脚本不再手搓 Preload 时序）；保留旧路径
+   仅作 S1 未上机过渡期的 `--legacy` 分支。
+4. 验证读取在 DSP 醒态窗口内完成（休眠态 volatile 读为空的坑）；
+   成功路径尾部打遥测快照一行（STATE/SELECTED/fast-switch dmesg 摘要）。
+5. 漂移环扩展：除音量外盯 `DACPCM`——被 PA/UCM 拉回直驱 = 记日志 + 拉回
+   `DSP_TX1`（现场抓 UCM 复发的哨兵）。
+6. UCM（HiFi.conf）零改动（r100 判词），但重验 EnableSequence 无 `DACPCM` cset。
+- firmware r5 不动（txt 已在）；无 Mu/ESP 需求（DTS 未变）。
+
+**S3 · 上机验收（用户在场；顺序 = 判据先轻后重）**
+1. boot 面：`fast-switch: spk-music loaded, CSPL running` ×2；route 日志 =
+   `CSPL protection RUNNING`，**无** fallback/FAILED 行；
+   `CAL_SET_STATUS=2`、放音中 `CAL_R_SELECTED` = 9599/8626。
+2. 遥测面：30–60s 高电平真实节目，debugfs 读 `CSPL_OVERSIGHT_GAIN`（≠1.0
+   波动）/`BDLOG_MAX_EXC`（单调）/`BDLOG_OVER_EXC_COUNT`/`CSPL_TEMPERATURE`
+   （爬升）/`SPK_OUTPUT_POWER`（非零）；先 `RTLOG_ENABLE=1`。8s 纯音不算数。
+3. 客观面：与 S0 基线做**等响度对齐**后的 H3/IMD 对比（基波差 >0.5dB 先补齐
+   再比）；目标 50–70% 档 THD+N ≤ −30 dB（§4 P1）。
+4. 耳判（主门）：大音量人声「沙」消失；长节目「越放越沙」复判。
+5. 回归：mic 双麦（mic-probe 非零）、RCV 375/3、BT 音频、s2idle 睡醒、
+   休眠唤醒后 DSP 态（休眠重入后校准是否存活 = 新考察点）。
+
+**S4 · 集成收官**：§0.6 清单全绿 → 卡升 ✅、定版三写、experiment-log 战报；
+「越放越沙」若仍在 = 唯一允许的后续轮入口（按 §0.2④ 查 RDL/Actisonic/Picl
+参数，可用 -out 平直参数集对照），不新开战线。
+
+**风险与旧坑带用**：r177（CAL 运行中写 = cache-only 静音）；regcache RMW 丢
+bit13（BBPE 精确写）；debugfs 名（`cd CAL_*` vs stock 别名
+`CSPL_UPDATE_PARAMS_CONFIG`）；DSP 休眠 volatile 读空；`amixer` 只碰控件
+不开 PCM（PA 占 hw:0,0）；换 tplg 必 reboot（本轮无 tplg 变更）。
+
 ## 1. 判词（2026-12-01 实测，勿重跑）
 
 **现象**：flatpak Elisa / mpv / pacat 全部「人声发毛、颗粒、抖」；音量越大越明显。
