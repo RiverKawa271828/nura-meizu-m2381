@@ -147,7 +147,43 @@
 3. ~~stock bin md5~~ ✅ 关闭：= 原版锚。
 4. ~~fw r6（注入版 bin 入包）~~ **判负不打**（12-06）：注入无效果（被覆写），
    真值供给唯一正道 = DSP Set cache（stock HAL 语义：path enable 前供值）；fw r5
-   原版 bin 即终形。route 状态机终形 = 设备窗 timeline 定 cache 竞态后收口。
+   原版 bin 即终形（机上 bin 已确认 = 原版锚 c3b4d6ea/5700b016，12-06 回程重刷
+   时已恢复）。
+
+## 4.2 设备窗验证（12-06 深夜：kernel 链健康实锤 + route.sh 三 bug 全落网 + r104/r105 修复）
+
+受控实验（devsh + journal 实时）：
+
+- **kernel 链健康**：手动 `DSP Set 9599` → Preload 0/1 → 静音脉冲 → journal
+  `pre_run CAL_R=9599` → SEL 活读 `0x25,0x7f`=9599，**连打两次流边界脉冲后
+  SEL 稳定 9599 不衰减**——「CSPL reinit 衰减」也是假象（衰减态 = 从未吃上
+  正确 cache 的 boot）。r178 时代（无 pre_run）注入是唯一写者 = 当年 verify
+  9599 全靠它，机制真实；r179 起被 pre_run+sync 覆写 = 死码。
+- **route.sh bug ①（cache 晚供）**：cset 循环里 AMP Enable/Firmware toggle
+  先触发 boot（00:13:33 journal：boot#1 pre_run = **8392** 默认值），9599 之后
+  才写 = 只进驱动私有缓存、永不达 DSP（cd CAL_R cache 实读 0x20c8=8392 为证；
+  全 journal 仅 2 条 pre_run = pulse 没触发第二次 boot）。
+- **route.sh bug ②（verify 假绿）**：`verify_amp()` 里嵌套函数引用 `"$2"` =
+  **自身空参数** → SEL 检查退化为「输出含 values= 即过」→ 报 RUNNING 的同一秒
+  遥测 SELECTED=0x20c8（00:13:34 journal 双行对照）。`dsp_is` 还被 amixer 的
+  元件宽度行（`; ...values=4`）污染 → r104 改为锚 `: values=` 行 + 显式传参。
+- **route.sh bug ③（哨兵 no-op）**：spec 解析 `cut -d: -f6-9/-f10/-f11` 对
+  5 字段 spec 全切空 → dsp_set_cal 空参数即 return 1 → **r33 起「自愈」从未
+  真跑过**（每次哨兵开火 journal 零 pre_run 为证）。r104 改显式字段（十进制
+  派生 hex）。
+- **修复（pmaports r104 `c32e92b` + r105 `acaa9ab` + r106 `c4e50a0` + r107 `128e888`，纯 apk 腿零内核改动）**：
+  ①cache-first（DSP Set 提前到 mixer loop 之前 = stock HAL 形态）②verify 显式
+  传参 + `: values=` 锚定 ③哨兵解析修复（heal = 完整校准 boot：cache + Preload
+  0/1 + 带电脉冲）④r105 冷 boot 有界重试（route 跑在 PA 之前，诚实验证下首炮
+  必败——r103 的盲 verify 一直在掩盖这一步；6 次 ×45s 等 PA 起来收敛）⑤r106
+  **校准脉冲 0.6s→3s**——冷 boot journal：每发 attempt 都 boot 且 cache 正确
+  （pre_run 9599/8626 逐发在案），但 **CSPL init 挤不进带电窗**（0.6s 脉冲被
+  boot 吃掉 ~0.4s，GLOBAL_EN 中途断 → SEL 停 0；内核 boot 即读 SEL=0 也是
+  同一佐证），init 完成与否变成脉冲时机彩票；3s 静音让 verify 轮询落进带电窗。⑥r107 **DACPCM=DSP_TX1 进交付路径**（第五机理：CSPL init 只在 DSP TX 路径进 DAPM 图时完成——mux 在别处时流只上电功放，init 永不结束 SEL 恒 0[fast-switch「CSPL running」是 stale RUNNING 报告]；实测钉 DACPCM+一发脉冲 = SEL 9599/8626 即刻落位。旧「校准成功才切 DACPCM」自败[校准本身就完成不了]且失败时留默认 ASP_RX2 = 字面直驱，违 12-04 禁令——r107 在 mixer loop 钉死 DSP_TX1 = 交付恒为保护链）。
+- **上机验收（12-06）**：r104 部署后热重启 route → 双 amp SEL 真值
+  SPK 9599 / RCV 8626（telemetry 报真值）+ DACPCM 双 DSP_TX1 + RCV 重试路径
+  实打实落 boot（journal `01:44:39 pre_run CAL_R=8626`）；**全新冷 boot
+  boot#1 pre_run 直接 = 9599/8626**（对照修复前同位置 = 双 8392）。
 
 ## 5. 坑册（本轮新增）
 

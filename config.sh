@@ -46,7 +46,7 @@ APK_DIR="${NURA_APK_DIR:-$PMB_WORK/packages/edge/aarch64}"   # 随 PMB_WORK 推�
 
 # ---- 现役版本（随每个发布轮更新）----
 REL_LINUX_PKGREL="180"     # ★r180 = 音频 S1 修正：force cal ctl enabled（75dfc65739a7——HALO boot 流里固件 enable 事件在 start 后，sync 的 enabled 门会把校准跳掉 = SEL boot 间非确定回落 8392，已实测）；r179 = stock DSP Set CAL_* 校准进内核（bb11065041eb）；r178 = BBPE Preload PRE_PMU + fast use case；上机 #181
-REL_DEVICE_PKGREL="103"    # r103 = CAL 哨兵（漂移环监视 CAL_R_SELECTED 回落即自愈重校准）+ r102 带电 CSPL init + r101 DSP Set/fallback 反转/DACPCM 哨兵；r100 = UCM 不碰 DACPCM；更早留档
+REL_DEVICE_PKGREL="107"    # r107 = DACPCM=DSP_TX1 进交付路径（CSPL init 只在 DSP TX 进 DAPM 图时完成；旧失败态默认 ASP_RX2 = 字面直驱违 12-04）；r106 = 校准脉冲 0.6s→3s（boot 吃 0.4s 后 init 挤不进带电窗，SEL 停 0）；r105 = 冷 boot 有界重试；r104 = 校准交付三修（cache-first[stock HAL 形态]/verify 显式传参+:values= 锚定/CAL 哨兵解析修复[r33 起 no-op]）；r103 = CAL 哨兵 + r102 带电 CSPL init + r101 DSP Set/fallback 反转/DACPCM 哨兵；r100 = UCM 不碰 DACPCM；更早留档
 REL_FW_PKGREL="5"          # r5 = + spk-music.txt/rcv-music.txt（stock HAL fast use case 参数）；r4 = 11-19 蜂窝复燃（+modem_pr；已随 r131 发布）
 REL_MU_IMG="$NURA_ROOT/artifacts/mu-r178-a3f7a426.img"     # ★2026-12-05 启动链升级 = Mu 上游同步（merge 147965d）+ nura 配置引导（cmdline/initrd/LoadFile2）+ 标准 UEFI BootManager（Boot Manager 首项 + 每配置条目一个 Boot####）；在机 boot_b readback a3f7a426 ✓；默认自动启动 + 音量上进标准 BootManager；旧在机 mu-r173-a4d74857 = 回滚锚（无 nura 链）；mu-rescue-txoff-469a7708 = 诊断件
 REL_ESP_IMG="$NURA_ROOT/artifacts/esp-recovery-v132.img.gz"  # ★v132 = r180 内核 + v130 同款 boot.conf 双条目 + initramfs（sha 793efde8）；裸 404e3229 / gz ce68ca96；v131 = r179 版（裸 aa1529d0）次锚；v130 = 启动链升级版（裸 926b0edd）；v122 = 旧链锚
