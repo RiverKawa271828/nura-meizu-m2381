@@ -66,8 +66,9 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
   shell；④initrd 的 LoadFile2 不能装在 kernel image handle 上。
 - 残面：内核 config 本体清理（`pmos.debug-shell` 摘除、注释纠「CMDLINE_FORCE」漂移）留内核轮；
   initramfs 产物目前从在机 `/boot/initramfs` 抽取，构建管线化留 P5 后续。
+  **12-05 用户拍板重心转音频 ⇒ P5 两件挂起**，音频轮收官后点名复燃。
 
-## ▶ 下会话排面（2026-12-04 更新）：**★下会话主件 = 按上游/stock 时序把 DSP 保护路径做通（用户 12-04 裁定：不搞直驱、只对齐上游做法）**；BBPE 真凶已定位（r178/#179 上机）；音频 P1.5 ✅ 收官；GNSS/指南针 ✅ r34
+## ▶ 下会话排面（2026-12-05 更新）：**★下阶段主件 = 音频专项收官——CS35L45 stock DSP 路径（用户 12-05 拍板重心转音频；执行序 S0–S4 + 验收清单 = 音频卡 §0.6）**；12-04 裁定「不搞直驱、只对齐上游」继续有效；启动链 P5 残面挂起（音频后复燃）；音频 P1.5 ✅ 收官；GNSS/指南针 ✅ r34
 
 ### ★2026-12-04 收尾判词（用户裁定：不搞直驱，只对齐上游做法）
 - **真凶 = BBPE**（`BLOCK_ENABLES2` bit13，stock `0x2010` / 我们 `0x0010`）：
@@ -84,9 +85,9 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
   （BBPE 在 setup；CAL 用 stock `DSP Set` 语义；fast use case 在 path
   enable；`DACPCM=DSP_TX1` 最后切；校准前确保 DSP `running=N`）；
   route.sh 的启动/验证按上游形态重写，不用 I2C/手动 hack 交付。
-  细节 = 卡 §0.2/§0.4/§0.5。
+  细节 = 卡 §0.2/§0.4/§0.5/§0.6。
 - 在机 = **#179 + r178 模块 + ESP v130 + mu-r178-a3f7a426 + device r100 + fw r5**（12-05 启动链升级：默认自动启动，音量上进 BootManager；cmdline+initrd+root=UUID 生效）
-  （recovery_a 读回 `27398090`；BBPE 读回 `0x08002010`）。
+  （recovery_a 读回 `926b0edd`[v130]；BBPE 读回 `0x08002010`）。
 - **内核 7.4 rebase = 等正式版（用户 12-04 拍板）**：7.4 仍在 rc 期
   （本地已拉 v7.4-rc5 对拍，rc6 未出）——rc 期不预演、不改 fork，正式版后一次做。
   已核可归还项：pcie `#iommu-cells`（上游 `5121d76cb9dd`）、q6apm 守卫
