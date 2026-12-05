@@ -13,10 +13,12 @@ linux-mobile-ports            build-kernel.sh ──→ linux apk（模块腿）
 Mu-Silicium-new               build-mu.sh ─────→ mu-rXX-YYYY.img ──→ boot_b
  (meizu20-mars-port)              │ build_uefi.py -d m2381
 pmos/pmaports 三包            build-device.sh ──→ device/firmware apk ─→ 机上 apk add
+rootfs chroot (/boot)         build-initramfs.sh ─→ artifacts/initramfs.img ─→ build-esp 收
 mtools + tools/make-esp…      build-esp.sh ────→ esp-recovery-vNN.img.gz ─→ recovery_a
                               build-rootfs.sh ──→ meizu-meizu20.img ───→ userdata
 
-verify.sh  ←── 每轮必跑：dtb↔FdtBlob sha 对拍 / tarball 扫残留 / zram.ko 在列 / ESP↔apk 同源
+verify.sh  ←── 每轮必跑：dtb↔FdtBlob sha 对拍 / tarball 扫残留 / zram.ko 在列 /
+              ESP↔apk 同源 / ESP initramfs↔管线产物同源（[6]，P5 起）
 ```
 
 ## 各环节细节
@@ -33,6 +35,16 @@ verify.sh  ←── 每轮必跑：dtb↔FdtBlob sha 对拍 / tarball 扫残留
 - FdtBlob 必须 = **同一个 apk** 里的 dtb（verify.sh 第 1 项对拍，防（四十九）事故）；
 - 构建后 Source.txt 更新 + Mu 树 git commit（交付链纪律）；
 - BootShim 改动守硬定律 #2（字面量池↔_Payload 相对位置，新增代码 movz/movk）。
+
+### initramfs（build-initramfs.sh，P5 2026-12-06 起）
+- rootfs chroot 里 `apk add` 当轮内核 → apk 触发器（postmarketos-mkinitfs）重生成
+  `/boot/initramfs` → 抽取到 `artifacts/initramfs.img`；
+- 判据：chroot 内核包版本 == APKBUILD 版本；触发器未 fire（重跑场景）时手动
+  `mkinitfs` 兜底（幂等）；
+- pmOS 2.x initramfs = 纯用户态（busybox/init/plymouth，**无内核模块打包**），
+  但 init 脚本/设备钩子须随轮更新——每轮换内核后先跑它再 build-esp.sh；
+- ESP 缺省自动取该产物（`--initramfs` 可覆盖），verify.sh [6] 做 ESP↔管线产物
+  同源对拍。
 
 ### ESP（build-esp.sh）
 - make-esp-recovery.sh 配方：100MiB FAT32 512B / 16h63s，内核必须 `\EFI\BOOT\BOOTAA64.EFI`

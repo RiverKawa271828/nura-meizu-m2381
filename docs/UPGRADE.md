@@ -9,7 +9,7 @@
 | 腿 | 内容 | 升级时 |
 |---|---|---|
 | **apk**（rootfs 内包） | 内核模块 + 用户态 | ✅ 装（步骤 1） |
-| **recovery_a**（ESP） | 内核本体（`BOOTAA64.EFI`）+ `nura/boot.conf`（mainline/rescue 双条目）+ `nura/initramfs.img`（★2026-12-05 起三件套） | ✅ 刷（步骤 2） |
+| **recovery_a**（ESP） | 内核本体（`BOOTAA64.EFI`）+ `nura/boot.conf`（mainline/rescue 双条目）+ `nura/initramfs.img`（★2026-12-05 起三件套；initramfs 由 `build-initramfs.sh` 管线化产出，build-esp.sh 缺省自动取，不再依赖在机抽取） | ✅ 刷（步骤 2） |
 | boot_b（Mu-UEFI） | 固件 + 设备树 | ❌ 不动（仅当 Release 说明标注「Mu 更新」才刷） |
 | userdata（rootfs） | 根文件系统 + /home | ❌ 永不动 |
 

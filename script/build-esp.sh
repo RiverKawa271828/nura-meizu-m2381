@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 # build-esp.sh — linux apk 里的 vmlinuz-efi → ESP 镜像（recovery_a 腿）
 #
-# 用法: build-esp.sh [NN]      （版本号纯数字；缺省 = artifacts 已有最大 vN + 1）
+# 用法: build-esp.sh [NN] [--initramfs FILE] [--root SPEC] [--conf FILE]
+#                  （版本号纯数字；缺省 = artifacts 已有最大 vN + 1）
+# initramfs 缺省自动取管线产物 artifacts/initramfs.img（build-initramfs.sh 生成，
+# P5 2026-12-06 起；此前靠在机 /boot/initramfs 手工抽取，CI/干净机复刻不了）。
 #
 # 配方 = make-esp-recovery.sh（meizu20-m1/tools，v4d/v6 血统）：
 # 100MiB FAT32 512B，内核必须落 \EFI\BOOT\BOOTAA64.EFI。
@@ -37,6 +40,15 @@ elif ! [[ "$REL" =~ ^[0-9]+$ ]]; then
 	nura_die "版本号须为纯数字（build-esp.sh 64，不带 v），收到: $REL"
 fi
 
+# initramfs 管线化（P5）：未显式传参 → 自动取 build-initramfs.sh 的管线产物；
+# 没有 = 维持旧行为（单条目、不带 initrd），并提示一句。
+if [ -z "$INITRAMFS" ] && [ -e "$NURA_ROOT/artifacts/initramfs.img" ]; then
+	INITRAMFS="$NURA_ROOT/artifacts/initramfs.img"
+	echo "[i] initramfs 未传参 → 自动取管线产物 $INITRAMFS"
+elif [ -z "$INITRAMFS" ]; then
+	echo "[i] initramfs 未传参且无管线产物 → 不带 initrd（单条目）"
+fi
+
 PKGREL=$(grep -m1 '^pkgrel=' "$PIN_PMAPORTS/device/downstream/$PKG_LINUX/APKBUILD" | cut -d= -f2)
 APK="$APK_DIR/${PKG_LINUX}-${PKGVER}-r${PKGREL}.apk"
 [ -e "$APK" ] || nura_die "apk 不存在: $APK（先 build-kernel.sh）"
@@ -55,9 +67,16 @@ if [ -n "$ROOTSPEC" ]; then
 	CMDLINE=$(printf '%s\n' "$CMDLINE" | sed -E "s#(^| )root=[^ ]+#\1root=$ROOTSPEC#")
 fi
 # pmos.debug-shell 是内核 CONFIG_CMDLINE 里的历史调试开关：有 initramfs 时会
-# 让 pmOS initramfs 直接停在 shell 不挂根（P3 实测）。无 initramfs 时它无效，
-# 所以只在这里摘；内核 config 的清理留到内核轮（P5）。
+# 让 pmOS initramfs 直接停在 shell 不挂根（P3 实测）。r181 起内核 config 本体
+# 已摘，这里保留 sed 作防漂移（兜底）。
 CMDLINE=$(printf '%s\n' "$CMDLINE" | sed -E 's/ ?pmos\.debug-shell//g')
+# TD-09 防回归告警：主条目带 initramfs 却仍 root=/dev/sda22（分区号烤死形态）
+# = 12-05 已解的坑倒退。不算死（rescue 语义合法），但必须肉眼确认是本意。
+if [ -n "$INITRAMFS" ] && [ -z "$ROOTSPEC" ] \
+	&& printf '%s\n' "$CMDLINE" | grep "root=/dev/sda22" >/dev/null; then
+	echo "⚠ 主条目 cmdline 仍为 root=/dev/sda22 且带 initramfs——TD-09 已解的形态倒退？"
+	echo "  （12-05 起主条目应为 root=UUID=…；确认无误请显式 --root 'UUID=<uuid>' 重打）"
+fi
 INITRD_LINE=""
 mkdir -p "$WORK/esp/nura"
 if [ -n "$INITRAMFS" ]; then

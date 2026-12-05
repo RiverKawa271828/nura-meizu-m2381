@@ -1,7 +1,13 @@
-# 启动链升级改造执行卡（2026-12-05 立项）
+# 启动链升级改造执行卡（2026-12-05 立项）✅✅ **战役全收官（2026-12-06 深夜 P5 残面清零）**
 
 > 用户 12-05 拍板「都做」：①Mu 上游升级 ②initramfs 支持（解 TD-09）③引导菜单/多内核。
 > 本卡 = 战役单一执行依据；每阶段独立可停、commit 不 push。推送/刷写窗口 = 用户。
+> **收官态**：P5 = 内核 config 清理（r181/#182 上机：CONFIG_CMDLINE 摘 pmos.debug-shell +
+> APKBUILD/设备包注释纠偏）+ initramfs 管线化（`script/build-initramfs.sh`，产物与在机
+> 触发器产物逐字节同 793efde8）+ 文档/定版（DESIGN §2/FLASHING/UPGRADE/PIPELINE/TD-09/
+> MANIFEST/AGENTS）；ESP v133（裸 `ada88603`）双腿上机全绿 + audit 21 项全绿。
+> 坑册 = `apk add` 不带 `-u` 不升版本 / chroot apk 触发器不 fire / verify[4] 钉子口径
+> 假红按定版先行消化 / boot.conf 复核拦下 root=/dev/sda22 倒退。
 
 ## 0. 一句话
 
@@ -159,4 +165,11 @@ XBL → ABL → boot_b(Mu, 同步上游)
         启动由 `NuraDeviceBootManagerLib` 手工重建（照 `UniXNUDxe` 的 EFI_LOAD_OPTION 序列化）。
       - ~~跨重启启动成功标记~~ 不适用（同上，变量不持久）；「失败回退」= BDS 按 BootOrder
         继续下一条目，已实测。
-- [ ] P5 收尾
+- [x] P5 收尾（2026-12-06）：①文档 = DESIGN §2.1/§2.2（initramfs 管线来源）、FLASHING
+      §4（只换内核短路径 + build-initramfs 步）、UPGRADE（ESP 三件套行 + 管线注记）、
+      PIPELINE（流程图 + initramfs 环节）、TECH-DEBT TD-09（config 清理尾巴销案）、
+      MANIFEST + config.sh 定版（r181/v133/#182）、AGENTS 现态、README 硬件状态节改表格
+      （中英双语）②产物 = r181 apk + ESP v133（裸 ada88603 / gz a11de71d）+ verify 全绿
+      （[1]-[6]，[6] = 新增 ESP↔管线 initramfs 同源）③上机双腿全绿（#182 + root=UUID +
+      nura.boot=1 + 无 debug-shell + Freeing initrd 13840K + device-audit 21 项全绿）
+      ④commit（pmaports `0128cee` + nura 本笔；push 随 12-06 用户窗口）

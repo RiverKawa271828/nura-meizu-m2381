@@ -96,12 +96,17 @@ XBL（原封）→ ABL（原封）→ boot_b: Mu-UEFI（我们构建，标准 UE
   的可移动介质标准路径扫到它，构成 boot_b 之外的备援引导。
 - 内容（2026-12-05 起）：`BOOTAA64.EFI`（内核）+ `\nura\boot.conf`（条目表，
   mainline = initramfs + `root=UUID=…`；rescue = 无 initrd/built-in cmdline）+
-  `\nura\initramfs.img`（同轮 `/boot/initramfs`，约 14MiB）。
-- 构建：`build-esp.sh [--initramfs FILE] [--root spec] [--conf FILE]`（从内核 apk 抽
-  vmlinuz-efi；cmdline 默认逐字复制 apk config 的 CONFIG_CMDLINE，并摘掉
-  `pmos.debug-shell`——有 initramfs 时它会让 pmOS initramfs 停在调试 shell）；每版 +1
-  （vNN），sha 记 [MANIFEST.md](../MANIFEST.md)。发布 gz 化（100MiB 裸镜像超 GitHub
-  单文件上限），刷写 / verify 自动解压。
+  `\nura\initramfs.img`（约 14MiB；pmOS 2.x initramfs 为纯用户态，无内核模块打包）。
+- 构建：**initramfs 先走管线**——`build-initramfs.sh`（P5，2026-12-06）在 rootfs
+  chroot 里 apk add 当轮内核，apk 触发器（postmarketos-mkinitfs）重生成
+  `/boot/initramfs`，抽取到 `artifacts/initramfs.img`（此前靠在机手工抽取，
+  CI/干净机复刻不了）；然后 `build-esp.sh [NN] [--initramfs FILE] [--root spec]
+  [--conf FILE]`（从内核 apk 抽 vmlinuz-efi；initramfs 缺省自动取管线产物；
+  cmdline 默认逐字复制 apk config 的 CONFIG_CMDLINE，并摘掉 `pmos.debug-shell`
+  ——有 initramfs 时它会让 pmOS initramfs 停在调试 shell；内核 config 本体已于
+  r181 摘除，脚本内 sed 保留作防漂移）；每版 +1（vNN），sha 记
+  [MANIFEST.md](../MANIFEST.md)。发布 gz 化（100MiB 裸镜像超 GitHub 单文件上限），
+  刷写 / verify 自动解压。verify.sh 第 6 项 = ESP 内 initramfs ↔ 管线产物同源对拍。
 
 ### 2.3 userdata：`meizu-meizu20-rNN.img(.gz)`（pmOS rootfs，~4.4G，首启自动扩满）
 

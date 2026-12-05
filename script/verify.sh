@@ -83,4 +83,27 @@ fi
 echo "[5] 期望 uname: $(grep -m1 '^pkgver=' "$PKGDIR/APKBUILD" | cut -d= -f2)-r${PKGREL} → #$((${PKGREL} + 1))"
 echo "    （上机后 uname -v 应含 -meizu-meizu20 且 #N = pkgrel+1）"
 
+echo "[6] ESP 内 initramfs ↔ 管线产物同源（P5 起；两边都在才比）"
+INITRAMFS_SRC="$NURA_ROOT/artifacts/initramfs.img"
+if [ -e "$ESP" ] && [ -e "$INITRAMFS_SRC" ]; then
+	if mcopy -i "$ESP" ::/nura/initramfs.img "$WORK/esp-initramfs.img" 2>/dev/null; then
+		A=$(sha256sum "$WORK/esp-initramfs.img" | cut -d' ' -f1)
+		B=$(sha256sum "$INITRAMFS_SRC" | cut -d' ' -f1)
+		[ "$A" = "$B" ] && echo "  ✓ ESP initramfs = 管线产物 (${A:0:8})" \
+			|| { echo "  ✗ ESP initramfs ≠ 管线产物（esp=${A:0:8} vs 管线=${B:0:8}）——重跑 build-initramfs.sh + build-esp.sh"; FAIL=1; }
+		# 结构性抽查（pmOS 2.x initramfs = 纯用户态，无内核模块打包 → 认 busybox+init）
+		LISTING=$(zstd -dc "$WORK/esp-initramfs.img" 2>/dev/null | cpio -t 2>/dev/null || true)
+		if printf '%s\n' "$LISTING" | grep "usr/bin/busybox" >/dev/null \
+			&& printf '%s\n' "$LISTING" | grep "^init$" >/dev/null; then
+			echo "  ✓ initramfs 结构抽查（busybox + init 在）"
+		else
+			echo "  ✗ initramfs 结构抽查失败（busybox/init 缺席——产物坏了？）"; FAIL=1
+		fi
+	else
+		echo "  ✗ ESP 里没有 /nura/initramfs.img，但管线产物在——ESP 该重打（build-esp.sh）"; FAIL=1
+	fi
+else
+	echo "  ⚠ ESP 或 artifacts/initramfs.img 缺席（跳过；补件 = build-initramfs.sh）"
+fi
+
 [ "$FAIL" = 0 ] && { echo "== 全绿 =="; exit 0; } || { echo "== 有红，见上 =="; exit 1; }

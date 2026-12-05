@@ -45,12 +45,12 @@ PKG_FIRMWARE="firmware-meizu-meizu20"
 APK_DIR="${NURA_APK_DIR:-$PMB_WORK/packages/edge/aarch64}"   # 随 PMB_WORK 推导（CI 重定向 /mnt 时自动跟随）
 
 # ---- 现役版本（随每个发布轮更新）----
-REL_LINUX_PKGREL="180"     # ★r180 = 音频 S1 修正：force cal ctl enabled（75dfc65739a7——HALO boot 流里固件 enable 事件在 start 后，sync 的 enabled 门会把校准跳掉 = SEL boot 间非确定回落 8392，已实测）；r179 = stock DSP Set CAL_* 校准进内核（bb11065041eb）；r178 = BBPE Preload PRE_PMU + fast use case；上机 #181
+REL_LINUX_PKGREL="181"     # ★r181 = 启动链 P5 内核 config 清理：CONFIG_CMDLINE 摘 pmos.debug-shell（有 initramfs 时停 debug shell 不挂根的 fallback 隐患）+ APKBUILD/设备包注释纠偏（12-05 起 Mu 传 cmdline+initrd，CONFIG_CMDLINE = rescue 条目 fallback）；纯 config 轮零源码变更（fork tip 75dfc65739a7 不动，ccache 7m51s）；r180 = 音频 S1 force cal ctl enabled（75dfc65739a7）；r179 = stock DSP Set CAL_* 校准进内核（bb11065041eb）；上机 #182
 REL_DEVICE_PKGREL="107"    # r107 = DACPCM=DSP_TX1 进交付路径（CSPL init 只在 DSP TX 进 DAPM 图时完成；旧失败态默认 ASP_RX2 = 字面直驱违 12-04）；r106 = 校准脉冲 0.6s→3s（boot 吃 0.4s 后 init 挤不进带电窗，SEL 停 0）；r105 = 冷 boot 有界重试；r104 = 校准交付三修（cache-first[stock HAL 形态]/verify 显式传参+:values= 锚定/CAL 哨兵解析修复[r33 起 no-op]）；r103 = CAL 哨兵 + r102 带电 CSPL init + r101 DSP Set/fallback 反转/DACPCM 哨兵；r100 = UCM 不碰 DACPCM；更早留档
 REL_FW_PKGREL="5"          # r5 = + spk-music.txt/rcv-music.txt（stock HAL fast use case 参数）；r4 = 11-19 蜂窝复燃（+modem_pr；已随 r131 发布）
 REL_MU_IMG="$NURA_ROOT/artifacts/mu-r178-a3f7a426.img"     # ★2026-12-05 启动链升级 = Mu 上游同步（merge 147965d）+ nura 配置引导（cmdline/initrd/LoadFile2）+ 标准 UEFI BootManager（Boot Manager 首项 + 每配置条目一个 Boot####）；在机 boot_b readback a3f7a426 ✓；默认自动启动 + 音量上进标准 BootManager；旧在机 mu-r173-a4d74857 = 回滚锚（无 nura 链）；mu-rescue-txoff-469a7708 = 诊断件
-REL_ESP_IMG="$NURA_ROOT/artifacts/esp-recovery-v132.img.gz"  # ★v132 = r180 内核 + v130 同款 boot.conf 双条目 + initramfs（sha 793efde8）；裸 404e3229 / gz ce68ca96；v131 = r179 版（裸 aa1529d0）次锚；v130 = 启动链升级版（裸 926b0edd）；v122 = 旧链锚
-REL_KERNEL_VER="#181"      # 期望代际（pkgrel+1 ⇒ r180 → #181）
+REL_ESP_IMG="$NURA_ROOT/artifacts/esp-recovery-v133.img.gz"  # ★v133 = r181 内核 + boot.conf 双条目（主条目 root=UUID=32e82d30-…，TD-09 语义保持）+ initramfs（管线化产物 artifacts/initramfs.img，sha 793efde8——mkinitfs 输出确定性，与在机 12-06 触发器产物逐字节同；pmOS 2.x initramfs 纯用户态无模块打包）；裸 ada88603 / gz a11de71d；v132 = r180 版次锚（裸 404e3229）；v130 = 启动链升级版（裸 926b0edd）；v122 = 旧链锚
+REL_KERNEL_VER="#182"      # 期望代际（pkgrel+1 ⇒ r181 → #182）
 
 # ---- 回滚锚 ----
 # 已删（2026-10-13 用户拍板：T 时代旧版 bug 多，不再回滚）；rollback.sh 一并删除。

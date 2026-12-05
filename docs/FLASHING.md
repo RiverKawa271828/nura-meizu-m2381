@@ -193,7 +193,7 @@ native chroot = x86_64 架构错）。同坑适用于任何「rootfs 构建时�
 
 ## 4. 两条短路径
 
-- **只换内核（DT 没动）**：`build-kernel.sh --bump` → `build-esp.sh` → 刷 recovery_a + 装 apk。**不刷 boot_b**。
+- **只换内核（DT 没动）**：`build-kernel.sh --bump` → `build-initramfs.sh`（管线化 initramfs，P5 起）→ `build-esp.sh` → 刷 recovery_a + 装 apk。**不刷 boot_b**。
 - **只换 DT（DTS 变了）**：内核重打后 **必须重编 Mu**（`build-mu.sh`，FdtBlob 从同 apk 抽）→ 刷 boot_b。
   —— 忘同步 FdtBlob = 上机还是旧设备树，这类事故血泪在册（（四十九））。
 - **只换 rootfs**：`build-rootfs.sh` → `fastboot flash userdata <img>`（⚠ §3.5 补装件清零）。

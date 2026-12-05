@@ -29,8 +29,8 @@
 
 ```
 config.sh        唯一定位点：三树路径 + 现役版本(REL_*) + 设备通道（回滚锚已删 10-13）
-script/          build-kernel / build-device / build-esp / build-mu / build-rootfs
-                 verify（交付链对拍）/ flash-batch / readback / setup（体检）
+script/          build-kernel / build-device / build-initramfs（管线 initramfs，P5 起）/ build-esp / build-mu / build-rootfs
+                 verify（交付链对拍）/ flash-batch / readback / setup（体检） / device-audit（在机一键审计）
                  + build-rootfs-min.sh（nura-min 定长根镜像，iOS 尾环配套）
                  + upgrade.sh（apk 腿+ESP 腿原地升级，双验收）
                  + devselfcheck.sh（B1 设备侧自检：--light 纯只读/人工眼判档/
@@ -49,7 +49,7 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
 出帧调研无卡——随下轮立项再立）
 ```
 
-## ▶ 进行中（2026-12-05 用户拍板「都做」）：启动链升级改造 —— ✅ P1-P4 上机收官，P5 收尾中
+## ▶ 启动链升级改造（2026-12-05 立项）—— ✅✅ P1-P5 全线收官（12-06 深夜 P5 残面清零）
 
 - 执行卡 = [docs/boot-chain-upgrade-card-20261205.md](docs/boot-chain-upgrade-card-20261205.md)。
 - **战果（12-05 实测）**：Mu 同步上游 84 提交（`147965d`；Common/Mu 1dc35b3 / Mu_Basecore b4c49a7 /
@@ -64,11 +64,22 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
   ParentHandle=NULL；②变量存储 RAM-backed（NV 不跨重启）⇒ Boot####/BootOrder 每次启动手工重建
   （unixnu `UniXNUDxe` 同法）；③内核 CONFIG_CMDLINE 的 `pmos.debug-shell` 有 initramfs 时会停 debug
   shell；④initrd 的 LoadFile2 不能装在 kernel image handle 上。
-- 残面：内核 config 本体清理（`pmos.debug-shell` 摘除、注释纠「CMDLINE_FORCE」漂移）留内核轮；
-  initramfs 产物目前从在机 `/boot/initramfs` 抽取，构建管线化留 P5 后续。
-  **12-05 用户拍板重心转音频 ⇒ P5 两件挂起**，音频轮收官后点名复燃。
+  **P5 ✅（12-06 深夜，无人值守授权内双腿上机）**：①内核 config 清理 = r181/#182
+  （CONFIG_CMDLINE 摘 `pmos.debug-shell`[fallback 隐患根治；ESP sed 保留防漂移] +
+  内核/设备包 APKBUILD 注释纠偏[「CMDLINE_FORCE carries root」漂移 + 设备包
+  「Mu gaining initrd delivery」到期条款销案]；fork tip 75dfc65739a7 不动，ccache 7m51s）
+  ②initramfs 管线化 = 新 `script/build-initramfs.sh`（rootfs chroot `apk add -u` 当轮内核
+  + 手动 mkinitfs 兜底 → `artifacts/initramfs.img`）；★mkinitfs 输出确定性 = 管线产物与
+  在机触发器产物逐字节同（793efde8 双侧互证）；chroot 内 apk 触发器不 fire = 兜底常态；
+  pmOS 2.x initramfs 纯用户态无模块打包 ③build-esp.sh 缺省自动取管线产物 +
+  TD-09 形态倒退告警（首出 v133 退回 root=/dev/sda22 被 boot.conf 复核拦下 →
+  `--root UUID=` 重出）④verify.sh [6] = ESP↔管线 initramfs 同源对拍。
+  上机判据全绿：#182 + root=UUID + nura.boot=1 + /proc/cmdline 无 debug-shell +
+  Freeing initrd 13840K + device-audit 21 项全绿。
+  坑册新增：`apk add` 不带 `-u` 对已装包不升版本（chroot 停 r138 实锤）；
+  verify[4] 钉子口径假红 = 「定版先行再 verify」次序消化。
 
-## ▶ 下会话排面（2026-12-06 深夜更新）：**★音频 SEL 回落根治 ✅ 全链修复上机（用户拍板「修吧，之后我安排维修再测试」）**——①离线定谳（注入块落地 ✓ 但 r179 起死码[被 pre_run+sync 覆写]；「注入块未落地」假设证伪；fw r6 判负不打 = fw r5 原版 bin 终形；判词 = RE §4.1 + 坑册 9-13 + 解析器 cs35l45-wmfw-dump.py[Halo2 packed 线格式破解]）②设备窗活体三 bug 全落网（route.sh：cache 晚供[boot#1 pre_run=8392 journal 铁证]/verify 假绿[嵌套 $2 空参数→SEL 检查盲]/CAL 哨兵 cut 解析 no-op[r33 起]；kernel 链健康实锤：cache→boot→pre_run 9599→SEL 9599 流边界稳定）③**device r104-r107 修复上机**（cache-first[stock HAL 形态] + verify 显式传参+`: values=` 锚定 + 哨兵解析修复[heal=完整校准 boot] + 冷 boot 有界重试[route 跑在 PA 前，诚实验证首炮必败——r103 盲 verify 一直掩盖] + 校准脉冲 0.6s→3s[boot 吃 ~0.4s 后 init 挤不进带电窗，SEL 停 0 = 第四 bug] + DACPCM=DSP_TX1 进交付路径[第五机理：CSPL init 只在 DSP TX 进 DAPM 图时完成；旧失败态默认 ASP_RX2 = 字面直驱违 12-04]；pmaports `c32e92b`/`acaa9ab`/`c4e50a0`/`128e888`，纯 apk 腿零内核改动零刷写）④**上机验收全绿**：热重启 route 一炮过（RUNNING + telemetry 真值 SEL SPK 9599/RCV 8626 + DACPCM 双 DSP_TX1）+ 全新冷 boot boot#1 pre_run 直接 = 9599/8626（修复前同位置 = 双 8392）。在机 = **#181 + r180 + ESP v132 + mu-r178 不动 + device r107 + fw r5 + tools r44**；机上 bin = 原版锚（回程已恢复）。**残余（挂候补，待喇叭换件后）**：耳判主门 + 客观面（等响度+IMD，安静窗）+ S4 集成清单——SPK 路音质验收被右喇叭物理损伤污染（README 已注）。**README 已加右喇叭硬件损伤说明（12-06，中英双语）**。**Flyme 取证窗 ✅ 12-05/06 全收官**（判词 = meizu20-m1/flyme-window-capture-checklist-20261205.md + RE 文档 §4）：①stock 播放/暂停态 SEL 均不回落 ②stock bins=原版锚 ③persist 槽完好 ④130 配方通话活体全对上 ⑤**右主喇叭物理损伤定谳**（四轮耳判+三轮配平实测+thd 同点位劣化 13.5dB：35%PA −30.9→−17.4dB；修复=售后换件，换件前 SPK 路音质耳判被污染；归因=直驱过驱期）⑥指纹 qbt 全链规格+FOD(540,1766)@1080×2400 ⑦IR pwm_ir 活体+实出光 ⑧距离传感翻案 = STK3A7X@SSC（nura libssc 可及=新候补）⑨EVA 硬编实锤 ⑩相机 tuning 118MB 入库。**硬性禁令两条（已入主档禁令节）**：严禁直驱扬声器（12-05）+ 严禁直驱振动马达（12-06）；诊断旁路须逐案请示。**回程 ✅ 已毕**（12-06：首刷三件+upgrade 补腿全绿，readback 前段精确匹配；旧 rootfs 首刷缺 curl/tools 依赖坑 = FLASHING §3.5 已录）。启动链 P5 残面挂起；音频 P1.5 ✅；GNSS/指南针 ✅ r34。**★转屏优化回归案 ✅（12-06 用户报「转屏延迟优化貌似没了」→ 实锤 + 已修）**：在机 iio-sensor-proxy = **3.9-r3**（11-27 liuqin 稳定补丁版，早于旋屏优化 r4-r8）——真凶 = 12-06 晨回程刷 r138 rootfs（11-27 产物）把 apk 侧包一并回退，而 upgrade 腿只含内核/device/fw 不含 iio → 0007 幅值门+迟滞 / 0008 投票门+1s 运动静默全丢。**已修** = 本地仓 r8 五件子包齐装（r16 部署纪律）+ 核验律全过（installed=3.9-r8 / PID 7514 全新 / /proc/exe md5==盘上）。★新坑入册：**rootfs 重刷 = apk 侧全量回退到 rootfs 烤制时刻，upgrade 腿不覆盖的包（iio/tools/libcamera 等）全丢——下次 Release rootfs 重打时自然治愈；每次重刷后一键验收 = `script/device-audit.sh`**（对照 REL 钉子 + 本地仓最新 + iio 核验律 + 服务面/failed/modem-gnss/音频 RUNNING，全绿退出码 0；12-06 首役 21 项全绿）。**同族坑：preset/状态类修复升级路径不重放**（modem-gnss preset 有 disable 但回退态不重放 → 重启环回魂，已手工 disable+mask；fw txt 在 /lib/firmware 根不在 cirrus/ 子目录[grep 滤波假象]；hexagonrpcd inactive = 良态，传感器已由 libssc 进程内直连承担）。fw txt 虚惊（装在 /lib/firmware/ 根，非 cirrus/ 子目录，grep 滤波假象）。**排面安排（用户授权「你来安排」）**：转屏案闭环 → 下一主件 = 启动链 P5 残面（initramfs 管线化 + 内核 config 清理拼车）；候补池点名顺位 = 距离传感域（STK3A7X@SSC）> 北斗星座分解 > 相机残面；推送窗口仍待用户（pmaports 7 笔 + nura 3 笔）
+## ▶ 下会话排面（2026-12-06 深夜更新）：**★音频 SEL 回落根治 ✅ 全链修复上机（用户拍板「修吧，之后我安排维修再测试」）**——①离线定谳（注入块落地 ✓ 但 r179 起死码[被 pre_run+sync 覆写]；「注入块未落地」假设证伪；fw r6 判负不打 = fw r5 原版 bin 终形；判词 = RE §4.1 + 坑册 9-13 + 解析器 cs35l45-wmfw-dump.py[Halo2 packed 线格式破解]）②设备窗活体三 bug 全落网（route.sh：cache 晚供[boot#1 pre_run=8392 journal 铁证]/verify 假绿[嵌套 $2 空参数→SEL 检查盲]/CAL 哨兵 cut 解析 no-op[r33 起]；kernel 链健康实锤：cache→boot→pre_run 9599→SEL 9599 流边界稳定）③**device r104-r107 修复上机**（cache-first[stock HAL 形态] + verify 显式传参+`: values=` 锚定 + 哨兵解析修复[heal=完整校准 boot] + 冷 boot 有界重试[route 跑在 PA 前，诚实验证首炮必败——r103 盲 verify 一直掩盖] + 校准脉冲 0.6s→3s[boot 吃 ~0.4s 后 init 挤不进带电窗，SEL 停 0 = 第四 bug] + DACPCM=DSP_TX1 进交付路径[第五机理：CSPL init 只在 DSP TX 进 DAPM 图时完成；旧失败态默认 ASP_RX2 = 字面直驱违 12-04]；pmaports `c32e92b`/`acaa9ab`/`c4e50a0`/`128e888`，纯 apk 腿零内核改动零刷写）④**上机验收全绿**：热重启 route 一炮过（RUNNING + telemetry 真值 SEL SPK 9599/RCV 8626 + DACPCM 双 DSP_TX1）+ 全新冷 boot boot#1 pre_run 直接 = 9599/8626（修复前同位置 = 双 8392）。在机 = **#181 + r180 + ESP v132 + mu-r178 不动 + device r107 + fw r5 + tools r44**；机上 bin = 原版锚（回程已恢复）。**残余（挂候补，待喇叭换件后）**：耳判主门 + 客观面（等响度+IMD，安静窗）+ S4 集成清单——SPK 路音质验收被右喇叭物理损伤污染（README 已注）。**README 已加右喇叭硬件损伤说明（12-06，中英双语）**。**Flyme 取证窗 ✅ 12-05/06 全收官**（判词 = meizu20-m1/flyme-window-capture-checklist-20261205.md + RE 文档 §4）：①stock 播放/暂停态 SEL 均不回落 ②stock bins=原版锚 ③persist 槽完好 ④130 配方通话活体全对上 ⑤**右主喇叭物理损伤定谳**（四轮耳判+三轮配平实测+thd 同点位劣化 13.5dB：35%PA −30.9→−17.4dB；修复=售后换件，换件前 SPK 路音质耳判被污染；归因=直驱过驱期）⑥指纹 qbt 全链规格+FOD(540,1766)@1080×2400 ⑦IR pwm_ir 活体+实出光 ⑧距离传感翻案 = STK3A7X@SSC（nura libssc 可及=新候补）⑨EVA 硬编实锤 ⑩相机 tuning 118MB 入库。**硬性禁令两条（已入主档禁令节）**：严禁直驱扬声器（12-05）+ 严禁直驱振动马达（12-06）；诊断旁路须逐案请示。**回程 ✅ 已毕**（12-06：首刷三件+upgrade 补腿全绿，readback 前段精确匹配；旧 rootfs 首刷缺 curl/tools 依赖坑 = FLASHING §3.5 已录）。启动链 P5 残面挂起；音频 P1.5 ✅；GNSS/指南针 ✅ r34。**★转屏优化回归案 ✅（12-06 用户报「转屏延迟优化貌似没了」→ 实锤 + 已修）**：在机 iio-sensor-proxy = **3.9-r3**（11-27 liuqin 稳定补丁版，早于旋屏优化 r4-r8）——真凶 = 12-06 晨回程刷 r138 rootfs（11-27 产物）把 apk 侧包一并回退，而 upgrade 腿只含内核/device/fw 不含 iio → 0007 幅值门+迟滞 / 0008 投票门+1s 运动静默全丢。**已修** = 本地仓 r8 五件子包齐装（r16 部署纪律）+ 核验律全过（installed=3.9-r8 / PID 7514 全新 / /proc/exe md5==盘上）。★新坑入册：**rootfs 重刷 = apk 侧全量回退到 rootfs 烤制时刻，upgrade 腿不覆盖的包（iio/tools/libcamera 等）全丢——下次 Release rootfs 重打时自然治愈；每次重刷后一键验收 = `script/device-audit.sh`**（对照 REL 钉子 + 本地仓最新 + iio 核验律 + 服务面/failed/modem-gnss/音频 RUNNING，全绿退出码 0；12-06 首役 21 项全绿）。**同族坑：preset/状态类修复升级路径不重放**（modem-gnss preset 有 disable 但回退态不重放 → 重启环回魂，已手工 disable+mask；fw txt 在 /lib/firmware 根不在 cirrus/ 子目录[grep 滤波假象]；hexagonrpcd inactive = 良态，传感器已由 libssc 进程内直连承担）。fw txt 虚惊（装在 /lib/firmware/ 根，非 cirrus/ 子目录，grep 滤波假象）。**排面安排（用户授权「你来安排」）**：转屏案闭环 ✅ → 启动链 P5 残面 ✅（12-06 深夜收官）→ **候补池点名顺位 = 距离传感域（STK3A7X@SSC）> 北斗星座分解 > 相机残面**。**推送已执行（12-06 用户令「提交推送」）**：pmaports 全部待推 + nura 全部（含 README 硬件状态节改表格[中英双语]）；fork 零差量（已全推）
 
 ### 音频 DSP 轮·深夜态（2026-12-05；experiment-log 一百四十三 + docs/CS35L45-DSP-RE.md）
 - **在机 = #181 + r180 + ESP v132（读回 `404e3229` ✓）+ mu-r178 不动 + device r103 + fw r5**；机上 bin = 注入版（spk 9599/rcv 8626）；fast-switch txt 在位。
@@ -211,7 +222,7 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
 - **渲染** = 8ms 墙钟 Timer + 角速度前馈 + 比例修正（`FrameAnimation` 在用户会话里**不触发**，r27-r31 冻盘事故）；**2D 表盘**（3D 倾斜版用户嫌丑已撤）；独立控件 `CompassDial.qml`（Canvas 刻度画一次 + 环形字母 + 固定指针）。
 - **两支气泡水平仪**：左=竖直（pitch，气泡方向已翻正）、底=横（roll），**管长填满槽位 = 罗盘直径**、贴边、无文字。
 - **GPS 开关已实证非摆设**：开 → MM `Enabled=70` 且 GGA 时间戳每 5s 前进（引擎在跑）；关 → `64`、GGA 冻结（引擎停）。位置 = MM `gps-nmea` 解析 GGA + 3s staleness（旧值不谎报）+ WGS-84/GCJ-02 双 datum。
-- 在机 = **#179 + r178 + v130 + mu-r178-a3f7a426 + device r100 + fw r5 + tools r44 + iio 3.9-r8**（12-05 启动链升级收官：Mu cmdline/initrd 交付 + root=UUID + 标准 UEFI BootManager；r178 = BBPE 前置；DSP 路径未验收——route.sh 校准验证仍 fallback 直驱，**直驱只诊断**）。音频 P1.5 与非回归保持；残面 = DSP 路径上游对齐（卡 §0.4/§0.5）+ 北斗星座分解。详见 `docs/gnss-compass-page-card-20261201.md`。
+- 在机 = **#182 + r181 + v133（读回 ada88603 ✓）+ mu-r178-a3f7a426 + device r107 + fw r5 + tools r44 + iio 3.9-r8**（12-06 P5 双腿：r181 config 清理 + v133 initramfs 管线化版；12-05 启动链升级收官：Mu cmdline/initrd 交付 + root=UUID + 标准 UEFI BootManager；DSP 路径音质验收挂喇叭换件，**直驱只诊断且已立硬禁令**）。音频 P1.5 与非回归保持；残面 = DSP 路径上游对齐（卡 §0.4/§0.5）+ 北斗星座分解。详见 `docs/gnss-compass-page-card-20261201.md`。
 ## 现态·历史（归档，2026-11-27 ～ 11-30）
 
 全量快照（GPS 轮收官态、音频 P0/P1 态、5E9/GD2/GN5 相机各轮、Flyme 取证窗、

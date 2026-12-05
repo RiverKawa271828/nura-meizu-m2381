@@ -91,23 +91,33 @@ XBL → ABL → boot_b: Mu-UEFI (m2381Pkg, 标准 UEFI BootManager)
 为什么长这样、每件镜像内部是什么 → **[docs/DESIGN.md](docs/DESIGN.md)**（启动链原理与镜像解剖）；
 启动链完整逆向（stock ABL 反汇编级结论、为什么直刷必死、Mu/BootShim 如何工作、在你设备上的复现指南）→ **[docs/BOOT-CHAIN-RE.md](docs/BOOT-CHAIN-RE.md)**。
 
-## 硬件状态（2026-12-05 @ 现役 #179 / r178 + ESP v130；本表只保现态，进度叙事在私有工作区 experiment-log）
+## 硬件状态（2026-12-06 @ 现役 #182 / r181 + ESP v133；本表只保现态，进度叙事在私有工作区 experiment-log）
 
-**✅ 可工作**
-显示（OLED，60–144Hz 多档刷新 + 背光/自动亮度）｜触控｜GPU 加速｜WiFi 双频含 5G（睡眠保连接
-WoWLAN）｜蓝牙（含音频输出 + BLE HID 键鼠/手柄）｜充电（PD）+ 电池电量计（µAh 单位已修）｜
-扬声器播放（直驱路径 BBPE 修复后干净；原厂 CS35L45 DSP 保护链攻坚中；顶部听筒单元并入
-Speaker 对箱，另有 Earpiece 单独档）｜**录音/麦克风（板载双麦 DMIC0/1，
-VA 宏 + TX3 端口 + 2.4MHz PDM 时钟；UCM 暴露 Mic1/Mic2 两个单声道输入；HPF 150Hz 上游原样）**｜
-视频硬解（H.264/HEVC/VP9）｜传感器四类 +
-转屏（幅值门/投票门，动中不乱翻）｜**GNSS 定位 + 指南针（ModemManager AFW 补丁 +
-XTRA 助手，geoclue 直接可用；罗盘/水平仪页在 Meizu20-Tools）**｜震动（AW8697）｜**蜂窝：5G NR registered + 插卡即用全自动
-数据 + 双卡切换 + 短信收发（移动卡；广电卡待 VoLTE 开通）**｜**相机：四摄全齐出帧**（3P9 广角 GUI 拍照全链 + GN5 主摄/GD2 前摄/5E9 景深直采满帧；
-GUI 取景方向已正；GD2+5E9 GUI 颜色互换挂优化待办）｜**手电筒/闪光灯（SY7808 双芯，plasma
-快捷开关已接线）**｜**状态灯特效 Meizu20-Tools（开机动画/流光/呼吸/骰子/摇动联动）**｜
-zram｜Docker 容器｜NCM USB 网络（调试通道）｜USB-C host/OTG（U 盘存储主链实测全通；
-DP 视频外接判负见 ✗）｜**suspend（s2idle：空闲自动睡 + 电源键/RTC
-唤醒 + WoWLAN 保链路；屏灭底噪 ≈0.58W，s2idle 睡态 ≈0.45W）**。
+### ✅ 可工作
+
+| 项目 | 说明 |
+|---|---|
+| 显示 | OLED，60–144Hz 多档刷新 + 背光/自动亮度 |
+| 触控 | — |
+| GPU 加速 | — |
+| WiFi 双频含 5G | 睡眠保连接（WoWLAN） |
+| 蓝牙 | 含音频输出 + BLE HID 键鼠/手柄 |
+| 充电 + 电量计 | PD 充电；电池电量计 µAh 单位已修 |
+| 扬声器播放 | 直驱路径 BBPE 修复后干净；原厂 CS35L45 DSP 保护链攻坚中（音质验收因右喇叭硬件损伤暂停，见下 ⚠）；顶部听筒单元并入 Speaker 对箱，另有 Earpiece 单独档 |
+| 录音/麦克风 | 板载双麦 DMIC0/1：VA 宏 + TX3 端口 + 2.4MHz PDM 时钟；UCM 暴露 Mic1/Mic2 两个单声道输入；HPF 150Hz 上游原样 |
+| 视频硬解 | H.264/HEVC/VP9 |
+| 传感器 + 转屏 | 传感器四类；转屏幅值门/投票门，动中不乱翻 |
+| GNSS 定位 + 指南针 | ModemManager AFW 补丁 + XTRA 助手，geoclue 直接可用；罗盘/水平仪页在 Meizu20-Tools |
+| 震动 | AW8697 |
+| 蜂窝 | 5G NR registered + 插卡即用全自动数据 + 双卡切换 + 短信收发（移动卡；广电卡待 VoLTE 开通） |
+| 相机 | 四摄全齐出帧：3P9 广角 GUI 拍照全链 + GN5 主摄/GD2 前摄/5E9 景深直采满帧；GUI 取景方向已正；GD2+5E9 GUI 颜色互换挂优化待办 |
+| 手电筒/闪光灯 | SY7808 双芯，plasma 快捷开关已接线 |
+| 状态灯特效 | Meizu20-Tools（开机动画/流光/呼吸/骰子/摇动联动） |
+| zram | — |
+| Docker 容器 | — |
+| NCM USB 网络 | 调试通道 |
+| USB-C host/OTG | U 盘存储主链实测全通；DP 视频外接判负（见 ✗） |
+| suspend | s2idle：空闲自动睡 + 电源键/RTC 唤醒 + WoWLAN 保链路；屏灭底噪 ≈0.58W，s2idle 睡态 ≈0.45W |
 
 > **⚠ 硬件损伤说明（2026-12-06）**：右主喇叭（SPK 通道）已定谳**物理损伤**——四轮耳判 +
 > 三轮配平实测 + THD 同点位 13.5dB 劣化（35% PA：−30.9 → −17.4 dB），归因 = 早期直驱
@@ -115,20 +125,30 @@ DP 视频外接判负见 ✗）｜**suspend（s2idle：空闲自动睡 + 电源�
 > 污染），因此**音质类验收（CS35L45 DSP 保护链效果、耳判主门）暂停，待换件后验证**；
 > 功能面（出声 / 路由 / 录音 / 音量控制）不受影响，照常可用。
 
-**◐ 攻坚中/实验态**
-Waydroid（r84 rootfs 实证零补丁跑通；plasma rootfs 未随装）。
+### ◐ 攻坚中/实验态
 
-**◐ 挂起（战役冻结、判决与素材都在档，复燃有路径）**
-NFC（ST NCI 芯片活体实锤，a80000 I3C 模式定谳，st21nfc 驱动素材在档；**用户态默认摘除**）｜
-WCD9385/SoundWire 编解码（stock 自身 `wcd-disabled=1`；本板无 3.5mm、USB-C 模拟音频缺席，
-无用户可见功能目标——录音走板载 VA 宏双麦，不依赖它）。
+| 项目 | 说明 |
+|---|---|
+| Waydroid | r84 rootfs 实证零补丁跑通；plasma rootfs 未随装 |
 
-**✗ 不可工作**
-通话音频（modem 语音会话层 =
-AGM voice session，远期；前置 = 运营商 IMS 订阅）｜指纹（QFS4008 屏下超声，qbt 栈，主线
-无驱动）｜距离感应（屏下双 ToF：VL53L1 + Adaps dToF，驱动素材在档待平移）｜DP 视频外接
-（板上未焊 fsa4480，判负终审）｜深睡 MPM/AOSS（大后期；普通 s2idle 已可用见 ✅）｜
-IR/UWB（身份已定：IR = pwm_ir 路径素材在档待移植；UWB = NXP SR100，stock 模块名单坐实）。
+### ◐ 挂起（战役冻结、判决与素材都在档，复燃有路径）
+
+| 项目 | 说明 |
+|---|---|
+| NFC | ST NCI 芯片活体实锤，a80000 I3C 模式定谳，st21nfc 驱动素材在档；**用户态默认摘除** |
+| WCD9385/SoundWire 编解码 | stock 自身 `wcd-disabled=1`；本板无 3.5mm、USB-C 模拟音频缺席，无用户可见功能目标——录音走板载 VA 宏双麦，不依赖它 |
+
+### ✗ 不可工作
+
+| 项目 | 说明 |
+|---|---|
+| 通话音频 | modem 语音会话层 = AGM voice session，远期；前置 = 运营商 IMS 订阅 |
+| 指纹 | QFS4008 屏下超声，qbt 栈，主线无驱动 |
+| 距离感应 | 屏下双 ToF：VL53L1 + Adaps dToF，驱动素材在档待平移 |
+| DP 视频外接 | 板上未焊 fsa4480，判负终审 |
+| 深睡 MPM/AOSS | 大后期；普通 s2idle 已可用（见 ✅） |
+| IR/UWB | 身份已定：IR = pwm_ir 路径素材在档待移植；UWB = NXP SR100，stock 模块名单坐实 |
+
 硬件不存在：3.5mm 耳机孔、SD 卡槽。
 
 > 蜂窝用户态已随设备包全自动化（插卡即用，NM 标准形态）；NFC 用户态默认摘除仍是

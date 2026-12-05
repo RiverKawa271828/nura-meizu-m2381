@@ -112,31 +112,33 @@ Four independently updatable legs: boot_b = Mu image | recovery_a = ESP | apk = 
 Why it looks this way, and what each image contains → **[docs/DESIGN.md](docs/DESIGN.md)**
 (Chinese).
 
-## Hardware status (2026-12-05 @ current #179 / r178 + ESP v130; current state only, history in the private experiment log)
+## Hardware status (2026-12-06 @ current #182 / r181 + ESP v133; current state only, history in the private experiment log)
 
-**✅ Working**
-Display (OLED, 60–144Hz multi-rate + backlight/auto-brightness) | touch | GPU
-acceleration | WiFi dual-band incl. 5G (WoWLAN keeps the link while asleep) |
-Bluetooth (incl. audio output + BLE HID keyboards/mice/gamepads) | charging (PD) +
-fuel gauge (µAh unit fixed) | speaker playback (direct-drive path, clean since the
-BBPE fix; factory CS35L45 DSP protection chain in progress; top unit joins the
-Speaker pair, with a separate Earpiece device) | **recording/microphone (two onboard PDM mics on
-DMIC0/1: VA macro + TX3 port + 2.4 MHz PDM clock; UCM exposes Mic1/Mic2 as
-separate mono inputs; upstream 150 Hz HPF)** | video hard-decode (H.264/HEVC/VP9) | four sensor
-classes + rotation (magnitude gate / voting gate — no flips mid-motion) |
-**GNSS positioning + compass (ModemManager AFW patches + XTRA assistant; geoclue
-works out of the box; compass/spirit-level page in Meizu20-Tools)** | vibration
-(AW8697) | **cellular: 5G NR registered + plug-in-and-go automatic data + dual-SIM
-switch + SMS (China Mobile card; the other card awaits VoLTE provisioning)** |
-**camera: all four sensors capture (3P9 wide = full plasma-camera GUI capture
-chain; GN5 main / GD2 front / 5E9 depth = full-frame raw captures; GUI framing
-directions OK; GD2+5E9 GUI red↔green swap pending tuning)** | **flashlight (dual
-SY7808 chips, wired into the plasma quick toggle)** | **LED effects via Meizu20-Tools (boot animation / flow / breath / dice /
-shake)** | zram | Docker containers | NCM USB network (debug channel) | USB-C
-host/OTG (USB-storage main chain verified end to end; DP video out judged dead,
-see ✗) | **suspend
-(s2idle: automatic idle suspend + power button/RTC wake + WoWLAN keeps the link;
-screen-off idle ≈ 0.58 W, s2idle ≈ 0.45 W)**.
+### ✅ Working
+
+| Item | Notes |
+|---|---|
+| Display | OLED, 60–144 Hz multi-rate + backlight/auto-brightness |
+| Touch | — |
+| GPU acceleration | — |
+| WiFi dual-band incl. 5G | WoWLAN keeps the link while asleep |
+| Bluetooth | incl. audio output + BLE HID keyboards/mice/gamepads |
+| Charging + fuel gauge | PD charging; battery fuel-gauge µAh unit fixed |
+| Speaker playback | direct-drive path clean since the BBPE fix; factory CS35L45 DSP protection chain in progress (quality acceptance on hold due to the right-speaker hardware damage, see ⚠ below); top unit joins the Speaker pair, with a separate Earpiece device |
+| Recording / microphone | two onboard PDM mics on DMIC0/1: VA macro + TX3 port + 2.4 MHz PDM clock; UCM exposes Mic1/Mic2 as separate mono inputs; upstream 150 Hz HPF |
+| Video hard-decode | H.264/HEVC/VP9 |
+| Sensors + rotation | four sensor classes; rotation via magnitude gate / voting gate — no flips mid-motion |
+| GNSS positioning + compass | ModemManager AFW patches + XTRA assistant; geoclue works out of the box; compass/spirit-level page in Meizu20-Tools |
+| Vibration | AW8697 |
+| Cellular | 5G NR registered + plug-in-and-go automatic data + dual-SIM switch + SMS (China Mobile card; the other card awaits VoLTE provisioning) |
+| Camera | all four sensors capture: 3P9 wide = full plasma-camera GUI capture chain; GN5 main / GD2 front / 5E9 depth = full-frame raw captures; GUI framing directions OK; GD2+5E9 GUI red↔green swap pending tuning |
+| Flashlight | dual SY7808 chips, wired into the plasma quick toggle |
+| LED effects | Meizu20-Tools (boot animation / flow / breath / dice / shake) |
+| zram | — |
+| Docker containers | — |
+| NCM USB network | debug channel |
+| USB-C host/OTG | USB-storage main chain verified end to end; DP video out judged dead (see ✗) |
+| Suspend | s2idle: automatic idle suspend + power button/RTC wake + WoWLAN keeps the link; screen-off idle ≈ 0.58 W, s2idle ≈ 0.45 W |
 
 > **⚠ Hardware damage notice (2026-12-06)**: the right main speaker (SPK channel) is
 > confirmed **physically damaged** — four rounds of listening tests + three balancing
@@ -148,25 +150,31 @@ screen-off idle ≈ 0.58 W, s2idle ≈ 0.45 W)**.
 > test gate) is on hold pending the replacement**. Functional aspects (sound output /
 > routing / recording / volume control) are unaffected and work as usual.
 
-**◐ In progress / experimental**
-Waydroid (proven zero-patch on the r84 rootfs; not shipped in the plasma rootfs).
+### ◐ In progress / experimental
 
-**◐ Suspended (frozen battles with documented verdicts and revival paths)**
-NFC (ST NCI chip alive, a80000 I3C mode verdict, st21nfc driver sources archived;
-**userspace removed by default**) |
-WCD9385/SoundWire codec (stock itself ships `wcd-disabled=1`; no 3.5mm jack and no
-USB-C analog audio on this board, so no user-visible feature target — recording
-uses the onboard VA-macro dual mics and does not depend on it).
+| Item | Notes |
+|---|---|
+| Waydroid | proven zero-patch on the r84 rootfs; not shipped in the plasma rootfs |
 
-**✗ Not working**
-call audio (modem voice-session layer = AGM voice
-session, late-stage; prerequisite = carrier IMS provisioning) | fingerprint
-(QFS4008 under-display ultrasonic, qbt stack, no mainline driver) | proximity
-(dual under-display ToF: VL53L1 + Adaps dToF; driver sources archived, port
-pending) | DP alt-mode video out (fsa4480 not populated on board — judged dead
-after final review) | deep sleep / MPM-AOSS (late-stage; plain s2idle works, see
-✅) | IR/UWB (identity settled: IR = pwm_ir path, sources archived, port pending;
-UWB = NXP SR100 per the stock module list). Hardware absent: 3.5mm jack, SD slot.
+### ◐ Suspended (frozen battles with documented verdicts and revival paths)
+
+| Item | Notes |
+|---|---|
+| NFC | ST NCI chip alive, a80000 I3C mode verdict, st21nfc driver sources archived; **userspace removed by default** |
+| WCD9385/SoundWire codec | stock itself ships `wcd-disabled=1`; no 3.5mm jack and no USB-C analog audio on this board, so no user-visible feature target — recording uses the onboard VA-macro dual mics and does not depend on it |
+
+### ✗ Not working
+
+| Item | Notes |
+|---|---|
+| Call audio | modem voice-session layer = AGM voice session, late-stage; prerequisite = carrier IMS provisioning |
+| Fingerprint | QFS4008 under-display ultrasonic, qbt stack, no mainline driver |
+| Proximity | dual under-display ToF: VL53L1 + Adaps dToF; driver sources archived, port pending |
+| DP alt-mode video out | fsa4480 not populated on board — judged dead after final review |
+| Deep sleep / MPM-AOSS | late-stage; plain s2idle works (see ✅) |
+| IR / UWB | identity settled: IR = pwm_ir path, sources archived, port pending; UWB = NXP SR100 per the stock module list |
+
+Hardware absent: 3.5mm jack, SD slot.
 
 > Cellular userspace ships fully automated with the device package (plug in and go,
 > NM standard form); NFC userspace removal by default remains a deliberate
