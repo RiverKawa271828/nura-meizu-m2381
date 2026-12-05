@@ -402,6 +402,54 @@ stock parity 不动；监视 mux/音量工作点维持 stock 值。真值源 =
 modules-src）+ 418 控件三态 dump；对不上的点停在「记档待拍板」，
 不擅自发挥（禁猜律）。
 
+### 0.8 调研收官（2026-12-05，外仓两仓 + 本地 vendor 源全挖；S1 设计输入锁定）
+
+> 背景：S0 客观面因环境吵暂停（12-05 用户裁定自放自录不合适），转外仓调研
+> 「别的项目有没有修好」——`meizu20-m2381/android_kernel_meizu_m2381-gki-build`
+> + `baizhi958216/android_kernel_meizu_m2391`。结论：**两仓无新料；答案键 =
+> 本地 vendor 源码（m2381-gki-modules-src），比运行时 dump 更硬的源码级真值**。
+
+- **gki-build 仓**：无音频代码（standalone 只有 drm_dp/walt/fastmod）；
+  modules.load 确认 stock 音频模块面 = `cirrus_cali_dlkm.ko + cs35l45_dlkm.ko`
+  + qcom audio DLKM——源码全在本地归档 `meizu20/meizu20-m1/m2381-gki-modules-src/`。
+- **m2391 仓**（oss/lineage-24.0-6.18，2.7G 全内核）：cs35l45.c = **主线 7.5 期
+  形态**（`cs_dsp.running` 内嵌 + CSPL_MBOX PAUSE/RESUME/REINIT/HIBERNATE 命令族
+  + hibernate enter/exit + `dsp_preload_ev` 单 widget 流），**无校准面/无
+  fast-switch/无 BBPE widget** ⇒ 只作 7.4/7.5 rebase 的对齐参照，非本轮输入。
+- **★stock 答案键（vendor 源码级，S1 实装直接照抄）**：
+  1. `DSP Set CAL_R/CAL_AMBIENT/CAL_STATUS/CAL_CHECKSUM`（wm_adsp.c:3612）=
+     **驱动缓存四字段**（wm_adsp.h:75-78），put 不碰硬件 ⇒ stock 结构性无 r177
+     时序问题；`CAL_R` put 自动推 `checksum=R+1`；init 默认
+     `8392/30/1`（wm_adsp.c:10-12，本机实测 SPK 9599/RCV 8626 覆盖）。
+  2. `wm_halo_apply_calibration`（wm_adsp.c:3360-3389）：DSP boot POST_PMU 内、
+     **enable_core 后 / start_core 前**，按控件名写 XM（0xCD alg）：SPK_PROT 档
+     `CAL_R→CAL_STATUS→CAL_CHECKSUM`（**不写 CAL_AMBIENT**——那是
+     SPK_CALI/DIAG 固件档才有，带 readback 日志）；随后 `wm_coeff_sync_controls`。
+  3. `CAL_SET_STATUS` **内核从不写**（stock 值 2 = HAL 写 coeff ctl）⇒ 留 S2
+     用户态，不进内核（修 §0.7 S1②「落地态 CAL_SET_STATUS=2」的归属：内核做
+     Set 缓存组，word12 仍用户态写）。
+  4. stock DAPM 全图（cs35l45.c:360-630）：`BBPE Enable` = DAPM 开关
+     （BLOCK_ENABLES2 bit13，Entry→Exit 图）——r178 PRE_PMU 前置为等效简化，
+     本轮不动（§0.6 已裁定）；`DSP1 Boot` supply(pole 200) = MEM_RDY +
+     `CCM_CORE_RESET` 写 + halo_start_core + **virt2 MBOX ACK 等 100ms** +
+     GPIO 配置；loader PRE_PMU = booted 守卫(-EPERM) + PLL_FORCE_EN 置、
+     POST_PMU = wm_adsp_event + PLL_FORCE_EN 清（§0.2③ GPT 旧疑点全部落位）；
+     fast-switch = DT `cirrus,fast-switch` 文件表 enum + Enable 上升沿触发
+     （我方 03697b7a51d8 挂点等效）；Amplifier Mode = {None,SPK,RCV} 三态。
+  5. `cirrus_cali.c`（209 行）= `/dev/msm_cirrus_playback` misc + sysfs：
+     6 校准字 persist 私有槽（128B 文本），`resistance = cal×10000/0xD56000`
+     （L=cal[2]/R=cal[5]）；GET/SET/GET_CALIB ioctl 全不碰 DSP，纯协议层。
+- **1127 取证目录确认盘上消失**（mix-controlC0.txt / audio-idle / audio-incall
+  零副本，Trash 无）——卡内蒸馏值仍有效，但 §6 指向的真值文件已不存在；
+  开 Flyme 窗时顺手补采（见下）。
+- **Flyme 窗裁定（12-05 用户问「要不要刷回」，答：现在不需要）**：S1/S2 真值已
+  闭环。改判**条件弹药**，三选一才开：①S3 耳判残留需 stock **播放态**活体 dump
+  （当年三态全非播放态，证据类空缺）；②ASP RX 字宽 32-bit 对齐评估；
+  ③恢复 1127 丢失取证（418 三态 dump + HAL XML 全文 + logcat 校准时序 +
+  persist speaker 槽 6 字读出）。
+- **S0 侧记**：环境吵自录判据作废（用户在场确认）；顺手发现「播放态无声」疑点
+  （PA/PCM 全 RUNNING 但机载麦零 1k）待用户耳证分辨播放腿/录音腿，不挡 S1。
+
 ## 1. 判词（2026-12-01 实测，勿重跑）
 
 **现象**：flatpak Elisa / mpv / pacat 全部「人声发毛、颗粒、抖」；音量越大越明显。
