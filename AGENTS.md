@@ -67,7 +67,7 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
   170609→14→19→24 恰 5s 步进），12s staleness 下不可能闪断；pre-reboot 闪断形状
   = 当时 refresh 30s 属性 × 12s staleness 失配，**重启已自愈**；防复发 = GPS 开启
   路径 `SetGpsRefreshRate` 钉 ≤5s（GUI GnssCtl 一行，候补小件）。
-- **④ GUI 位置显示已复活 ✅（12-07）**：用户重启应用后全链通（`poll nmea_len 71 fresh true valid true age_ms 2003`）；旧实例楔死（今晚 MM churn 所致）+ 历债 UX = **页面关闭即 applyGps(false) 关引擎 → 每次开页 = 引擎冷启**（窗边分钟级空窗，「几乎没见过数据」的主因）。**在机 /usr/bin/ringlight-gui = 调试版**（仓 e0f3791：autobind 修复 + 逐秒诊断日志；原件备份 `.r50-orig`）——**r51 = autobind + 日志降噪 + 可选 GGA 卫星总数行**（零 MM 风险；发布窗口 = 用户）。**分星座拆解 = 候补心情点名制**（北斗之问已在协议层回答：0xe6 块 svid 34/36 高仰角强 SNR；GUI 现在就在收 0x24 流——真要拆解时最便宜路径 = svqmi.c 直接解活流，不碰 MM）。
+- **④ GUI 位置显示已复活 ✅（12-07）**：用户重启应用后全链通（`poll nmea_len 71 fresh true valid true age_ms 2003`）；旧实例楔死（今晚 MM churn 所致）+ 历债 UX = **页面关闭即 applyGps(false) 关引擎 → 每次开页 = 引擎冷启**（窗边分钟级空窗，「几乎没见过数据」的主因）。**在机 /usr/bin/ringlight-gui = r51b sideload**（仓 5d7d0ae：autobind 修复 + 日志全静音[gnss-dbg 摘除 + svqmi TLV 遍历/blk0 摘除] + **关页不停引擎**[sticky 开关语义，冷启历债根治] + **SetGpsRefreshRate(5) 每次开钉**[busctl 实证 30s→5s ✓]；GGA 卫星总数行 QML 既有；原件备份 `.r50-orig`；audit 24 全绿 12-07）——**r51 正式发布（release.sh + tag）= push 窗口待用户**，届时自然覆盖 sideload。**分星座拆解 = 候补心情点名制**（北斗之问已在协议层回答：0xe6 块 svid 34/36 高仰角强 SNR；GUI 现在就在收 0x24 流——真要拆解时最便宜路径 = svqmi.c 直接解活流，不碰 MM）。
 - ⚠**坑册新条 = LOC 会话 churn/SIGKILL 可楔死 modem QMI 面**（qrtr0 十连超时 →
   MM 标 modem invalid → 全服务失联；恢复 = 整机重启；modem 实验纪律 = 温和会话
   生命周期 + MM 停机前先想清楚）。重启后 Location enable 不持久（gps-raw/nmea
