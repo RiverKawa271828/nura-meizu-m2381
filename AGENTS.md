@@ -53,18 +53,20 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
 
 ## ▶ 下会话入口（2026-12-07 深夜更新：②③ 大半收官 → 剩 ②'块解 + fix 节拍 + ④）
 
-- **②' SV 块解（挂 fix，等待器已自动化）**：0x25 在本 firmware **七格矩阵判死**
-  （{MHAL,NURA} × {低32命名位, 2位, 全48位} × MM 停/在 × 新引擎全测，无一格出 SV）；
-  SV 真载体 = **厂商 0xe6**（1Hz clock+measurement 报告；per-SV TLV 簇 7 件组
-  `{0x1b:12B[u32 15, u32 sv?, f32 仰角样], 5×f32, 1B}`，类型基址逐块 +7；仅引擎
-  跟踪星时出现；34/36 高仰角样本疑似 BDS GEO/IGSO）→ 出 fix 后 108B 全块解
-  （`/tmp/fixprobe-watch.sh` 挂机自动跑），解出 {system,svid,snr} 映射 → svqmi.c
-  补 0xe6 解析 = **生产修法**（GUI 不动，stock 全 mask 保持；tool 仓 3889c86 带
-  blk0 dump 与 mask 参数化）。
-- **fix 时有时无（用户报障，修法定案待实测）**：假说 = MM GPS refresh rate **30s**
-  × GUI staleness 12s 失配（12s 显示 + 18s 空窗周期性闪断）；修 = GPS 开启路径
-  `SetGpsRefreshRate` 压 ≤5s（GUI GnssCtl 或 device 包 preset 一行），staleness
-  不动；待干净窗实测 GGA 节拍定谳（引擎出 fix 后顺手做）。
+- **②' SV 块解→生产修法（0xe6 唯一通道，门 = fix 会话归属）**：0x25 七格判死 +
+  **set_nmea_types 引擎 NotSupported(94)**（新引擎砍了 NMEA 配置路，qmicli 实测）；
+  SV 真载体 = 厂商 0xe6（{u32 信号类型?, u32 svid, f32 SNR} + 5×f32 测量 + 1B 旗，
+  7 TLV 一组逐块 +7；样本 SNR 55.4/21/19.4/3.4、svid 2/34/36 疑 BDS 族）；
+  **喂流门实锤 = fix 会话归属**：主客户端（MM/MHAL）持 fix 会话 → vendor 喂流锁死
+  给主客户端（MM 没订 → 全员零）；引擎冷启/关停尾/主客户端失效（楔死期）→ 流来
+  （我们自持会话即主食客）。**生产选项三**：①GUI 开页时会话接管（丑）②**MM 补丁
+  全 mask + 解 0xe6 + 合成 $GSV 进 NMEA**（推荐：stock 形态，GUI 零改动，MM 为主
+  食客天然拿流）③先补全 A 字段解码再定。设备通道注记 = **Wi-Fi ssh 可用**
+  （192.168.10.248 user/1234，root 走 `echo 1234 | sudo -S`；devshell :23 仅绑 USB）。
+- **fix 时有时无（定谳 ✅ 当前机制健康）**：实测节拍 = **5s 一帧全 A 态**（RMC
+  170609→14→19→24 恰 5s 步进），12s staleness 下不可能闪断；pre-reboot 闪断形状
+  = 当时 refresh 30s 属性 × 12s staleness 失配，**重启已自愈**；防复发 = GPS 开启
+  路径 `SetGpsRefreshRate` 钉 ≤5s（GUI GnssCtl 一行，候补小件）。
 - **④ GUI Constellations 行眼判**：挂用户窗（外部 runuser 复刻不了 logind 会话）。
 - ⚠**坑册新条 = LOC 会话 churn/SIGKILL 可楔死 modem QMI 面**（qrtr0 十连超时 →
   MM 标 modem invalid → 全服务失联；恢复 = 整机重启；modem 实验纪律 = 温和会话
