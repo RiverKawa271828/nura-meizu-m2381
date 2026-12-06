@@ -1,1 +1,0 @@
-gui/GnssPage.qml

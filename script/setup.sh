@@ -25,6 +25,9 @@ if [ "${1:-}" = "--clone" ]; then
 	clone_repo "fork 内核" "$PIN_LINUX_GIT"   "$PIN_LINUX_DIR" "$PIN_LINUX_BRANCH"
 	clone_repo "pmaports"  "$PIN_PMAPORTS_GIT" "$PIN_PMAPORTS"  "$PIN_PMAPORTS_BRANCH"
 	clone_repo "Mu"        "$PIN_MU_GIT"       "$PIN_MU_DIR"    "$PIN_MU_BRANCH"
+	if [ -n "${PIN_MEIZU20_TOOLS_GIT:-}" ]; then
+		clone_repo "机型工具" "$PIN_MEIZU20_TOOLS_GIT" "$PIN_MEIZU20_TOOLS_DIR" master
+	fi
 	if [ -n "$PIN_MU_GIT" ] && [ ! -e "$PIN_MU_DIR/Binaries/.git" ]; then
 		[ -n "$PIN_MU_BINARIES_GIT" ] || nura_die "Mu Binaries：PIN_MU_BINARIES_GIT 未填（钉住的 036ba9f7 不在上游 Device-Binaries main）"
 		git -C "$PIN_MU_DIR" submodule set-url Binaries "$PIN_MU_BINARIES_GIT"
