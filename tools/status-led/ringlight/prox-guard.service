@@ -1,0 +1,15 @@
+[Unit]
+Description=Meizu 20 pocket guard (proximity near -> screen off)
+# kscreen-doctor must talk to the session compositor; iio-sensor-proxy claim
+# rides the same session (system D-Bus, logind-checked active session)
+After=graphical-session.target
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/prox-guard
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=graphical-session.target

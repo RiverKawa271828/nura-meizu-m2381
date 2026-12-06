@@ -206,7 +206,14 @@ FormCard.FormCardPage {
 		}
 		FormCard.FormTextDelegate {
 			text: qsTr("Constellations")
-			description: qsTr("GPS / GLONASS / BeiDou / Galileo receiver — the modem only reports GP-talker GGA + total sat count, so no per-system breakdown")
+			// r45: live per-constellation counts from the modem's
+			// QMI LOC "GNSS SV info" indication (the engine is
+			// NMEA-less, so GGA alone cannot give this). Indoors
+			// the satellite list is still reported with SNR 0.0 —
+			// that is the environment, not a fault.
+			description: !gnssctl.gpsOn ? qsTr("— GPS off")
+				: gnssctl.svReady ? gnssctl.constellations
+				: qsTr("listening for satellite info…")
 		}
 		FormCard.FormTextDelegate {
 			text: qsTr("Accuracy")

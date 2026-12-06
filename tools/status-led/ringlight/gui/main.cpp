@@ -37,6 +37,9 @@ extern "C" {
 #include <libssc-sensor.h>
 #include <libssc-sensor-accelerometer.h>
 #include <libssc-sensor-magnetometer.h>
+/* libqrtr/libqmi for the BeiDou piggyback below — same block, same reason */
+#include <libqrtr-glib.h>
+#include <libqmi-glib.h>
 }
 #include <QGuiApplication>
 #include <QQmlApplicationEngine>
@@ -270,6 +273,8 @@ class GnssCtl : public QObject {
 	Q_PROPERTY(double accuracy MEMBER m_accuracy NOTIFY posChanged)
 	Q_PROPERTY(int sats MEMBER m_sats NOTIFY posChanged)
 	Q_PROPERTY(QString updated MEMBER m_updated NOTIFY posChanged)
+	Q_PROPERTY(QString constellations MEMBER m_constellations NOTIFY svChanged)
+	Q_PROPERTY(bool svReady MEMBER m_svReady NOTIFY svChanged)
 public:
 	using QObject::QObject;
 	/* called once from main(): load the persisted switch (default on) */
@@ -285,6 +290,8 @@ public:
 		startCompass();
 		m_modemPath = modemPath();
 		applyGps(m_gpsOn);
+		if (m_gpsOn)
+			svStart();
 		if (!m_poll) {
 			m_poll = new QTimer(this);
 			m_poll->setInterval(1000);
@@ -295,6 +302,7 @@ public:
 	}
 	Q_INVOKABLE void pageClosed() {
 		stopCompass();
+		svStop();
 		if (m_poll)
 			m_poll->stop();
 		clearFix();
@@ -308,6 +316,10 @@ public:
 		s.setValue(QStringLiteral("gps/enabled"), on);
 		emit gpsOnChanged();
 		applyGps(on);
+		if (on)
+			svStart();
+		else
+			svStop();
 		if (!on)
 			clearFix();
 		pollPosition();
@@ -319,6 +331,7 @@ signals:
 	void tiltChanged();
 	void noticeChanged();
 	void posChanged();
+	void svChanged();
 
 private:
 	void setNotice(const QString &text) {
@@ -599,6 +612,321 @@ private:
 		m_retry->start();
 		tryOpenCompass();
 	}
+	/* ---- BeiDou piggyback: QMI LOC GNSS SV info (r45, 2026-12-06) ----
+	 * The modem's LOC engine is NMEA-less: only GP-talker GGA/RMC reach
+	 * ModemManager, so per-constellation counts can only come from the
+	 * raw QMI LOC "GNSS SV info" indication (msg id 0x25).  We open our
+	 * own LOC client over QRTR (plain AF_QIPCRTR socket — no privileged
+	 * node) and replay the GPS-round AFW-gate recipe: REGISTER_EVENTS
+	 * with client string id "MHAL" (TLV 0x10) + client type AFW
+	 * (TLV 0x11), then SET_OPERATION_MODE(MSB), then START — without the
+	 * AFW identity START fails with QMI(46) GeneralError (measured
+	 * 2026-11-30).  This session runs next to ModemManager's own LOC
+	 * client (two sessions = stock shape); engine ownership stays with
+	 * the GPS switch above (MM Location.Setup).  Constellation enum
+	 * (QmiLocSystem): GPS=1 Galileo=2 SBAS=3 COMPASS=4(BeiDou)
+	 * GLONASS=5.  Indoors the SV list is still reported with SNR 0.0
+	 * (environment, not a bug). */
+	void svStart() {
+		if (m_svBusy || m_locClient)
+			return;
+		m_svBusy = true;
+		qrtr_bus_new(2000, nullptr, sv_qrtr_bus_done, this);
+	}
+	void svStop() {
+		if (!m_locClient) {
+			if (m_svBusy)
+				m_svAbort = true; /* early chain still running */
+			return;
+		}
+		m_svBusy = true;
+		auto *input = qmi_message_loc_stop_input_new();
+		qmi_message_loc_stop_input_set_session_id(input, 1, nullptr);
+		qmi_client_loc_stop(m_locClient, input, 5000, nullptr,
+			sv_stop_done, this);
+		qmi_message_loc_stop_input_unref(input);
+	}
+	/* abort path: every pending callback checks m_svAbort after its op
+	 * completed and tears the remaining objects down (ops are done by
+	 * then, so unreffing the chain is safe) */
+	void svAbortCleanup() {
+		g_object_unref(m_qmiDev);
+		m_qmiDev = nullptr;
+		g_object_unref(m_qrtrBus);
+		m_qrtrBus = nullptr;
+		m_svBusy = false;
+		m_svAbort = false;
+	}
+	static void sv_qrtr_bus_done(GObject *src, GAsyncResult *res,
+				     gpointer ud) {
+		(void) src;
+		auto *ctl = static_cast<GnssCtl *>(ud);
+		g_autoptr(GError) err = nullptr;
+		ctl->m_qrtrBus = qrtr_bus_new_finish(res, &err);
+		ctl->m_svBusy = false;
+		if (ctl->m_svAbort) {
+			ctl->svAbortCleanup();
+			return;
+		}
+		if (!ctl->m_qrtrBus) {
+			g_message("svinfo: qrtr bus failed: %s",
+				err ? err->message : "?");
+			return;
+		}
+		QrtrNode *node = nullptr;
+		for (GList *n = qrtr_bus_get_nodes(ctl->m_qrtrBus); n; n = n->next) {
+			QrtrNode *nd = QRTR_NODE(n->data);
+			for (GList *s = qrtr_node_get_service_info_list(nd);
+			     s; s = s->next) {
+				if (qrtr_node_service_info_get_service(
+					    (QrtrNodeServiceInfo *)s->data)
+				    == QMI_SERVICE_LOC) {
+					node = nd;
+					break;
+				}
+			}
+			if (node)
+				break;
+		}
+		if (!node) {
+			g_message("svinfo: no LOC service on the QRTR bus");
+			return;
+		}
+		ctl->m_svBusy = true;
+		qmi_device_new_from_node(node, nullptr, sv_dev_done, ctl);
+	}
+	static void sv_dev_done(GObject *src, GAsyncResult *res, gpointer ud) {
+		(void) src;
+		auto *ctl = static_cast<GnssCtl *>(ud);
+		g_autoptr(GError) err = nullptr;
+		ctl->m_qmiDev = qmi_device_new_from_node_finish(res, &err);
+		ctl->m_svBusy = false;
+		if (ctl->m_svAbort) {
+			ctl->svAbortCleanup();
+			return;
+		}
+		if (!ctl->m_qmiDev) {
+			g_message("svinfo: qmi device failed: %s",
+				err ? err->message : "?");
+			return;
+		}
+		ctl->m_svBusy = true;
+		qmi_device_allocate_client(ctl->m_qmiDev, QMI_SERVICE_LOC,
+			QMI_CID_NONE, 10000, nullptr, sv_client_done, ctl);
+	}
+	static void sv_client_done(GObject *src, GAsyncResult *res,
+				   gpointer ud) {
+		auto *ctl = static_cast<GnssCtl *>(ud);
+		g_autoptr(GError) err = nullptr;
+		QmiClient *client = qmi_device_allocate_client_finish(
+			QMI_DEVICE(src), res, &err);
+		ctl->m_svBusy = false;
+		if (!client) {
+			if (ctl->m_svAbort) {
+				ctl->svAbortCleanup();
+				return;
+			}
+			g_message("svinfo: LOC client failed: %s",
+				err ? err->message : "?");
+			return;
+		}
+		ctl->m_locClient = QMI_CLIENT_LOC(client);
+		if (ctl->m_svAbort) { /* stop raced the chain: teardown now */
+			g_object_unref(ctl->m_locClient);
+			ctl->m_locClient = nullptr;
+			ctl->svAbortCleanup();
+			return;
+		}
+		ctl->m_svSigId = g_signal_connect(ctl->m_locClient,
+			"gnss-sv-info", G_CALLBACK(&GnssCtl::on_sv_info), ctl);
+		/* the GPS-round AFW gate: identity TLVs in REGISTER_EVENTS */
+		auto *input = qmi_message_loc_register_events_input_new();
+		qmi_message_loc_register_events_input_set_event_registration_mask(
+			input,
+			(QmiLocEventRegistrationFlag)(
+				QMI_LOC_EVENT_REGISTRATION_FLAG_POSITION_REPORT |
+				QMI_LOC_EVENT_REGISTRATION_FLAG_GNSS_SATELLITE_INFO),
+			nullptr);
+		qmi_message_loc_register_events_input_set_client_string_id(
+			input, "MHAL", nullptr);
+		qmi_message_loc_register_events_input_set_client_type(
+			input, QMI_LOC_CLIENT_TYPE_AFW, nullptr);
+		ctl->m_svBusy = true;
+		qmi_client_loc_register_events(ctl->m_locClient, input, 10000,
+			nullptr, sv_reg_done, ctl);
+		qmi_message_loc_register_events_input_unref(input);
+	}
+	static void sv_reg_done(GObject *src, GAsyncResult *res, gpointer ud) {
+		auto *client = QMI_CLIENT_LOC(src);
+		auto *ctl = static_cast<GnssCtl *>(ud);
+		g_autoptr(GError) err = nullptr;
+		gboolean ok = FALSE;
+		auto *out = qmi_client_loc_register_events_finish(client,
+			res, &err);
+		if (out) {
+			ok = qmi_message_loc_register_events_output_get_result(
+				out, &err);
+			qmi_message_loc_register_events_output_unref(out);
+		}
+		ctl->m_svBusy = false;
+		if (!ok) {
+			g_message("svinfo: register events failed: %s",
+				err ? err->message : "?");
+			return;
+		}
+		auto *input = qmi_message_loc_set_operation_mode_input_new();
+		qmi_message_loc_set_operation_mode_input_set_operation_mode(
+			input, QMI_LOC_OPERATION_MODE_MSB, nullptr);
+		ctl->m_svBusy = true;
+		qmi_client_loc_set_operation_mode(client, input, 10000,
+			nullptr, sv_opmode_done, ctl);
+		qmi_message_loc_set_operation_mode_input_unref(input);
+	}
+	static void sv_opmode_done(GObject *src, GAsyncResult *res,
+				   gpointer ud) {
+		auto *client = QMI_CLIENT_LOC(src);
+		auto *ctl = static_cast<GnssCtl *>(ud);
+		g_autoptr(GError) err = nullptr;
+		gboolean ok = FALSE;
+		auto *out = qmi_client_loc_set_operation_mode_finish(client,
+			res, &err);
+		if (out) {
+			ok = qmi_message_loc_set_operation_mode_output_get_result(
+				out, &err);
+			qmi_message_loc_set_operation_mode_output_unref(out);
+		}
+		ctl->m_svBusy = false;
+		if (!ok) {
+			g_message("svinfo: set operation mode failed: %s",
+				err ? err->message : "?");
+			return;
+		}
+		auto *input = qmi_message_loc_start_input_new();
+		qmi_message_loc_start_input_set_session_id(input, 1, nullptr);
+		qmi_message_loc_start_input_set_intermediate_report_state(
+			input, QMI_LOC_INTERMEDIATE_REPORT_STATE_DISABLE,
+			nullptr);
+		qmi_message_loc_start_input_set_minimum_interval_between_position_reports(
+			input, 1000, nullptr);
+		qmi_message_loc_start_input_set_fix_recurrence_type(
+			input, QMI_LOC_FIX_RECURRENCE_TYPE_REQUEST_PERIODIC_FIXES,
+			nullptr);
+		ctl->m_svBusy = true;
+		qmi_client_loc_start(client, input, 10000, nullptr,
+			sv_start_done, ctl);
+		qmi_message_loc_start_input_unref(input);
+	}
+	static void sv_start_done(GObject *src, GAsyncResult *res,
+				  gpointer ud) {
+		auto *client = QMI_CLIENT_LOC(src);
+		auto *ctl = static_cast<GnssCtl *>(ud);
+		g_autoptr(GError) err = nullptr;
+		gboolean ok = FALSE;
+		auto *out = qmi_client_loc_start_finish(client, res, &err);
+		if (out) {
+			ok = qmi_message_loc_start_output_get_result(out, &err);
+			qmi_message_loc_start_output_unref(out);
+		}
+		ctl->m_svBusy = false;
+		if (ctl->m_svAbort) {
+			ctl->svStop();
+			return;
+		}
+		g_message("svinfo: session start %s",
+			ok ? "ok" : err ? err->message : "failed");
+	}
+	static void sv_stop_done(GObject *src, GAsyncResult *res,
+				 gpointer ud) {
+		auto *client = QMI_CLIENT_LOC(src);
+		auto *ctl = static_cast<GnssCtl *>(ud);
+		g_autoptr(GError) err = nullptr;
+		auto *out = qmi_client_loc_stop_finish(client, res, &err);
+		if (out) {
+			qmi_message_loc_stop_output_unref(out);
+		}
+		if (ctl->m_svSigId) {
+			g_signal_handler_disconnect(ctl->m_locClient,
+				ctl->m_svSigId);
+			ctl->m_svSigId = 0;
+		}
+		g_object_unref(ctl->m_locClient);
+		ctl->m_locClient = nullptr;
+		ctl->m_svBusy = true;
+		qmi_device_release_client(ctl->m_qmiDev, QMI_CLIENT(client),
+			QMI_DEVICE_RELEASE_CLIENT_FLAGS_RELEASE_CID, 5000,
+			nullptr, sv_release_done, ctl);
+	}
+	static void sv_release_done(GObject *src, GAsyncResult *res,
+				    gpointer ud) {
+		(void) src;
+		auto *ctl = static_cast<GnssCtl *>(ud);
+		g_autoptr(GError) err = nullptr;
+		qmi_device_release_client_finish(ctl->m_qmiDev, res, &err);
+		g_object_unref(ctl->m_qmiDev);
+		ctl->m_qmiDev = nullptr;
+		g_object_unref(ctl->m_qrtrBus);
+		ctl->m_qrtrBus = nullptr;
+		ctl->m_svBusy = false;
+		ctl->m_svAbort = false;
+		ctl->m_svReady = false;
+		ctl->m_constellations.clear();
+		emit ctl->svChanged();
+	}
+	/* one SV report per second while the engine runs: fold into a short
+	 * per-constellation summary.  valid_information gates which fields
+	 * carry real data; SNR 0.0 everywhere is the indoor signature. */
+	static void on_sv_info(QmiClientLoc *client,
+		QmiIndicationLocGnssSvInfoOutput *out, gpointer ud) {
+		(void) client;
+		auto *ctl = static_cast<GnssCtl *>(ud);
+		GArray *list = nullptr;
+		if (!qmi_indication_loc_gnss_sv_info_output_get_list(out,
+			&list, nullptr))
+			return;
+		int gps = 0, glo = 0, bds = 0, gal = 0, sbas = 0, other = 0;
+		float maxSnr = 0.0f;
+		for (guint i = 0; i < list->len; i++) {
+			const auto *e = &g_array_index(list,
+				QmiIndicationLocGnssSvInfoOutputListElement, i);
+			switch (e->system) {
+			case QMI_LOC_SYSTEM_GPS: gps++; break;
+			case QMI_LOC_SYSTEM_GLONASS: glo++; break;
+			case QMI_LOC_SYSTEM_COMPASS: bds++; break;
+			case QMI_LOC_SYSTEM_GALILEO: gal++; break;
+			case QMI_LOC_SYSTEM_SBAS: sbas++; break;
+			default: other++; break;
+			}
+			if (e->signal_to_noise_ratio_bhz > maxSnr)
+				maxSnr = e->signal_to_noise_ratio_bhz;
+		}
+		QStringList parts;
+		if (gps)
+			parts << QStringLiteral("GPS %1").arg(gps);
+		if (glo)
+			parts << QStringLiteral("GLONASS %1").arg(glo);
+		if (bds)
+			parts << QStringLiteral("BeiDou %1").arg(bds);
+		if (gal)
+			parts << QStringLiteral("Galileo %1").arg(gal);
+		if (sbas)
+			parts << QStringLiteral("SBAS %1").arg(sbas);
+		if (other)
+			parts << QStringLiteral("+%1").arg(other);
+		if (parts.isEmpty()) {
+			ctl->m_constellations =
+				QStringLiteral("no satellites in view");
+		} else {
+			QString s = parts.join(QStringLiteral(" · "));
+			if (maxSnr > 0.0f)
+				s += QStringLiteral(" · max %1 dBHz")
+					.arg((int)maxSnr);
+			else
+				s += QStringLiteral(" · SNR 0 (indoors)");
+			ctl->m_constellations = s;
+		}
+		ctl->m_svReady = true;
+		emit ctl->svChanged();
+	}
 	void stopCompass() {
 		if (m_retry) {
 			m_retry->stop();
@@ -662,6 +990,15 @@ private:
 	QTimer *m_poll = nullptr;
 	QTimer *m_pump = nullptr;      /* GLib context pump */
 	QTimer *m_retry = nullptr;     /* SSC open retry */
+	/* BeiDou piggyback (QMI LOC SV info) */
+	QrtrBus *m_qrtrBus = nullptr;
+	QmiDevice *m_qmiDev = nullptr;
+	QmiClientLoc *m_locClient = nullptr;
+	gulong m_svSigId = 0;
+	QString m_constellations;
+	bool m_svReady = false;
+	bool m_svBusy = false;
+	bool m_svAbort = false;
 };
 
 /* Network details page data source (r35, 2026-12-01).  Read-only view of the

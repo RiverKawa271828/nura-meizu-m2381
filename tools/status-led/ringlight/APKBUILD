@@ -10,17 +10,25 @@
 # Location.Setup for the GPS switch, libssc rotation vector for the compass).
 # Canonical dev tree: nura repo tools/status-led/ringlight/
 # (keep byte-identical, device-meizu-meizu20 r4 overlay-sync convention).
+# r45 (2026-12-06): prox-guard (pocket mode) — the STK3A7X proximity sensor
+# reaches D-Bus via iio-sensor-proxy's ssc-support build, but plasma consumes
+# none of it; prox-guard claims proximity and blanks the panel while near
+# (user systemd unit + preset). BeiDou piggyback: GnssCtl opens its own QMI
+# LOC client over QRTR and parses the "GNSS SV info" indication (0x25) for
+# per-constellation counts — needs libqmi with set_client_string_id, hence
+# the versioned libqmi floor in depends (older snapshots make the GUI die at
+# dynamic-link time).
 pkgname=meizu20-tools
 pkgver=0.2.0
-pkgrel=44
-pkgdesc="Meizu 20 toolbox: LED ring effects + dice + shake trigger + boot animation + GNSS/compass + Kirigami GUI"
+pkgrel=45
+pkgdesc="Meizu 20 toolbox: LED ring effects + dice + shake trigger + boot animation + GNSS/compass + pocket guard + Kirigami GUI"
 url="https://postmarketos.org"
 license="GPL-3.0-or-later"
 arch="aarch64"
 triggers="meizu20-tools.trigger=/usr/bin"
-depends="kirigami kirigami-addons libssc"
+depends="kirigami kirigami-addons libssc libqmi>1.38.0_git20261114"
 options="!check !archcheck !pmb:crossdirect"
-makedepends="qt6-qtbase-dev qt6-qtdeclarative-dev glib-dev libssc-dev libqmi-dev"
+makedepends="qt6-qtbase-dev qt6-qtdeclarative-dev glib-dev libssc-dev libqmi-dev libqrtr-glib-dev"
 # C tree and GUI sources are declared FLAT in source= on purpose:
 # - abuild 3.18 keys checksums/verify by basename (filename_from_uri =
 #   ${1##*/}) — subdirectory source entries can never checksum-verify;
@@ -33,9 +41,11 @@ makedepends="qt6-qtbase-dev qt6-qtdeclarative-dev glib-dev libssc-dev libqmi-dev
 source="
 	50-ringlight.rules
 	80-ringlight.preset
+	90-meizu20-tools.preset
 	ringlight-boot.service
 	ringlight-live.service
 	ringlight-sensor.service
+	prox-guard.service
 	meizu20-tools.desktop
 	ringlight.conf
 	org.meizu20.tools.policy
@@ -53,6 +63,7 @@ source="
 	eff_random.c
 	eff_dice.c
 	ringlight-sensor.c
+	prox-guard.c
 	main.cpp
 	Main.qml
 	LightShowPage.qml
@@ -74,12 +85,17 @@ build() {
 		"$srcdir"/eff_chase.c "$srcdir"/eff_flow.c "$srcdir"/eff_breath.c \
 		"$srcdir"/eff_alternate.c "$srcdir"/eff_breath2.c \
 		"$srcdir"/eff_random.c "$srcdir"/eff_dice.c
+	# pocket guard (glib/GDBus only)
+	gcc $CFLAGS -o "$builddir"/prox-guard "$srcdir"/prox-guard.c \
+		$(pkg-config --cflags --libs gio-2.0)
 	# Qt GUI (links libssc for the SSC rotation-vector compass: the GUI
-	# itself opens the sensor, no helper daemon, no IIO/proxy layer)
+	# itself opens the sensor, no helper daemon, no IIO/proxy layer;
+	# libqmi-glib + libqrtr-glib for the BeiDou SV-info piggyback)
 	/usr/lib/qt6/libexec/moc "$srcdir"/main.cpp -o "$builddir"/main.moc
 	g++ -O2 $CXXFLAGS -I"$builddir" "$srcdir"/main.cpp \
 		-o "$builddir"/ringlight-gui \
-		$(pkg-config --cflags --libs Qt6Quick Qt6Qml Qt6DBus libssc)
+		$(pkg-config --cflags --libs Qt6Quick Qt6Qml Qt6DBus libssc \
+			qmi-glib qrtr-glib)
 	# shake trigger (glib + libssc; libssc.pc Requires pulls qmi-glib)
 	gcc $CFLAGS -o "$builddir"/ringlight-sensor "$srcdir"/ringlight-sensor.c \
 		$(pkg-config --cflags --libs libssc) -lm
@@ -92,6 +108,8 @@ package() {
 		"$pkgdir"/usr/bin/ringlight-gui
 	install -Dm755 "$builddir"/ringlight-sensor \
 		"$pkgdir"/usr/bin/ringlight-sensor
+	install -Dm755 "$builddir"/prox-guard \
+		"$pkgdir"/usr/bin/prox-guard
 	install -Dm644 "$srcdir"/Main.qml \
 		"$pkgdir"/usr/share/ringlight/Main.qml
 	install -Dm644 "$srcdir"/LightShowPage.qml \
@@ -112,8 +130,12 @@ package() {
 		"$pkgdir"/usr/lib/systemd/system/ringlight-live.service
 	install -Dm644 "$srcdir"/ringlight-sensor.service \
 		"$pkgdir"/usr/lib/systemd/system/ringlight-sensor.service
+	install -Dm644 "$srcdir"/prox-guard.service \
+		"$pkgdir"/usr/lib/systemd/user/prox-guard.service
 	install -Dm644 "$srcdir"/80-ringlight.preset \
 		"$pkgdir"/usr/lib/systemd/system-preset/80-ringlight.preset
+	install -Dm644 "$srcdir"/90-meizu20-tools.preset \
+		"$pkgdir"/usr/lib/systemd/user-preset/90-meizu20-tools.preset
 	install -Dm644 "$srcdir"/meizu20-tools.desktop \
 		"$pkgdir"/usr/share/applications/meizu20-tools.desktop
 	install -Dm644 "$srcdir"/ringlight.conf \
@@ -131,9 +153,11 @@ package() {
 sha512sums="
 d0b9ed6a7b1f222a2094c983058a2f6ef1530487b51fc3083c7de880362c71cec0ddb22cb7672c848c6090681e431d556e0c73716ee62df0ac11da54ba33efc5  50-ringlight.rules
 df7cbe893ab5da143f33e2d8006afbed71177a07c12fba5e4f5f4fc808ad413d2a6dda566db4b1c0651af4130ca5b9fe7232a06496b196375e74dc9d94d297b0  80-ringlight.preset
+09190ebef4ea9da1ea7a223a889c90734670dc067febec29f3e90e0cd3be027bfcf06b43a76987ef39d7ff2fbc835e5fcfbcf8a812ee8db8e7c8c1d143214b1d  90-meizu20-tools.preset
 c88324b77b2c8df4cb1e825abdf2223e3fa2e5c6f8f1c594dec2ebb76f22d1d5b05fb2dafed21e584c8f5d9ceceb633aee36e29a35fb602b40f5d337a0ad51fa  ringlight-boot.service
 4f9f024ba3c9879ad3e349f584880c32e5a48d5910350f02af7ab3fe54d9f01aee3c71077ae94fa9de3de21e6507fd77d68b542b3f08b5b40b30ef1a3ea4f38a  ringlight-live.service
 a9a567a717a4528eb309cac0f89a9168684fc88cdf915b672f8a32a637c5b2a5747e9947736c349f7b43f7f98787b9a6d7ce9f57b442708338479ae56ae5572f  ringlight-sensor.service
+5a80a3f06a92aa44e270b470604819804bdbef7eaeb50b99215098c72913315eeffd71a0f625906b706f93d87ca854f74a9a64dcb9470cbb16096497b2cfbfee  prox-guard.service
 8a56cd04956c7f775275b73f0ce9985c7ac55b3c9940efc7887f9d6a030c3446e2eb013b571cac3620952731c9b0631f8698080acee6720de2155a9c3d101ac1  meizu20-tools.desktop
 ae061295d2b503cf578bb74e5ef68ee0cd6cd911e1e8491fadc9481f94b61c8421aec392ac94773f9a87b6dbe653bab7b437bec4e57c0e643090234b1a602167  ringlight.conf
 d7a1de7baeb339856631e3946deee1d3a01a06349d5b456fed257dd816e7beadcd3c3e266a40d05594ee39119d58a531138c8d438f74848312a188817d10d1f8  org.meizu20.tools.policy
@@ -151,13 +175,14 @@ f32255f469a04364d4f39e11d6a448d606622bd0b1ea51ff52c11c1668a555d5679eca2805fa2580
 e3560e0094e0c6b40ab1f8e2d8196964c8dd0ce65e0efd661e5c50e1ff987b3de6f93a976c6f5e1b2ec77952a92ef48dc85861163f16d17f774dd460c9281219  eff_random.c
 bba6bf39f97110afd2d61fe1d0ce4cadc8f38102781336065484bf84acd38457e2059915560e7c0edb6e071c704d5d14c9e385abed1635e51496da5ab92d7f0a  eff_dice.c
 91ac1f8cb38737e4fa2d8eefe176ff17cb9eedab4958158e9de94806d365c1528a1d3c578fb90493d89e6dc3542c5bd6860ff4b21c9417e215af43a20edabe0e  ringlight-sensor.c
-35b293ec5eea89ddd38fe7ab019485ab0b5751875994b3df67e4178e6cc50ac0f4b3204a8bb07f310719ceb85e98ab7a1f4e351330f2fc84bcbb75f1dde8bd50  main.cpp
+c45cbb7fcb25f5c49e914f0117e55c64a79852cbcc9a0720ab3bc4b9165f31c18c8f35abb379728937841d2bb229361d6d7f8f77fa3d0f1942d2b7c548b3a2d2  prox-guard.c
+bcd48ac74ec15b36ed73bd462b0c0ba0f4654fc060e8803d9c5dfcc76a057df2eda762236cd6d0f9c8a8e06e6ef5270eb98ab0e99db0533daf7f9ab26254e20e  main.cpp
 51450e2072fac918fd97fb286244d6bfd329556d0e86deb5d35e4fd37cc63cd86a48063762ab75a2bc3e0bd960cee54273959eb6604584f3bfeca9ec92c8ddce  Main.qml
 2ef99b98956f5639eaca3818f3bc0af9d07a4df1a58bac081d7d46aada6c32aee4068280d1404b7e54c5437d02832a73b2848162f6c82334abd7b8892a0b951b  LightShowPage.qml
-52b11e131b9c54506fa147e224dab7983441edb710355fa4372a95ff6cf0e42eb31e7dcd5c4cd6a84ae3b4b3bb76ce945ec1a6e5b20cf483c0acc703b112c244  GnssPage.qml
+2b420aae51afb6087298b87d17c204c47e06c5914e6d1f38926e944cdbadc4cbf6611929eb77fc6a93dd8e119fd4cf5a6718aaaa51aee8326702f13abe0ef221  GnssPage.qml
 ffc2d27f739baabfa5e663345530ecda6cd1d114f81c9438fcc6b2016f5233aa18c86a432ffa8dceaead5dcc67e07a0a1b0d7c30410b1da12fe17df9530e9198  NetworkPage.qml
 6a2fe5187452c89e7cb2a35302df762e34f29e763d7e9a855c9274ef6a8ed4be138c310ed762c81c8cc1cdd54ef94b3ecca2c1d891b9c06adc2d27537d426c45  CompassDial.qml
 b8f6ee690a5b2f6853c9fe4d737c0b9a5be55daa368927c882068831986798d2e141f773c250a5ee288743da9871c41d2e3914c6c8db2a5cc793a7f141f545ce  BubbleLevel.qml
 d361e5e8201481c6346ee6a886592c51265112be550d5224f1a7a6e116255c2f1ab8788df579d9b8372ed7bfd19bac4b6e70e00b472642966ab5b319b99a2686  LICENSE
-f2853ef43dfac0379cc6238cc9f0dfbde7d666ce6bf7afb73bf8826c91d35bb4e1ca08412d7279bfd5b0b4c39b5c0f52f777b2056887b079bd2725aa0eb5b666  meizu20-tools.trigger
+a1c909418a8d8ecc6d93ab53ae1751b5a2e0032c2355f8c48c705263636d10273e6aecc03980a438b7ed5556657a28ab6f56b0f07e8f051a64821c5c9b6091e6  meizu20-tools.trigger
 "

@@ -49,7 +49,8 @@ rel_of() {	# $1 = 包名 → 期望 rN
 	esac
 }
 PKGS="linux-meizu-meizu20 device-meizu-meizu20 firmware-meizu-meizu20
-      meizu20-tools iio-sensor-proxy libcamera libcamera-ipa hexagonrpcd"
+      meizu20-tools iio-sensor-proxy libcamera libcamera-ipa hexagonrpcd
+      modemmanager"
 for p in $PKGS; do
 	want=$(rel_of "$p")
 	got=$(dq "apk policy $p" | grep -B1 'lib/apk/db/installed' | head -1 | grep -o 'r[0-9]*' | tail -1)
@@ -57,6 +58,17 @@ for p in $PKGS; do
 	elif [ "$got" = "$want" ]; then ok "包 $p" "$got"
 	else bad "包 $p" "installed '${got:-none}', want $want（apk add 本地仓补装）"; fi
 done
+
+# ---- 4.5 libqmi 版本地板（AFW 符号 floor；12-06 GPS 回归案）----------
+# temp/modemmanager 的 AFW 补丁与 tools GUI 的 SV-info 直连都调
+# set_client_string_id / set_client_type——20261005 快照没有这两个符号
+# （MM 起不来 / GUI 动态链接死）。floor = 首个带符号的 20261115。
+lq=$(dq 'apk policy libqmi' | grep -oE '[0-9]+\.[0-9.]+(_git[0-9]+)?-r[0-9]+' | head -1)
+if [ "$(printf '1.38.0_git20261115-r0\n%s\n' "$lq" | sort -V | tail -1)" = "$lq" ]; then
+	ok "libqmi 版本地板（AFW 符号）" "$lq"
+else
+	bad "libqmi 版本地板（AFW 符号）" "installed '$lq', want >=1.38.0_git20261115（本地仓 cache_apk_aarch64 有件）"
+fi
 
 # ---- 5. config ↔ 本地仓钉子对拍 --------------------------------------
 for pair in "device-meizu-meizu20:$REL_DEVICE_PKGREL" "linux-meizu-meizu20:$REL_LINUX_PKGREL" "firmware-meizu-meizu20:$REL_FW_PKGREL"; do
@@ -89,6 +101,8 @@ done
 [ -z "$dead" ] && ok "关键服务 active" "MM/proxy/route/ringlight/wowlan" || bad "关键服务 active" "非 active:$dead"
 nf=$(dq 'systemctl --failed --no-legend | wc -l' | tail -1)
 [ "$nf" = "0" ] && ok "failed 单元" "0" || bad "failed 单元" "count=$nf"
+pg=$(dq 'runuser -u user -- env XDG_RUNTIME_DIR=/run/user/10000 systemctl --user is-active prox-guard' 8 | tail -1)
+[ "$pg" = "active" ] && ok "prox-guard 口袋守护（user unit）" "active" || bad "prox-guard 口袋守护（user unit）" "'$pg'（enable --now prox-guard；用户主动停用则本项预期红）"
 gn=$(dq 'systemctl is-enabled modem-gnss' 8 | tail -1)
 [ "$gn" != "enabled" ] && ok "modem-gnss 已禁" "$gn" || bad "modem-gnss 已禁" "enabled（r96 判词要求禁；preset 升级路径不重放，手工 disable+mask）"
 

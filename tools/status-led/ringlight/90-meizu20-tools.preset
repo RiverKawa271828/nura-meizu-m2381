@@ -1,0 +1,4 @@
+# prox-guard (pocket mode) enabled on fresh flashes; a palm over the sensor
+# blanks the screen by design (Android pocket semantics). Opt out with
+#   systemctl --user disable --now prox-guard
+enable prox-guard.service
