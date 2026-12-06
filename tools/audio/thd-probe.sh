@@ -12,7 +12,7 @@
 # 环境：
 #   THD_SINK=meizu-spk   THD_USER=user   THD_UID=10000   THD_AMP=0.20
 #
-# 判据（参考 docs/audio-protection-revival-card-20261201.md）：
+# 判据（参考 docs/archive/audio-protection-revival-card-20261201.md）：
 #   PASS  = THD+N <= -30 dB 且 H3 <= -40 dB
 #   WARN  = -30 < THD+N <= -20
 #   FAIL  = THD+N > -20（过驱动/链路线性度不足）

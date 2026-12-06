@@ -467,7 +467,7 @@ org.kde.elisa`（实际 tlength 130–140 ms；实测 1.00×、缺口 0）。上
 q6apm v5「fix under runs and fragment sizes」（2025-03-31 进 ASoC for-next，
 已在我们 7.3 基线内）+ 上游明确记录 PulseAudio 侧有回归。
 **大音量「人声杂音/颗粒」另案**：扬声器过驱动（缺原厂 DSP 保护链），
-见执行卡 [audio-protection-revival-card-20261201.md](audio-protection-revival-card-20261201.md)。
+见执行卡 [audio-protection-revival-card-20261201.md](archive/audio-protection-revival-card-20261201.md)。
 
 **遗留队列**（全部优化/大后期档）：WCD/SWR（耳机 + 通话链，§1.3；**录音已不依赖
 它**）；fast-switch
