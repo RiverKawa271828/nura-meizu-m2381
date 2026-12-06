@@ -1,4 +1,5 @@
 # 执行卡 · 距离传感（STK3A7X@SSC）主件 + 北斗星座分解拼车（2026-12-06）✅ 已执行收官（同日：apk 腿五件上机 + audit 24 项全绿；§1-§3 全落；残面 = 用户窗眼判 + 通话灭屏接线等 IMS；详录 = pmos experiment-log 一百四十六）
+> 状态：✅ 收官归档（2026-12-06）：prox-guard+北斗分解+GPS 回归案全上机全绿（用户眼判 prox/fix ✓）；残面（GUI Constellations 眼判+通话灭屏）→ AGENTS 候补池；部署细节以拆仓后形态（meizu20-tools 独立仓）为准。
 
 > 排面来源 = 用户点名顺位「距离传感域 > 北斗星座分解 > 相机残面」；
 > 翻案判词 = flyme-window-capture-checklist-20261205.md（prox 真身 = stk_stk3a7x

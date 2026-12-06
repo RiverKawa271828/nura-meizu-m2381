@@ -1,4 +1,5 @@
 # 上机测试卡：DSP 保护路径验证（Phase B）
+> 状态：📚 被取代归档（2026-12-06）：判据已被 audio-protection-revival 卡 + CS35L45-DSP-RE.md 实测收官覆盖。
 
 > 2026-12-01 建立。前置 = device-meizu-meizu20 r100（UCM/route.sh 改为 stock DSP 路径）
 > 已装且重启。**本卡不刷机**，只做安装后验证与测量；判据先行，每步独立可停。
