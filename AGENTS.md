@@ -51,23 +51,33 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
 方法论]；其余已收官卡 ✅ 归档 docs/archive/；GN5 出帧调研无卡——随下轮立项再立）
 ```
 
-## ▶ 下会话入口（用户已排；① 主档蒸馏 ✅ 本轮收官 → 下轮从 ② 起）
+## ▶ 下会话入口（2026-12-07 深夜更新：②③ 大半收官 → 剩 ②'块解 + fix 节拍 + ④）
 
-- **② 协议机验证 SV 分星座**：`~/work/meizu20-tools` 的 `gui/svqmi-test.c` 编 aarch64
-  协议机（harness 二进制已随清扫删除，**重编走正式管线**，勿手搓裸 chroot）→
-  devpush 上机 → GPS on 验证（判据：LOC service 发现 + REG/OPMODE/START ok +
-  SV 流 1/s，分星座含 COMPASS=北斗；线格式答案键 = 记忆 qrtr-qmi-loc-wire-format）。
-- **③ r49 apk 腿部署**：tools r49（ef7e3eb4，Release v0.2.0-r49 已发；在机 r48）
-  devpush + apk add + `script/device-audit.sh` 全绿。
+- **②' SV 块解（挂 fix，等待器已自动化）**：0x25 在本 firmware **七格矩阵判死**
+  （{MHAL,NURA} × {低32命名位, 2位, 全48位} × MM 停/在 × 新引擎全测，无一格出 SV）；
+  SV 真载体 = **厂商 0xe6**（1Hz clock+measurement 报告；per-SV TLV 簇 7 件组
+  `{0x1b:12B[u32 15, u32 sv?, f32 仰角样], 5×f32, 1B}`，类型基址逐块 +7；仅引擎
+  跟踪星时出现；34/36 高仰角样本疑似 BDS GEO/IGSO）→ 出 fix 后 108B 全块解
+  （`/tmp/fixprobe-watch.sh` 挂机自动跑），解出 {system,svid,snr} 映射 → svqmi.c
+  补 0xe6 解析 = **生产修法**（GUI 不动，stock 全 mask 保持；tool 仓 3889c86 带
+  blk0 dump 与 mask 参数化）。
+- **fix 时有时无（用户报障，修法定案待实测）**：假说 = MM GPS refresh rate **30s**
+  × GUI staleness 12s 失配（12s 显示 + 18s 空窗周期性闪断）；修 = GPS 开启路径
+  `SetGpsRefreshRate` 压 ≤5s（GUI GnssCtl 或 device 包 preset 一行），staleness
+  不动；待干净窗实测 GGA 节拍定谳（引擎出 fix 后顺手做）。
 - **④ GUI Constellations 行眼判**：挂用户窗（外部 runuser 复刻不了 logind 会话）。
+- ⚠**坑册新条 = LOC 会话 churn/SIGKILL 可楔死 modem QMI 面**（qrtr0 十连超时 →
+  MM 标 modem invalid → 全服务失联；恢复 = 整机重启；modem 实验纪律 = 温和会话
+  生命周期 + MM 停机前先想清楚）。重启后 Location enable 不持久（gps-raw/nmea
+  要重开）。
 - 之后 = 候补池顺位 = **相机残面**（点名制）。
 
-## 现态（2026-12-06 深夜；收官叙事底档 = docs/AGENTS-ARCHIVE-20261206.md）
+## 现态（2026-12-07 深夜；收官叙事底档 = docs/AGENTS-ARCHIVE-20261206.md）
 
 - **在机 = #182 + r181 + v133（读回 ada88603 ✓）+ mu-r178-a3f7a426 + device r107 +
-  fw r5 + tools r48[仓已出 r49 未部署] + MM 1.25.95_git20261130-r2 +
-  libqmi 1.38.0_git20261115 + iio 3.9-r8 + prox-guard active**；failed=0；
-  机上音频 bin = 原版锚（回程已恢复）。回滚锚 = mu-r173-a4d74857 + ESP v122。
+  fw r5 + tools r50（+svqmi-test 协议机 /usr/lib/ringlight/）+ MM 1.25.95_git20261130-r2 +
+  libqmi 1.38.0_git20261115 + iio 3.9-r8 + prox-guard active**；failed=0
+  （12-07 重启后全绿）；机上音频 bin = 原版锚（回程已恢复）。回滚锚 = mu-r173-a4d74857 + ESP v122。
 - **音频**：SEL 回落五 bug 根治 ✅（device r104-r107 = cache-first + verify 显式传参 +
   哨兵解析修复 + 冷 boot 有界重试 + 校准脉冲 3s + DACPCM=DSP_TX1）；热重启一炮过 +
   全新冷 boot boot#1 pre_run = SPK 9599 / RCV 8626；BBPE「沙子」真凶已修
