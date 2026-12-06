@@ -49,6 +49,8 @@ extern "C" {
 #include <QDBusConnection>
 #include <QDBusInterface>
 #include <QDBusMessage>
+#include <QDBusPendingCallWatcher>
+#include <QDBusPendingReply>
 #include <QDBusReply>
 #include <QDBusVariant>
 #include <QDir>
@@ -394,35 +396,10 @@ private:
 		setNotice(on ? tr("GPS on — a fix needs a view of the sky")
 			     : tr("GPS off (cell-id location untouched)"));
 	}
-	/* pull the gps-nmea entry out of MM's Location dictionary (a{uv}) */
-	QString readNmea() {
-		if (m_modemPath.isEmpty())
-			return QString();
-		QDBusConnection bus = QDBusConnection::systemBus();
-		QDBusInterface props(MM_SERVICE, m_modemPath,
-			QStringLiteral("org.freedesktop.DBus.Properties"), bus);
-		QDBusReply<QDBusVariant> r = props.call(QStringLiteral("Get"),
-			MM_LOCATION_IFACE, QStringLiteral("Location"));
-		if (!r.isValid())
-			return QString();
-		const QVariant v = r.value().variant();
-		if (!v.canConvert<QDBusArgument>())
-			return QString();
-		const QDBusArgument arg = v.value<QDBusArgument>();
-		QString nmea;
-		arg.beginMap();
-		while (!arg.atEnd()) {
-			uint key = 0;
-			QDBusVariant val;
-			arg.beginMapEntry();
-			arg >> key >> val;
-			arg.endMapEntry();
-			if (key == MM_SRC_GPS_NMEA)
-				nmea = val.variant().toString();
-		}
-		arg.endMap();
-		return nmea;
-	}
+	/* pull the gps-nmea entry out of MM's Location dictionary (a{uv});
+	 * r48: ASYNC — the old synchronous Get ran on the GUI thread every
+	 * second and could stall the compass render for the length of a
+	 * bus round trip. GPS now never blocks the compass refresh loop. */
 	void pollPosition() {
 		if (!m_gpsOn) {
 			clearFix();
@@ -430,18 +407,58 @@ private:
 		}
 		if (m_modemPath.isEmpty())
 			m_modemPath = modemPath();
+		if (m_nmeaPending || m_modemPath.isEmpty())
+			return;
 		/* MM keeps the LAST NMEA in the property even after the engine
 		 * stops producing (e.g. the last outdoor fix), so a fix only
 		 * counts while the sentence is still changing: every live GGA
-		 * carries a fresh time field. Unchanged for >3s = stale, not a
-		 * position. */
-		const QString nmea = readNmea();
+		 * carries a fresh time field. Measured cadence on this engine:
+		 * the property advances every ~6 s (r47, three UTC samples),
+		 * so the stale window must exceed two update periods — the old
+		 * 3 s window killed a live fix half the time ("fix flashes and
+		 * vanishes", first outdoor test 2026-12-06). 12 s still catches
+		 * a dead engine (frozen sentence) within one page poll cycle
+		 * past its second missed update. */
+		QDBusMessage msg = QDBusMessage::createMethodCall(MM_SERVICE,
+			m_modemPath,
+			QStringLiteral("org.freedesktop.DBus.Properties"),
+			QStringLiteral("Get"));
+		msg << MM_LOCATION_IFACE << QStringLiteral("Location");
+		m_nmeaPending = true;
+		QDBusPendingCallWatcher *w = new QDBusPendingCallWatcher(
+			QDBusConnection::systemBus().asyncCall(msg), this);
+		connect(w, &QDBusPendingCallWatcher::finished, this,
+			[this, w](QDBusPendingCallWatcher *self) {
+			m_nmeaPending = false;
+			QDBusPendingReply<QDBusVariant> reply = *self;
+			self->deleteLater();
+			if (!reply.isValid())
+				return;
+			handleNmea(reply.value().variant());
+		});
+	}
+	void handleNmea(const QVariant &v) {
+		QString nmea;
+		if (v.canConvert<QDBusArgument>()) {
+			const QDBusArgument arg = v.value<QDBusArgument>();
+			arg.beginMap();
+			while (!arg.atEnd()) {
+				uint key = 0;
+				QDBusVariant val;
+				arg.beginMapEntry();
+				arg >> key >> val;
+				arg.endMapEntry();
+				if (key == MM_SRC_GPS_NMEA)
+					nmea = val.variant().toString();
+			}
+			arg.endMap();
+		}
 		const qint64 now = QDateTime::currentMSecsSinceEpoch();
 		if (nmea != m_lastNmea) {
 			m_lastNmea = nmea;
 			m_lastNmeaChangeMs = now;
 		}
-		const bool fresh = !nmea.isEmpty() && (now - m_lastNmeaChangeMs) < 3000;
+		const bool fresh = !nmea.isEmpty() && (now - m_lastNmeaChangeMs) < 12000;
 		const NmeaFix fix = fresh ? parse_nmea(nmea) : NmeaFix();
 		if (!fix.valid) {
 			clearFix();
@@ -1009,6 +1026,7 @@ private:
 	QString m_updated;
 	QString m_modemPath;
 	QString m_lastNmea;
+	bool m_nmeaPending = false;
 	qint64 m_lastNmeaChangeMs = 0;
 	QTimer *m_poll = nullptr;
 	QTimer *m_pump = nullptr;      /* GLib context pump */
