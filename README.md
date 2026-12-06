@@ -98,9 +98,9 @@ XBL → ABL → boot_b: Mu-UEFI (m2381Pkg, 标准 UEFI BootManager)
 | 项目 | 说明 |
 |---|---|
 | 显示 | OLED，60–144Hz 多档刷新 + 背光/自动亮度 |
-| 触控 | — |
-| GPU 加速 | — |
-| WiFi 双频含 5G | 睡眠保连接（WoWLAN） |
+| 触控 | Goodix 触控 IC；`meizu-touch.service` 定向 geni-i2c 绑定护航（i2c 编号跨 boot 漂移自愈，retrigger glob 化） |
+| GPU 加速 | Adreno 740（freedreno/Mesa）；kwin GL 合成 + UBWC 全链实证（kwin/gamescope 双消费者）；devfreq 调频正常（busy 会计钳零件轮已收官） |
+| WiFi 双频含 5G | 睡眠保连接（WoWLAN）；5G 扫描单 pdev 频段回归已修（r33） |
 | 蓝牙 | 含音频输出 + BLE HID 键鼠/手柄 |
 | 充电 + 电量计 | PD 充电；电池电量计 µAh 单位已修 |
 | 扬声器播放 | 直驱路径 BBPE 修复后干净；原厂 CS35L45 DSP 保护链攻坚中（音质验收因右喇叭硬件损伤暂停，见下 ⚠） |
@@ -115,9 +115,9 @@ XBL → ABL → boot_b: Mu-UEFI (m2381Pkg, 标准 UEFI BootManager)
 | 相机 | 四摄全齐出帧：3P9 广角 GUI 拍照全链 + GN5 主摄/GD2 前摄/5E9 景深直采满帧；GUI 取景方向已正；GD2+5E9 GUI 颜色互换挂优化待办 |
 | 手电筒/闪光灯 | SY7808 双芯，plasma 快捷开关已接线 |
 | 状态灯特效 | Meizu20-Tools（开机动画/流光/呼吸/骰子/摇动联动） |
-| zram | — |
-| Docker 容器 | — |
-| NCM USB 网络 | 调试通道 |
+| zram | `zram.ko` + `zsmalloc.ko` 随内核包在列（verify.sh 对拍项，早年缺件已销账） |
+| Docker 容器 | Docker 守护 + 容器运行实测可用（早轮收官项） |
+| NCM USB 网络 | 调试通道（18d1:4ee1，devsh/devpush/devpull 三件走此通道） |
 | USB-C host/OTG | U 盘存储主链实测全通；DP 视频外接判负（见 ✗） |
 | suspend | s2idle：空闲自动睡 + 电源键/RTC 唤醒 + WoWLAN 保链路；屏灭底噪 ≈0.58W，s2idle 睡态 ≈0.45W |
 

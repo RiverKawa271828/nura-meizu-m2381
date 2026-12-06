@@ -119,9 +119,9 @@ Why it looks this way, and what each image contains → **[docs/DESIGN.md](docs/
 | Item | Notes |
 |---|---|
 | Display | OLED, 60–144 Hz multi-rate + backlight/auto-brightness |
-| Touch | — |
-| GPU acceleration | — |
-| WiFi dual-band incl. 5G | WoWLAN keeps the link while asleep |
+| Touch | Goodix touch IC; `meizu-touch.service` selective geni-i2c binding guard (i2c number drift across boots self-heals via glob retrigger) |
+| GPU acceleration | Adreno 740 (freedreno/Mesa); kwin GL compositing + UBWC verified end to end (kwin/gamescope consumers); devfreq scaling normal (busy-accounting clamp round closed) |
+| WiFi dual-band incl. 5G | WoWLAN keeps the link while asleep; 5G-scan single-pdev freq-range regression fixed (r33) |
 | Bluetooth | incl. audio output + BLE HID keyboards/mice/gamepads |
 | Charging + fuel gauge | PD charging; battery fuel-gauge µAh unit fixed |
 | Speaker playback | direct-drive path clean since the BBPE fix; factory CS35L45 DSP protection chain in progress (quality acceptance on hold due to the right-speaker hardware damage, see ⚠ below) |
@@ -136,9 +136,9 @@ Why it looks this way, and what each image contains → **[docs/DESIGN.md](docs/
 | Camera | all four sensors capture: 3P9 wide = full plasma-camera GUI capture chain; GN5 main / GD2 front / 5E9 depth = full-frame raw captures; GUI framing directions OK; GD2+5E9 GUI red↔green swap pending tuning |
 | Flashlight | dual SY7808 chips, wired into the plasma quick toggle |
 | LED effects | Meizu20-Tools (boot animation / flow / breath / dice / shake) |
-| zram | — |
-| Docker containers | — |
-| NCM USB network | debug channel |
+| zram | `zram.ko` + `zsmalloc.ko` shipped in the kernel package (verify.sh cross-check item; early-days miss closed) |
+| Docker containers | Docker daemon + container runs verified working (early-round closure) |
+| NCM USB network | debug channel (18d1:4ee1; devsh/devpush/devpull all ride this) |
 | USB-C host/OTG | USB-storage main chain verified end to end; DP video out judged dead (see ✗) |
 | Suspend | s2idle: automatic idle suspend + power button/RTC wake + WoWLAN keeps the link; screen-off idle ≈ 0.58 W, s2idle ≈ 0.45 W |
 
