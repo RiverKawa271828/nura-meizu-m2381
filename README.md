@@ -103,7 +103,9 @@ XBL → ABL → boot_b: Mu-UEFI (m2381Pkg, 标准 UEFI BootManager)
 | WiFi 双频含 5G | 睡眠保连接（WoWLAN） |
 | 蓝牙 | 含音频输出 + BLE HID 键鼠/手柄 |
 | 充电 + 电量计 | PD 充电；电池电量计 µAh 单位已修 |
-| 扬声器播放 | 直驱路径 BBPE 修复后干净；原厂 CS35L45 DSP 保护链攻坚中（音质验收因右喇叭硬件损伤暂停，见下 ⚠）；顶部听筒单元并入 Speaker 对箱，另有 Earpiece 单独档 |
+| 扬声器播放 | 直驱路径 BBPE 修复后干净；原厂 CS35L45 DSP 保护链攻坚中（音质验收因右喇叭硬件损伤暂停，见下 ⚠） |
+| 听筒（Earpiece） | 顶部听筒单元已并入 Speaker 对箱（RCV digital 375 / analog 3 boot pin 持久化，重启不回退；用户验收「音量足/很舒服」），另有独立 Earpiece 档（保守 251/1）；满档微破音调参起点 digital 350 挂优化 |
+| 双击亮屏 | plasma 原生开关（设置 → Shell → Double Tap to Wakeup），灭屏双击点亮 |
 | 录音/麦克风 | 板载双麦 DMIC0/1：VA 宏 + TX3 端口 + 2.4MHz PDM 时钟；UCM 暴露 Mic1/Mic2 两个单声道输入；HPF 150Hz 上游原样 |
 | 视频硬解 | H.264/HEVC/VP9 |
 | 传感器 + 转屏 | 传感器四类；转屏幅值门/投票门，动中不乱翻 |
@@ -146,6 +148,7 @@ XBL → ABL → boot_b: Mu-UEFI (m2381Pkg, 标准 UEFI BootManager)
 | 指纹 | QFS4008 屏下超声，qbt 栈，主线无驱动 |
 | 距离感应 | 屏下双 ToF：VL53L1 + Adaps dToF，驱动素材在档待平移 |
 | DP 视频外接 | 板上未焊 fsa4480，判负终审 |
+| 视频硬编码（EVA） | 主线未驱动（硬解 H.264/HEVC/VP9 已通见 ✅）；stock EVA 硬编实锤，eva-kernel 全源素材在档，候补池点名制 |
 | 深睡 MPM/AOSS | 大后期；普通 s2idle 已可用（见 ✅） |
 | IR/UWB | 身份已定：IR = pwm_ir 路径素材在档待移植；UWB = NXP SR100，stock 模块名单坐实 |
 

@@ -124,7 +124,9 @@ Why it looks this way, and what each image contains → **[docs/DESIGN.md](docs/
 | WiFi dual-band incl. 5G | WoWLAN keeps the link while asleep |
 | Bluetooth | incl. audio output + BLE HID keyboards/mice/gamepads |
 | Charging + fuel gauge | PD charging; battery fuel-gauge µAh unit fixed |
-| Speaker playback | direct-drive path clean since the BBPE fix; factory CS35L45 DSP protection chain in progress (quality acceptance on hold due to the right-speaker hardware damage, see ⚠ below); top unit joins the Speaker pair, with a separate Earpiece device |
+| Speaker playback | direct-drive path clean since the BBPE fix; factory CS35L45 DSP protection chain in progress (quality acceptance on hold due to the right-speaker hardware damage, see ⚠ below) |
+| Earpiece (receiver) | top receiver unit merged into the Speaker pair (RCV digital 375 / analog 3 boot pin persisted across reboots; user-accepted: plenty loud / comfortable); a separate Earpiece device remains (conservative 251/1); full-volume slight-clipping tuning start point = digital 350, pending |
+| Double-tap wake | plasma-native toggle (Settings → Shell → Double Tap to Wakeup); double-tap lights the screen from sleep |
 | Recording / microphone | two onboard PDM mics on DMIC0/1: VA macro + TX3 port + 2.4 MHz PDM clock; UCM exposes Mic1/Mic2 as separate mono inputs; upstream 150 Hz HPF |
 | Video hard-decode | H.264/HEVC/VP9 |
 | Sensors + rotation | four sensor classes; rotation via magnitude gate / voting gate — no flips mid-motion |
@@ -171,6 +173,7 @@ Why it looks this way, and what each image contains → **[docs/DESIGN.md](docs/
 | Fingerprint | QFS4008 under-display ultrasonic, qbt stack, no mainline driver |
 | Proximity | dual under-display ToF: VL53L1 + Adaps dToF; driver sources archived, port pending |
 | DP alt-mode video out | fsa4480 not populated on board — judged dead after final review |
+| Video encode (EVA) | not driven on mainline (hard-DECODE H.264/HEVC/VP9 works, see ✅); stock EVA encoder confirmed, full eva-kernel sources archived, candidate-pool naming system |
 | Deep sleep / MPM-AOSS | late-stage; plain s2idle works (see ✅) |
 | IR / UWB | identity settled: IR = pwm_ir path, sources archived, port pending; UWB = NXP SR100 per the stock module list |
 
