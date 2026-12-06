@@ -711,6 +711,29 @@ private:
 			return;
 		}
 		ctl->m_svBusy = true;
+		/* QRTR devices must be "opened" before allocate_client (the CTL
+		 * CID allocation needs it; measured: "Device must be open to
+		 * send commands" without it). No transport flags needed. */
+		qmi_device_open(ctl->m_qmiDev, QMI_DEVICE_OPEN_FLAGS_NONE,
+			10000, nullptr, sv_open_done, ctl);
+	}
+	static void sv_open_done(GObject *src, GAsyncResult *res,
+				 gpointer ud) {
+		auto *ctl = static_cast<GnssCtl *>(ud);
+		g_autoptr(GError) err = nullptr;
+		gboolean ok = qmi_device_open_finish(QMI_DEVICE(src), res,
+			&err);
+		ctl->m_svBusy = false;
+		if (!ok) {
+			if (ctl->m_svAbort) {
+				ctl->svAbortCleanup();
+				return;
+			}
+			g_message("svinfo: device open failed: %s",
+				err ? err->message : "?");
+			return;
+		}
+		ctl->m_svBusy = true;
 		qmi_device_allocate_client(ctl->m_qmiDev, QMI_SERVICE_LOC,
 			QMI_CID_NONE, 10000, nullptr, sv_client_done, ctl);
 	}
