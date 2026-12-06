@@ -265,7 +265,8 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
     直达直至服务端 GC）。判据：坐标/序列号/MAC/IP/宿主路径五类串
     `git log --all -S'<串>'` 必须全 0；旧大件路径 `git rev-list --objects
     --all | grep` 必须全 0。
-12. **等待脚本化（artifact-watch，2026-12-06 用户立）**：长构建/安装/发布的
+13. **pmaports 的 origin = 官方上游（gitlab.postmarketos.org → Nura/nura.eco），推送永远显式用 `github` remote**（2026-12-07 实弹：批量推送脚本一律 `push origin` 把我们的 meizu20 分支推到官方 GitLab，认证挂起 66s 弹给用户——幸无写权限零落盘，官方分支表 grep meizu = 0 实锤。同类雷 = 各仓 remote 名不统一：nura/tools 的 origin = 用户 github，pmaports 的 origin = 上游；批量操作前先 `git remote -v` 逐仓对拍）。
+14. **等待脚本化（artifact-watch，2026-12-06 用户立）**：长构建/安装/发布的
     等待 = **一个**自包含后台 `until` 监控脚本盯**最终产物**（apk 落盘+mtime
     新鲜度 / rc-flag 文件 / Release 资产可拉 / checksum 行落 APKBUILD），
     agent 只发起一次、收一次结果——**禁止 agent 侧反复 peek 进度、禁止
