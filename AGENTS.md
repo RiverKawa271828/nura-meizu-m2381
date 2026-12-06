@@ -358,6 +358,14 @@ printk-regression-2min-card.md[7.4 轮复用方法论]；其余已收官卡 ✅ 
     直达直至服务端 GC）。判据：坐标/序列号/MAC/IP/宿主路径五类串
     `git log --all -S'<串>'` 必须全 0；旧大件路径 `git rev-list --objects
     --all | grep` 必须全 0。
+12. **等待脚本化（artifact-watch，2026-12-06 用户立）**：长构建/安装/发布的
+    等待 = **一个**自包含后台 `until` 监控脚本盯**最终产物**（apk 落盘+mtime
+    新鲜度 / rc-flag 文件 / Release 资产可拉 / checksum 行落 APKBUILD），
+    agent 只发起一次、收一次结果——**禁止 agent 侧反复 peek 进度、禁止
+    多路并行等待器**（12-06 tools r49 轮实锤：qemu 293 包 45 分钟安装被
+    拆成几十次短轮询圈 + 20 余个并行等待器建了又停 = token 大出血）。
+    规则 1⑥「判完成只认产物落盘」的轮询一律下沉进脚本内；判据必须带
+    新鲜度（启动 marker mtime 对比 / 先删旧 flag），防旧产物假绿。
 
 ## Phase-2 发布面（✅ 已全落地；仅剩干净机首航）
 
