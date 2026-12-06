@@ -146,14 +146,12 @@ static void cl_done(GObject *src, GAsyncResult *res, gpointer ud) {
 	QmiMessageLocRegisterEventsInput *in =
 		qmi_message_loc_register_events_input_new();
 	qmi_message_loc_register_events_input_set_event_registration_mask(in,
-		(QmiLocEventRegistrationFlag)(
-			QMI_LOC_EVENT_REGISTRATION_FLAG_POSITION_REPORT |
-			QMI_LOC_EVENT_REGISTRATION_FLAG_GNSS_SATELLITE_INFO |
-			QMI_LOC_EVENT_REGISTRATION_FLAG_ENGINE_STATE |
-			(QmiLocEventRegistrationFlag)0x40000000),
+		/* stock low-32 mask (flyme window round 129): the SV-info gate
+		 * may be one of the bits libqmi's enum never named */
+		(QmiLocEventRegistrationFlag)0xE060A24Bu,
 		NULL);
 	qmi_message_loc_register_events_input_set_client_string_id(in,
-		"MHAL", NULL);
+		"NURA", NULL);
 	qmi_message_loc_register_events_input_set_client_type(in,
 		QMI_LOC_CLIENT_TYPE_AFW, NULL);
 	qmi_client_loc_register_events(QMI_CLIENT_LOC(cl), in, 10000, NULL,
