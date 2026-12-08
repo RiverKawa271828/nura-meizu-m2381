@@ -74,12 +74,13 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
   要重开）。
 - 之后 = 候补池顺位 = **相机残面**（点名制）。
 
-## 现态（2026-12-07 深夜；收官叙事底档 = docs/AGENTS-ARCHIVE-20261206.md）
+## 现态（2026-12-08；收官叙事底档 = docs/AGENTS-ARCHIVE-20261206.md）
 
-- **在机 = #182 + r181 + v133（读回 ada88603 ✓）+ mu-r178-a3f7a426 + device r107 +
-  fw r5 + tools r50（+svqmi-test 协议机 /usr/lib/ringlight/）+ MM 1.25.95_git20261130-r2 +
+- **在机 = #183 + r182（SM8550/Meizu 20 内核特化瘦身+大小核/功耗增强，apk 236→26.39 MiB / 355 `.ko.zst` / 机上 modules 9.8 MiB，fork `7ec2504bbc92` 补 `leds-sy7808.c` `<linux/gpio/consumer.h>`）+ v134（读回 c8fb0a0b ✓）+ mu-r178-a3f7a426（DTB `95e0d659` 不变）+ device r107 +
+  fw r5 + tools r50（r51b GUI sideload）+ MM 1.25.95_git20261130-r2 +
   libqmi 1.38.0_git20261115 + iio 3.9-r8 + prox-guard active**；failed=0
-  （12-07 重启后全绿）；机上音频 bin = 原版锚（回程已恢复）。回滚锚 = mu-r173-a4d74857 + ESP v122。
+  （12-08 全项回归+s2idle 30s 双发全净）；机上音频 bin = 原版锚（回程已恢复）。回滚锚 = mu-r173-a4d74857 + ESP v122（次锚 r181+v133）。
+- **内核特化（2026-12-08，兼供 Marathon-Shell 复用）**：`APKBUILD` 收窄目标 `Image vmlinuz.efi modules qcom/sm8550-meizu-20.dtb` + 去重单份 `vmlinuz`/`System.map`；`config` 裁 52 非高通平台与非 SM8550 驱动、关 `DEBUG_INFO`、清 11 重复行（消 `FTRACE` warning），新增 `UCLAMP`（20 档+cgroup2）/`RCU_LAZY`+`NOCB`/`TEO` cpuidle/`PM_AUTOSLEEP`+`WAKELOCKS`/`MGLRU`/`UDMABUF`/`NTSYNC`/`ZRAM`(lzo-rle+lz4+zstd)/`BT_LE`/`EROFS`/`WIREGUARD`/`BINFMT_MISC`/`BBR`/容器+手柄/`MODULE_COMPRESS_ZSTD`；待用户 push 窗口（fork `7ec2504bbc92` + pmaports + nura）。
 - **音频**：SEL 回落五 bug 根治 ✅（device r104-r107 = cache-first + verify 显式传参 +
   哨兵解析修复 + 冷 boot 有界重试 + 校准脉冲 3s + DACPCM=DSP_TX1）；热重启一炮过 +
   全新冷 boot boot#1 pre_run = SPK 9599 / RCV 8626；BBPE「沙子」真凶已修
