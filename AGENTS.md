@@ -62,14 +62,17 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
    - **自动亮度 claim 竞态（间歇，挂候补池）**：autologin 会话（tty1，kwin boot+~2s）早于 iio-sensor-proxy 活实例（sensors-ready re-announce 随 ADSP 时序漂移）→ kwin 首 claim 落空不重试；传感器本体健康（root monitor-sensor 281-307lux 实证）；重启会话即愈。结构修法候选 = 会话通路加传感器门（autologin 宿主单元待考）。
    - **qcom-apm 报错入册**：`CMD timeout [1001021]` + SPF state 迟到 = APM/ADSP 上电竞速良性噪声（音频路径照常完成配置），已录 MANIFEST 已知表。
    - **libcamera r3 砍 qcam/Qt 腿**：设备线零消费者；93 件 qt6 依赖闭包消失（Marathon 共享面同步受益）；tools() 的 cam/lc-compliance 保留（取证脚本依赖不受影响）。
-2. **cmdline 早期功耗锁逐项单变量实验 + 内核小疵顺手修（原任务链第 2 项，未动，顺延为下一项）**：
-   - 借助 Mu 双条目 `boot.conf`（rescue 兜底），逐项实验摘除 `pd_ignore_unused`、`clk_ignore_unused`、`icc-rpmh.qos_disable=1`（含去重写法）并测灭屏功耗降幅（UFS lane-clk 泄漏仍按既定留 7.4 rebase 带入）；运行时做 PCIe ASPM（`powersave`/`powersupersave`）对 WCN7850 功耗与 MHI/WoWLAN 稳定性 A/B。
-   - 顺手修复 `leds-sy7808.c` probe 的 `OF: ERROR: of_node_release() detected bad of_node_put()`（refcount underflow 潜在 UAF，2 条错误已在 `#183` dmesg 实录）。
+2. **cmdline 早期功耗锁逐项单变量实验（下一轮主件；12-09 深夜已勘路，零构建路线）**：
+   - **★路线勘定（12-09 深夜 `/proc/cmdline` 实录）**：三个功耗锁全在内核 `CONFIG_CMDLINE`（build-esp 只是镜像进 boot.conf）——`...fw_devlink=off clk_ignore_unused pd_ignore_unused icc-rpmh.qos_disable=1 icc_rpmh_qos_disable=1 ...`。**实验 = ESP `\nura\boot.conf` 主条目活编辑 + reboot 即生效（零内核构建）**；rescue 条目（内建 CONFIG_CMDLINE 原封）= 兜底。E1 摘 `clk_ignore_unused` / E2 摘 `pd_ignore_unused` / E3 摘 `icc-rpmh.qos_disable=1` / E4 摘冗余 `icc_rpmh_qos_disable=1`（无点写法 = 疑似 inert 重复，本身就是去重实验项）。每项 = 功能回归清单（亮屏/触控/WiFi/传感器 proxy/mmcli state/dmesg 扫新增错误）+ 拔线 15min dpms-off 功耗窗（基线 = menu **575.8mW**，r113 同条件实测）；一个拔线会话可串完全部实验（拔线后 reboot 不复插）。
+   - **⚠ESP 挂载待解（被叫停点）**：`blkid /dev/sde27` 确认有效 FAT32（UUID 273B-444D，OEM MTOO4049）但 `mount -t vfat` 报 `can't read superblock`——未深究（用户叫停收尾）。备选 = 换挂载参数（offset/sector）或 dd+sed 裸块编辑或宿主侧读。/mnt/esp 空目录残留在机（无害）。
+   - **PCIe ASPM runtime A/B**：`/sys/module/pcie_aspm/parameters/policy`（powersave/powersupersave）零构建直测，观察 WCN7850 功耗 + MHI/WoWLAN 稳定性（wowlan 唤醒 + 睡眠循环），同拔线窗拼车。
+   - **终局收口 = 一发定版构建**：实验胜者组合进 CONFIG_CMDLINE（内核 apk）+ ESP 重打镜像（build-esp 自动镜像新 CONFIG_CMDLINE）→ apk 腿 + ESP 腿双腿上机（DTS 零变更不动 Mu）。
+   - **拼车：LED 渐变引擎（用户 12-09 已批准）+ sy7808 `of_node_put()` 顺手修**：`drivers/leds/flash/leds-sy7808.c`（436 行，寄存器地图/EN=tlmm49/60 级电流码全在册）加内核内建渐变——sysfs `ramp_ms`（默认 0 = 现行为），tools 灯效引擎用户态零改动；**hrtimer 只在过渡期跑，稳态零唤醒**（保功耗测量纯度）；kHz EN 翻转档不做；轮内最后一发独立 commit；验收 = 用户眼判（渐变 vs 步进）+ 稳态功耗中立。
    - 按需二刀瘦身评估：**`CONFIG_BTRFS_FS=m` 用户明示保留不可裁**；`xfs.ko.zst`（713 KiB）按需评估是否保留。
 3. **待用户开推送窗口的本地提交（当前均未 push）**：
    - `linux-mobile-ports` (`meizu20-t4b` @ `7ec2504bbc92`：`leds-sy7808.c` 补 `<linux/gpio/consumer.h>`，Marathon 拉新 config 时**必同步**)
-   - `pmaports` (`meizu20` @ `f8c565d`：r108 开机提速 + r109-r112 功耗软配置 + temp/libcamera r3 砍 qcam[7cf765f]；推送显式用 `github` remote SSH)
-   - `nura-meizu-m2381` (`master`：镜像回切 dl-cdn[979ef41] + r112 定版三写)
+   - `pmaports` (`meizu20` @ `r113 笔`：r108 开机提速[e85f10f] + r109-r112 功耗软配置[f8c565d] + r113 A/B 裁决 + temp/libcamera r3 砍 qcam[7cf765f]；推送显式用 `github` remote SSH)
+   - `nura-meizu-m2381` (`master`：镜像回切 dl-cdn[979ef41] + 定版三写[c6a621f] + A/B v3 裁决笔 + 本交接笔)
    - 另记：本地 `.pmbootstrap/packages/edge/aarch64/` 已治愈（79 件外来/损坏 apk 清除 + 属主归位 65534 + 重索引，详见记忆 pmb-local-repo-ownership-trap）；`meizu20-tools` r51 正式发布亦挂推送窗口。
 
 ### 既留存议题（12-07 GNSS/SV 块解 + 候补池）
