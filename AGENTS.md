@@ -59,7 +59,7 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
 2. **cmdline 早期功耗锁逐项单变量实验 + 内核小疵顺手修**：
    - 借助 Mu 双条目 `boot.conf`（rescue 兜底），逐项实验摘除 `pd_ignore_unused`、`clk_ignore_unused`、`icc-rpmh.qos_disable=1`（含去重写法）并测灭屏功耗降幅（UFS lane-clk 泄漏仍按既定留 7.4 rebase 带入）；运行时做 PCIe ASPM（`powersave`/`powersupersave`）对 WCN7850 功耗与 MHI/WoWLAN 稳定性 A/B。
    - 顺手修复 `leds-sy7808.c` probe 的 `OF: ERROR: of_node_release() detected bad of_node_put()`（refcount underflow 潜在 UAF，2 条错误已在 `#183` dmesg 实录）。
-   - 按需二刀瘦身评估：`btrfs.ko.zst`（754 KiB）+ `xfs.ko.zst`（713 KiB）占总模块体积 ~20% 且拖慢 4 核 CI 编译，看 OTG/Marathon 是否真需保留。
+   - 按需二刀瘦身评估：**`CONFIG_BTRFS_FS=m` 用户明示保留不可裁**；`xfs.ko.zst`（713 KiB）按需评估是否保留。
 3. **待用户开推送窗口的本地提交（当前均未 push）**：
    - `linux-mobile-ports` (`meizu20-t4b` @ `7ec2504bbc92`：`leds-sy7808.c` 补 `<linux/gpio/consumer.h>`，Marathon 拉新 config 时**必同步**)
    - `pmaports` (`meizu20` @ `bc40d3e`：r182 特化 `.config` + `APKBUILD`；推送显式用 `github` remote SSH)
