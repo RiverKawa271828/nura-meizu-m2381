@@ -51,29 +51,22 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
 方法论]；其余已收官卡 ✅ 归档 docs/archive/；GN5 出帧调研无卡——随下轮立项再立）
 ```
 
-## ▶ 下会话入口（2026-12-09 更新：①开机提速+功耗软配置 ✅ 收官，②cmdline 功耗锁实验顺延为下一项，暂不推送）
+## ▶ 下会话入口（2026-12-09 更新：①开机提速+功耗软配置 ✅ 收官，②cmdline 早期功耗锁+ASPM+SY7808 渐变引擎 ✅ 收官，暂不推送）
 
-1. **✅ 已收官（2026-12-09 凌晨，device r108-r112 + libcamera r3 上机全绿）**：
-   - **开机提速 ✅**：桌面 **2m38.3s → 26.4s**（graphical.target，正中 ~30s 目标）。三件：①`cell-mm-rescue` WantedBy multi-user→graphical + After=graphical（救援照做，桌面后 1-4min 蜂窝自己跟上）②脚本 sim-missing 早退（无卡 `failed/reason=sim-missing` = 良性态，不再白重启两轮 MM）③qrtr-wait 摘 `systemd-udev-settle` Wants/After（6.2s 纯白等）。旧装机 enable 残链 = tmpfiles `meizu20-retire-mmrescue.conf` 清扫（**部署时须先手工清残链再重启**，否则新 After=graphical 与 multi-user 事务构成 ordering 环）。残余地板 = qrtr-wait（LOC 真就绪 ~22s）+ sensors-barrier（ADSP/accel 真就绪 ~24s），均为功能门非浪费。
-   - **功耗软配置 ✅（r110 上机终态）**：THP `[madvise]` ✓ / cpuidle `teo` ✓ / uclamp session.slice[kwin+pipewire]`min=15` + background.slice`max=50` ✓ / background 钉 A510 drop-in（AllowedCPUs=0-2；**user 管理器未 reload 前不生效**，下次 boot 自然生效）。新 unit = `meizu-power-config.service`（After=plasma-mobile + 脚本内重试环）。
-   - **判负挂候补**：zram lz4（`swapoff /dev/zram0` 对在册 swap EINVAL，两连实弹；收益边际=swap 稳态 0B，待专轮诊断）。
-   - **cpuidle A/B v3 裁决 ✅（01:45 拔线态实弹）**：menu **575.8mW** vs teo **589.9mW**（15min 长窗 ×2，charge_counter 差分）——teo 无优势 → **维持 menu 默认**（r113）；uclamp.min=15 待机代价 ≈+20mW < 50mW 容忍带**保留**。**计量三陷阱入册**：USB 插电必废 / power_now·current_now 惰性值不可用 / charge_counter 须 ≥15min 长窗（详见记忆 battmgr-power-meter-traps）。A/B 残面清零。
-   - **刷新率判词（用户 12-09 拍板并案）**：1Hz 判负（m2381 非 LTPO 面板）+ 空闲自动降档判负（收益几十 mW vs 花屏风险；省电靠灭屏链）；原「120Hz→60Hz 独立评估不进轮」条款一并了结。
-   - **自动亮度 claim 竞态（间歇，挂候补池）**：autologin 会话（tty1，kwin boot+~2s）早于 iio-sensor-proxy 活实例（sensors-ready re-announce 随 ADSP 时序漂移）→ kwin 首 claim 落空不重试；传感器本体健康（root monitor-sensor 281-307lux 实证）；重启会话即愈。结构修法候选 = 会话通路加传感器门（autologin 宿主单元待考）。
-   - **qcom-apm 报错入册**：`CMD timeout [1001021]` + SPF state 迟到 = APM/ADSP 上电竞速良性噪声（音频路径照常完成配置），已录 MANIFEST 已知表。
-   - **libcamera r3 砍 qcam/Qt 腿**：设备线零消费者；93 件 qt6 依赖闭包消失（Marathon 共享面同步受益）；tools() 的 cam/lc-compliance 保留（取证脚本依赖不受影响）。
-2. **cmdline 早期功耗锁逐项单变量实验（下一轮主件；12-09 深夜已勘路，零构建路线）**：
-   - **★路线勘定（12-09 深夜 `/proc/cmdline` 实录）**：三个功耗锁全在内核 `CONFIG_CMDLINE`（build-esp 只是镜像进 boot.conf）——`...fw_devlink=off clk_ignore_unused pd_ignore_unused icc-rpmh.qos_disable=1 icc_rpmh_qos_disable=1 ...`。**实验 = ESP `\nura\boot.conf` 主条目活编辑 + reboot 即生效（零内核构建）**；rescue 条目（内建 CONFIG_CMDLINE 原封）= 兜底。E1 摘 `clk_ignore_unused` / E2 摘 `pd_ignore_unused` / E3 摘 `icc-rpmh.qos_disable=1` / E4 摘冗余 `icc_rpmh_qos_disable=1`（无点写法 = 疑似 inert 重复，本身就是去重实验项）。每项 = 功能回归清单（亮屏/触控/WiFi/传感器 proxy/mmcli state/dmesg 扫新增错误）+ 拔线 15min dpms-off 功耗窗（基线 = menu **575.8mW**，r113 同条件实测）；一个拔线会话可串完全部实验（拔线后 reboot 不复插）。
-   - **⚠ESP 挂载待解（被叫停点）**：`blkid /dev/sde27` 确认有效 FAT32（UUID 273B-444D，OEM MTOO4049）但 `mount -t vfat` 报 `can't read superblock`——未深究（用户叫停收尾）。备选 = 换挂载参数（offset/sector）或 dd+sed 裸块编辑或宿主侧读。/mnt/esp 空目录残留在机（无害）。
-   - **PCIe ASPM runtime A/B**：`/sys/module/pcie_aspm/parameters/policy`（powersave/powersupersave）零构建直测，观察 WCN7850 功耗 + MHI/WoWLAN 稳定性（wowlan 唤醒 + 睡眠循环），同拔线窗拼车。
-   - **终局收口 = 一发定版构建**：实验胜者组合进 CONFIG_CMDLINE（内核 apk）+ ESP 重打镜像（build-esp 自动镜像新 CONFIG_CMDLINE）→ apk 腿 + ESP 腿双腿上机（DTS 零变更不动 Mu）。
-   - **拼车：LED 渐变引擎（用户 12-09 已批准）+ sy7808 `of_node_put()` 顺手修**：`drivers/leds/flash/leds-sy7808.c`（436 行，寄存器地图/EN=tlmm49/60 级电流码全在册）加内核内建渐变——sysfs `ramp_ms`（默认 0 = 现行为），tools 灯效引擎用户态零改动；**hrtimer 只在过渡期跑，稳态零唤醒**（保功耗测量纯度）；kHz EN 翻转档不做；轮内最后一发独立 commit；验收 = 用户眼判（渐变 vs 步进）+ 稳态功耗中立。
-   - 按需二刀瘦身评估：**`CONFIG_BTRFS_FS=m` 用户明示保留不可裁**；`xfs.ko.zst`（713 KiB）按需评估是否保留。
+1. **✅ 已收官（2026-12-09 凌晨，device r108-r113 + libcamera r3 上机全绿）**：
+   - **开机提速 ✅**：桌面 **2m38.3s → 26.4s**（graphical.target）；`cell-mm-rescue` 后台化 + sim-missing 早退 + qrtr-wait 摘 `systemd-udev-settle`。
+   - **功耗软配置 + cpuidle A/B v3 ✅（r113 终态）**：THP `[madvise]` / uclamp session`min=15`+bg`max=50` / background 钉 A510 drop-in；A/B v3 拔线 15min 窗 menu **575.8mW** 胜 teo **589.9mW** → 维持 menu；zram lz4 判负挂候补（swapoff EINVAL）；刷新率 1Hz/空闲降档并案判负；libcamera r3 砍 qcam/Qt 腿（93 件 qt6 依赖闭包清零）。自动亮度 claim 竞态挂候补；qcom-apm 良性噪声入 MANIFEST。
+2. **✅ 已收官（2026-12-09，linux r184 / #185 + ESP v136，fork tip `198938488d30`，DTB `95e0d659` 不变免重编 Mu）**：
+   - **ESP 4K UFS 挂载破案**：`mount -t vfat /dev/sde27` 报 `logical sector size too small`（4K UFS LUN 拒直挂 512B FAT32）→ **`losetup -b 512` 建 512B loop** 活编辑 `\nura\boot.conf` 一炮打通（详见记忆 esp-recovery-4k-ufs-loop512）。
+   - **cmdline 早期功耗锁逐项全摘 ✅**：静态源码实锤 `icc-rpmh.qos_disable=1` 与 `icc_rpmh_qos_disable=1` 全树零引用（inert）→ 风险升序 E3+E4 → E2(`pd_ignore_unused`) → E1(`clk_ignore_unused`) 逐项 reboot 回归全绿（含 s2idle 30s RTC1 准点唤醒/WiFi 自愈/背光回位）。
+   - **拔线零触点功耗窗定谳 ✅**：三锁全摘后灭屏待机 **575.8mW (33mAh) → 501.5mW (29.00mAh/900s，−74.3mW / −12.9%)**；PCIe ASPM `powersupersave` 实测 **501.1mW (29.00mAh)** 与 `default`（WCN7850 link 六格 L0s/L1/L1.1/L1.2 已全开）零增量差，维持 `default`。**计量第 4 陷阱实锤**：宿主 10s 周期 SSH 轮询注水 +107mW（608.2mW/35mAh），功耗窗须设备侧 `systemd-run` 自治 + 宿主全程静默单次收数（已补入 battmgr-power-meter-traps）。
+   - **SY7808 双拼车 ✅**：①`fd58d6a5d2d1` 修 probe `device_for_each_child_node` 二次 put 致每 boot `OF: ERROR of_node_put` underflow（实测清零，0.93s 后 `dmesg --level=err` 空）②`399afd077d13`+`198938488d30` 加 `/sys/class/leds/white:flash_{1,2}/ramp_ms`（默认 0=原行为，上限 10000ms，**3× 三通道微步细分 + 对称伽马 $u^2$ 曲线** + 寄存器差量缓存，hrtimer 仅过渡期跑、稳态亮/灭 `/proc/timer_list` 实测归 0，`devm` LIFO 清理兼容 `meizu20-tools` `rmmod/modprobe`）；双腿上机 `#185` + `recovery_a` 读回 `22ebd474` 命中 + 用户 `0ms/1200ms/500ms` 眼判通过。
+   - 留存可选评估：**`CONFIG_BTRFS_FS=m` 用户明示保留不可裁**；`xfs.ko.zst`（713 KiB）未动，按需后续评估。
 3. **待用户开推送窗口的本地提交（当前均未 push）**：
-   - `linux-mobile-ports` (`meizu20-t4b` @ `7ec2504bbc92`：`leds-sy7808.c` 补 `<linux/gpio/consumer.h>`，Marathon 拉新 config 时**必同步**)
-   - `pmaports` (`meizu20` @ `r113 笔`：r108 开机提速[e85f10f] + r109-r112 功耗软配置[f8c565d] + r113 A/B 裁决 + temp/libcamera r3 砍 qcam[7cf765f]；推送显式用 `github` remote SSH)
-   - `nura-meizu-m2381` (`master`：镜像回切 dl-cdn[979ef41] + 定版三写[c6a621f] + A/B v3 裁决笔 + 本交接笔)
-   - 另记：本地 `.pmbootstrap/packages/edge/aarch64/` 已治愈（79 件外来/损坏 apk 清除 + 属主归位 65534 + 重索引，详见记忆 pmb-local-repo-ownership-trap）；`meizu20-tools` r51 正式发布亦挂推送窗口。
+   - `linux-mobile-ports` (`meizu20-t4b` @ `198938488d30`：`7ec2504bbc92` 补 `<linux/gpio/consumer.h>` + `fd58d6a5d2d1` 修 `of_node_put` + `399afd077d13`/`198938488d30` sy7808 `ramp_ms` 3×微步/伽马 $u^2$，Marathon 拉新 config 时**必同步**)
+   - `pmaports` (`meizu20` @ `b88bf72`：device r108-r113 + temp/libcamera r3 + linux r183-r184；推送显式用 `github` remote SSH)
+   - `nura-meizu-m2381` (`master`：镜像回切 dl-cdn + r112/r113 + 本轮 r184/v136 定版三写)
+   - 另记：`meizu20-tools` r51 正式发布亦挂推送窗口；下一步队列 = 用户点名（候补池顺位头 = 相机残面 / GNSS 0xe6 / 推送与发布窗口）。
 
 ### 既留存议题（12-07 GNSS/SV 块解 + 候补池）
 
@@ -98,13 +91,13 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
   要重开）。
 - 之后 = 候补池顺位 = **相机残面**（点名制）。
 
-## 现态（2026-12-08；收官叙事底档 = docs/AGENTS-ARCHIVE-20261206.md）
+## 现态（2026-12-09；收官叙事底档 = docs/AGENTS-ARCHIVE-20261206.md）
 
-- **在机 = #183 + r182（SM8550/Meizu 20 内核特化瘦身+大小核/功耗增强，apk 236→26.39 MiB / 355 `.ko.zst` / 机上 modules 9.8 MiB，fork `7ec2504bbc92` 补 `leds-sy7808.c` `<linux/gpio/consumer.h>`）+ v134（读回 c8fb0a0b ✓）+ mu-r178-a3f7a426（DTB `95e0d659` 不变）+ **device r112**（r108 开机提速[桌面 2m38→26.4s] + r109-r110 功耗软配置[meizu-power-config：THP madvise/cpuidle teo/uclamp session15+bg50/背景钉 A510 drop-in] + r111-r112 zram 摘除）+
+- **在机 = #185 + r184（cmdline 摘四项早期功耗锁[拔线灭屏待机 575.8→501.5mW，−74.3mW] + `leds-sy7808.c` 修 `of_node_put()` underflow + sysfs `ramp_ms` 3×微步/伽马 $u^2$ 渐变引擎[稳态 0 唤醒]，fork tip `198938488d30`；继承 r182 SM8550 特化瘦身 26.4 MiB / 355 `.ko.zst`）+ v136（读回 22ebd474 ✓）+ mu-r178-a3f7a426（DTB `95e0d659` 不变）+ device r113（r108 开机提速[桌面 2m38→26.4s] + r109-r113 功耗软配置[THP madvise/menu cpuidle/uclamp session15+bg50/背景钉 A510 drop-in]）+
   fw r5 + tools r50（r51b GUI sideload）+ MM 1.25.95_git20261130-r2 +
   libqmi 1.38.0_git20261115 + iio 3.9-r8 + prox-guard active**；failed=0
-  （12-08 全项回归+s2idle 30s 双发全净；12-09 开机提速+功耗软配置轮上机全绿）；机上音频 bin = 原版锚（回程已恢复）。回滚锚 = mu-r173-a4d74857 + ESP v122（次锚 r181+v133）。
-- **内核特化（2026-12-08，兼供 Marathon-Shell 复用）**：`APKBUILD` 收窄目标 `Image vmlinuz.efi modules qcom/sm8550-meizu-20.dtb` + 去重单份 `vmlinuz`/`System.map`；`config` 裁 52 非高通平台与非 SM8550 驱动、关 `DEBUG_INFO`、清 11 重复行（消 `FTRACE` warning），新增 `UCLAMP`（20 档+cgroup2）/`RCU_LAZY`+`NOCB`/`TEO` cpuidle/`PM_AUTOSLEEP`+`WAKELOCKS`/`MGLRU`/`UDMABUF`/`NTSYNC`/`ZRAM`(lzo-rle+lz4+zstd)/`BT_LE`/`EROFS`/`WIREGUARD`/`BINFMT_MISC`/`BBR`/容器+手柄/`MODULE_COMPRESS_ZSTD`；待用户 push 窗口（fork `7ec2504bbc92` + pmaports + nura）。
+  （12-09 cmdline 功耗锁+SY7808 渐变轮上机全绿）；机上音频 bin = 原版锚（回程已恢复）。回滚锚 = mu-r173-a4d74857 + ESP v122（次锚 r182+v134）。
+- **内核特化（2026-12-08/09，兼供 Marathon-Shell 复用）**：`APKBUILD` 收窄目标 `Image vmlinuz.efi modules qcom/sm8550-meizu-20.dtb` + 去重单份 `vmlinuz`/`System.map`；`config` 裁 52 非高通平台与非 SM8550 驱动、关 `DEBUG_INFO`、清 11 重复行、摘四项早期功耗锁，新增 `UCLAMP`（20 档+cgroup2）/`RCU_LAZY`+`NOCB`/`TEO` cpuidle/`PM_AUTOSLEEP`+`WAKELOCKS`/`MGLRU`/`UDMABUF`/`NTSYNC`/`ZRAM`(lzo-rle+lz4+zstd)/`BT_LE`/`EROFS`/`WIREGUARD`/`BINFMT_MISC`/`BBR`/容器+手柄/`MODULE_COMPRESS_ZSTD`；待用户 push 窗口（fork `198938488d30` + pmaports `b88bf72` + nura）。
 - **音频**：SEL 回落五 bug 根治 ✅（device r104-r107 = cache-first + verify 显式传参 +
   哨兵解析修复 + 冷 boot 有界重试 + 校准脉冲 3s + DACPCM=DSP_TX1）；热重启一炮过 +
   全新冷 boot boot#1 pre_run = SPK 9599 / RCV 8626；BBPE「沙子」真凶已修
@@ -138,7 +131,9 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
 - **长期裁定**：AutoSuspend 保持关 = 用户手动取舍（勿再上报）；120Hz→60Hz 独立
   评估不进轮；**7.4 内核 rebase 等正式版**（rc 期不预演不改 fork）。
 - **取证纪律（长期）**：空闲/功耗取证**禁读 `clk_summary`**（自扰动假象），只用
-  per-clock 计数/ftrace/kprobe；灭屏测功率只用 `kscreen-doctor --dpms off/on`；
+  per-clock 计数/ftrace/kprobe；灭屏测功率只用 `kscreen-doctor --dpms off/on`
+  （须 `env -u DISPLAY`），**拔线长窗期间宿主严禁轮询 SSH**（10s 轮询注水 +107mW，
+  须设备侧 `systemd-run` 自治 + 宿主全静默单次收数）；
   相机单发间隔 ≥10s（连发 = 看门狗复位）；devsh 诊断后查 stray 高耗进程；
   LOC 取证禁 qmicli 单发（AFW 门前必败）。
 
@@ -174,8 +169,8 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
   RaiseFlipperController）；未开工。
 - **ⓔ Aicy「磁性黑曜」本地 TTS 复刻**：引擎候选 GPT-SoVITS / CosyVoice /
   fish-speech；样本 = 下次 Flyme 窗录几分钟播报（第二设备录音即可，零 root）。
-- **ⓕ 灯真丝滑域**：SY7808 无引擎，内核态 hrtimer PWM 驱动 = 唯一丝滑路线
-  （现引擎 = 步进恒流；通知灯丝滑本质靠硬件 kHz PWM）。
+- **ⓕ 灯真丝滑域**：SY7808 纯恒流渐变引擎（sysfs `ramp_ms`，3×三通道微步+对称伽马
+  $u^2$，稳态 0 唤醒）已于 r184 收官落地；极限无极域（kHz EN 翻转 PWM 档）不做，保留记档。
 
 
 ## 工作流卡
