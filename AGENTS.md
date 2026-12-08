@@ -51,7 +51,22 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
 方法论]；其余已收官卡 ✅ 归档 docs/archive/；GN5 出帧调研无卡——随下轮立项再立）
 ```
 
-## ▶ 下会话入口（2026-12-07 深夜更新：②③ 大半收官 → 剩 ②'块解 + fix 节拍 + ④）
+## ▶ 下会话入口（2026-12-08 更新：用户拍板顺序，暂不推送）
+
+1. **开机提速（SIM/蜂窝彻底后台化）+ 功耗落地（device 包为主，零内核风险）**：
+   - **SIM/蜂窝不阻塞进桌面（用户重申原则）**：实测 `#183` 内核仅 2.89s，但到桌面耗时 2m41s——`cell-mm-rescue.service` 独占 2m10.8s（无卡 `sim-missing` 仍死等重启 MM 且堵启动事务）；把 SIM/蜂窝相关救援彻底放到后台（`After=graphical.target` 或异步不阻塞桌面）+ `sim-missing` 早退，并复查 `meizu-sensors-barrier`（26.2s）/ `meizu-gnss-qrtr-wait`（19.4s）/ `udev-settle`（6.2s）阻塞链，目标把进桌面压回 ~30s 级。
+   - **功耗软配置落地**：给已就绪的 `UCLAMP` 配 cgroup2 策略（后台 slice 压 `uclamp.max` 钉 A510 小核，合成器/音频给适度 `uclamp.min`）；灭屏稳态做 `cpuidle` `teo` vs `menu` 功耗 A/B（胜出则切默认）；`THP` 由 `[always]` 切 `madvise`；评估 `zram` 切 `lz4`/`zstd` 或 multi-comp 冷页重压缩。
+2. **cmdline 早期功耗锁逐项单变量实验 + 内核小疵顺手修**：
+   - 借助 Mu 双条目 `boot.conf`（rescue 兜底），逐项实验摘除 `pd_ignore_unused`、`clk_ignore_unused`、`icc-rpmh.qos_disable=1`（含去重写法）并测灭屏功耗降幅（UFS lane-clk 泄漏仍按既定留 7.4 rebase 带入）；运行时做 PCIe ASPM（`powersave`/`powersupersave`）对 WCN7850 功耗与 MHI/WoWLAN 稳定性 A/B。
+   - 顺手修复 `leds-sy7808.c` probe 的 `OF: ERROR: of_node_release() detected bad of_node_put()`（refcount underflow 潜在 UAF，2 条错误已在 `#183` dmesg 实录）。
+   - 按需二刀瘦身评估：`btrfs.ko.zst`（754 KiB）+ `xfs.ko.zst`（713 KiB）占总模块体积 ~20% 且拖慢 4 核 CI 编译，看 OTG/Marathon 是否真需保留。
+3. **待用户开推送窗口的本地提交（当前均未 push）**：
+   - `linux-mobile-ports` (`meizu20-t4b` @ `7ec2504bbc92`：`leds-sy7808.c` 补 `<linux/gpio/consumer.h>`，Marathon 拉新 config 时**必同步**)
+   - `pmaports` (`meizu20` @ `bc40d3e`：r182 特化 `.config` + `APKBUILD`；推送显式用 `github` remote SSH)
+   - `nura-meizu-m2381` (`master`：r182/#183 + v134 钉子与现态)
+   - 另记：本地 `.pmbootstrap/packages/edge/aarch64/` 含 12-08 早 Marathon 侧非标准 `.apk` 导致 `abuild index` 报错与 `device-audit` 仓版本项误红，按需清理重索引；`meizu20-tools` r51 正式发布亦挂推送窗口。
+
+### 既留存议题（12-07 GNSS/SV 块解 + 候补池）
 
 - **②' SV 块解→生产修法（0xe6 唯一通道，门 = fix 会话归属）**：0x25 七格判死 +
   **set_nmea_types 引擎 NotSupported(94)**（新引擎砍了 NMEA 配置路，qmicli 实测）；
