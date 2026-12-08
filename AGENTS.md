@@ -66,7 +66,8 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
    - `linux-mobile-ports` (`meizu20-t4b` @ `198938488d30`：`7ec2504bbc92` 补 `<linux/gpio/consumer.h>` + `fd58d6a5d2d1` 修 `of_node_put` + `399afd077d13`/`198938488d30` sy7808 `ramp_ms` 3×微步/伽马 $u^2$，Marathon 拉新 config 时**必同步**)
    - `pmaports` (`meizu20` @ `b88bf72`：device r108-r113 + temp/libcamera r3 + linux r183-r184；推送显式用 `github` remote SSH)
    - `nura-meizu-m2381` (`master`：镜像回切 dl-cdn + r112/r113 + 本轮 r184/v136 定版三写)
-   - 另记：`meizu20-tools` r51 正式发布亦挂推送窗口；下一步队列 = 用户点名（候补池顺位头 = 相机残面 / GNSS 0xe6 / 推送与发布窗口）。
+   - `meizu20-tools` (`master` @ `f870fba`：`5d7d0ae` r51b GUI + `f870fba` `breath` v14 6×微步/`breath2` v2 3×微步+伽马 $u^2$+`sleep_hybrid`；两件均已 sideload 上机并留 `.r50-orig` 备份，等 push 窗口跑 `script/release.sh` 正式发 r51 覆写)
+   - 另记：下一步队列 = 用户点名（候补池顺位头 = 相机残面 / GNSS 0xe6 / 推送与发布窗口）。
 
 ### 既留存议题（12-07 GNSS/SV 块解 + 候补池）
 
@@ -169,8 +170,10 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
   RaiseFlipperController）；未开工。
 - **ⓔ Aicy「磁性黑曜」本地 TTS 复刻**：引擎候选 GPT-SoVITS / CosyVoice /
   fish-speech；样本 = 下次 Flyme 窗录几分钟播报（第二设备录音即可，零 root）。
-- **ⓕ 灯真丝滑域**：SY7808 纯恒流渐变引擎（sysfs `ramp_ms`，3×三通道微步+对称伽马
-  $u^2$，稳态 0 唤醒）已于 r184 收官落地；极限无极域（kHz EN 翻转 PWM 档）不做，保留记档。
+- **ⓕ 灯真丝滑域**：SY7808 内核纯恒流渐变引擎（sysfs `ramp_ms`，3×三通道微步+对称伽马
+  $u^2$，稳态 0 唤醒）已于 r184 收官；`meizu20-tools` 呼吸灯 `breath` v14（6×微步）/
+  `breath2` v2（3×微步）同步升级上机（`f870fba`）；其余灯效升级待办（`flow` 帧间微步
+  滑行插值 + `alternate` 撤 `sleep_spin`）见 `docs/TECH-DEBT.md` #15；kHz EN 翻转 PWM 档不做。
 
 
 ## 工作流卡

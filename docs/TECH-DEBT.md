@@ -128,3 +128,4 @@
    按当前证据归类为「慢 boot 或硬重启」二选一未定；复现配方 = 同代际首刷后观察
    boot 时长与 `last reboot`/pstore；复现则最小 DTS 二分（tx/va 节点为候选面）。
    非阻塞：后续 r164-r174 多次双腿升级未再复现。
+15. **meizu20-tools 其余灯效丝滑化与省 CPU 待办（2026-12-09）**：`breath` v14（全环 6× 微步+伽马 $u^2$）与 `breath2` v2（180° 反相 3× 微步+伽马 $u^2$）已升级上机（`meizu20-tools` `f870fba`）；`chase`/`alternate`/`random`/`dice` 为离散开关语义无需微步升级。留存待办：①`flow`（彗星 `{3,2,1,0,0,0}` 60ms/步）可在相邻灯位间加 2~3 帧亮度插值实现连续滑行彗星；②`eff_alternate.c` 仍在用 `sleep_spin()`（100% 占单核空转），改 `sleep_hybrid()` 或统一升级为 `clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME)` 可将运行态 CPU 占用从 ~7% 进一步压至 <1%。
