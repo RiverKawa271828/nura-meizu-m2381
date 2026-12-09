@@ -51,7 +51,7 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
 方法论]；其余已收官卡 ✅ 归档 docs/archive/；GN5 出帧调研无卡——随下轮立项再立）
 ```
 
-## ▶ 下会话入口（2026-12-09 更新：①开机提速+功耗软配置 ✅ 收官，②cmdline 早期功耗锁+ASPM+SY7808 渐变引擎 ✅ 收官，暂不推送）
+## ▶ 下会话入口（2026-12-09 更新：①开机提速+功耗软配置 ✅ 收官，②cmdline 早期功耗锁+ASPM+SY7808 渐变引擎 ✅ 收官，③r184 发布轮进行中：tools r51 已正式发 + pmaports bump 已推 + 云端构建已触发[run 48302667634]，等 CI → 资产验收 → 公网发布 = 用户拍板）
 
 1. **✅ 已收官（2026-12-09 凌晨，device r108-r113 + libcamera r3 上机全绿）**：
    - **开机提速 ✅**：桌面 **2m38.3s → 26.4s**（graphical.target）；`cell-mm-rescue` 后台化 + sim-missing 早退 + qrtr-wait 摘 `systemd-udev-settle`。
@@ -62,12 +62,12 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
    - **拔线零触点功耗窗定谳 ✅**：三锁全摘后灭屏待机 **575.8mW (33mAh) → 501.5mW (29.00mAh/900s，−74.3mW / −12.9%)**；PCIe ASPM `powersupersave` 实测 **501.1mW (29.00mAh)** 与 `default`（WCN7850 link 六格 L0s/L1/L1.1/L1.2 已全开）零增量差，维持 `default`。**计量第 4 陷阱实锤**：宿主 10s 周期 SSH 轮询注水 +107mW（608.2mW/35mAh），功耗窗须设备侧 `systemd-run` 自治 + 宿主全程静默单次收数（已补入 battmgr-power-meter-traps）。
    - **SY7808 双拼车 ✅**：①`fd58d6a5d2d1` 修 probe `device_for_each_child_node` 二次 put 致每 boot `OF: ERROR of_node_put` underflow（实测清零，0.93s 后 `dmesg --level=err` 空）②`399afd077d13`+`198938488d30` 加 `/sys/class/leds/white:flash_{1,2}/ramp_ms`（默认 0=原行为，上限 10000ms，**3× 三通道微步细分 + 对称伽马 $u^2$ 曲线** + 寄存器差量缓存，hrtimer 仅过渡期跑、稳态亮/灭 `/proc/timer_list` 实测归 0，`devm` LIFO 清理兼容 `meizu20-tools` `rmmod/modprobe`）；双腿上机 `#185` + `recovery_a` 读回 `22ebd474` 命中 + 用户 `0ms/1200ms/500ms` 眼判通过。
    - 留存可选评估：**`CONFIG_BTRFS_FS=m` 用户明示保留不可裁**；`xfs.ko.zst`（713 KiB）未动，按需后续评估。
-3. **待用户开推送窗口的本地提交（当前均未 push）**：
-   - `linux-mobile-ports` (`meizu20-t4b` @ `198938488d30`：`7ec2504bbc92` 补 `<linux/gpio/consumer.h>` + `fd58d6a5d2d1` 修 `of_node_put` + `399afd077d13`/`198938488d30` sy7808 `ramp_ms` 3×微步/伽马 $u^2$，Marathon 拉新 config 时**必同步**)
-   - `pmaports` (`meizu20` @ `b88bf72`：device r108-r113 + temp/libcamera r3 + linux r183-r184；推送显式用 `github` remote SSH)
-   - `nura-meizu-m2381` (`master`：镜像回切 dl-cdn + r112/r113 + 本轮 r184/v136 定版三写)
-   - `meizu20-tools` (`master` @ `f870fba`：`5d7d0ae` r51b GUI + `f870fba` `breath` v14 6×微步/`breath2` v2 3×微步+伽马 $u^2$+`sleep_hybrid`；两件均已 sideload 上机并留 `.r50-orig` 备份，等 push 窗口跑 `script/release.sh` 正式发 r51 覆写)
-   - 另记：下一步队列 = 用户点名（候补池顺位头 = 相机残面 / GNSS 0xe6 / 推送与发布窗口）。
+3. **🚧 发布轮进行中（2026-12-09 发布窗已开，CI run `48302667634` = r184）**：
+   - 推送清账 ✅：触发前实测四仓远端全同本地 tip（linux `198938488d30` / pmaports `b88bf72` / nura `baf0cb2` / tools `f870fba`）；本轮新增 = tools tag `v0.2.0-r51` + pmaports `2a7b2db`（tools APKBUILD bump）。
+   - **tools r51 正式发布 ✅**：release.sh 一条龙 v0.2.0-r51（Release 已公开 + tarball `a607abbe` 与 pmaports 钉对拍全等；checksum 步轮询竞态无害——宿主单元晚到但成功，end-state 已验证）。
+   - **fw r5 种子草稿通道 ✅**：fw APKBUILD r5 sha512（`507b6119`）≠ r131 资产（r4 期料 `97d7b489`）→ 按 workflow 设计建 `seed-fw-r5` 草稿（79MB 字节对拍全等）+ `fw_seed_tag` 传入；**CI 成功后删种子草稿**。
+   - 待办：CI 完成 → 草稿 r184 资产验收（字节数对拍 + SHA256SUMS）→ **公网发布 = 用户拍板**；草稿中途被杀 = 公网不可见（r80 教训，安全）。
+   - 另记：下一步队列 = 用户点名（候补池顺位头 = 相机残面 / GNSS 0xe6）。
 
 ### 既留存议题（12-07 GNSS/SV 块解 + 候补池）
 
@@ -85,7 +85,7 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
   170609→14→19→24 恰 5s 步进），12s staleness 下不可能闪断；pre-reboot 闪断形状
   = 当时 refresh 30s 属性 × 12s staleness 失配，**重启已自愈**；防复发 = GPS 开启
   路径 `SetGpsRefreshRate` 钉 ≤5s（GUI GnssCtl 一行，候补小件）。
-- **④ GUI 位置显示已复活 ✅（12-07）**：用户重启应用后全链通（`poll nmea_len 71 fresh true valid true age_ms 2003`）；旧实例楔死（今晚 MM churn 所致）+ 历债 UX = **页面关闭即 applyGps(false) 关引擎 → 每次开页 = 引擎冷启**（窗边分钟级空窗，「几乎没见过数据」的主因）。**在机 /usr/bin/ringlight-gui = r51b sideload**（仓 5d7d0ae：autobind 修复 + 日志全静音[gnss-dbg 摘除 + svqmi TLV 遍历/blk0 摘除] + **关页不停引擎**[sticky 开关语义，冷启历债根治] + **SetGpsRefreshRate(5) 每次开钉**[busctl 实证 30s→5s ✓]；GGA 卫星总数行 QML 既有；原件备份 `.r50-orig`；audit 24 全绿 12-07）——**r51 正式发布（release.sh + tag）= push 窗口待用户**，届时自然覆盖 sideload。**分星座拆解 = 候补心情点名制**（北斗之问已在协议层回答：0xe6 块 svid 34/36 高仰角强 SNR；GUI 现在就在收 0x24 流——真要拆解时最便宜路径 = svqmi.c 直接解活流，不碰 MM）。
+- **④ GUI 位置显示已复活 ✅（12-07）**：用户重启应用后全链通（`poll nmea_len 71 fresh true valid true age_ms 2003`）；旧实例楔死（今晚 MM churn 所致）+ 历债 UX = **页面关闭即 applyGps(false) 关引擎 → 每次开页 = 引擎冷启**（窗边分钟级空窗，「几乎没见过数据」的主因）。**在机 /usr/bin/ringlight-gui = r51b sideload**（仓 5d7d0ae：autobind 修复 + 日志全静音[gnss-dbg 摘除 + svqmi TLV 遍历/blk0 摘除] + **关页不停引擎**[sticky 开关语义，冷启历债根治] + **SetGpsRefreshRate(5) 每次开钉**[busctl 实证 30s→5s ✓]；GGA 卫星总数行 QML 既有；原件备份 `.r50-orig`；audit 24 全绿 12-07）——**r51 正式发布 ✅（12-09 release.sh 一条龙 v0.2.0-r51 + pmaports bump r51）**，在机 r51b sideload 由下轮 apk 腿自然覆盖。**分星座拆解 = 候补心情点名制**（北斗之问已在协议层回答：0xe6 块 svid 34/36 高仰角强 SNR；GUI 现在就在收 0x24 流——真要拆解时最便宜路径 = svqmi.c 直接解活流，不碰 MM）。
 - ⚠**坑册新条 = LOC 会话 churn/SIGKILL 可楔死 modem QMI 面**（qrtr0 十连超时 →
   MM 标 modem invalid → 全服务失联；恢复 = 整机重启；modem 实验纪律 = 温和会话
   生命周期 + MM 停机前先想清楚）。重启后 Location enable 不持久（gps-raw/nmea
