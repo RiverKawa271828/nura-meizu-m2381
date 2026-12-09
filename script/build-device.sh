@@ -91,6 +91,19 @@ else
 	"$PIN_PMB_WRAPPER" build --arch aarch64 libcamera
 fi
 
+echo "[2d/4] modemmanager fork 预编（同 #11 坑：arch=\"all\" 第四件）"
+# 2026-12-09 实锤（r184 云构建 run 48305564348）：temp/modemmanager r2
+# （AFW 补丁，1.25.95_git20261130，arch="all"）12-07 起进 device 依赖闭包，
+# CI 冷包仓必须现编 → 队列把它 autodetect 成宿主原生 → native 求
+# gcc-x86_64 →「unable to select packages」退出码 2（本地能过 = 本地包仓
+# 已有 12-07 显式编好的 r2 apk，队列免编——同族坑第 4 例）。显式
+# --arch aarch64 预编即绕。
+if compgen -G "$APK_DIR/modemmanager-*" > /dev/null; then
+	echo "    已有 apk，跳过"
+else
+	"$PIN_PMB_WRAPPER" build --arch aarch64 modemmanager
+fi
+
 echo "[3/4] build device"
 "$PIN_PMB_WRAPPER" build "$PKG_DEVICE" --force
 
