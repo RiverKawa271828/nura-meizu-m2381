@@ -268,6 +268,13 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
     workflow pmos remote 与 pmbootstrap clone URL 全换新域（两 URL 实测在线）
     + 本地 pmaports 补 `nura` remote（新域）供未来本机升级免疫。凡官方改名
     升级，先想到 work_version + remote URL 清单双漂移。
+    ⑤ **补丁文件 CRLF 被文本规范化吃掉**（2026-12-09 run 48320962896 实锤）：
+    `.gitattributes` 的 `text=auto` 把 Mu_Basecore 构建期补丁 blob 规范成 LF，
+    EDK2 CRLF 源上下文失配 → 冷 checkout `git apply` 双败；本地 worktree 陈旧
+    CRLF 字节掩护正打路径（假绿）。修 = `*.patch -text` + 补丁原始字节重入库
+    （须 `git add --renormalize`）+ 补丁循环 `--ignore-whitespace` 兜底 + 败时
+    显形 git 态。判 CI 类问题一律 pristine worktree + 索引 blob 模拟，勿信
+    本地文件字节。
     ▶ **发布窗（2026-12-09 用户拍板开启）：r184 云构建进行中**（tools r51 正式发
     + pmaports bump `2a7b2db` + fw r5 种子草稿通道 `seed-fw-r5`[CI 成功后删]；
     产出 = DRAFT r184，公网发布 = 用户拍板）。⚠11-29 旧门「前摄 GD2 解决 =
