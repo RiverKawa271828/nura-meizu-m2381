@@ -62,11 +62,12 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
    - **拔线零触点功耗窗定谳 ✅**：三锁全摘后灭屏待机 **575.8mW (33mAh) → 501.5mW (29.00mAh/900s，−74.3mW / −12.9%)**；PCIe ASPM `powersupersave` 实测 **501.1mW (29.00mAh)** 与 `default`（WCN7850 link 六格 L0s/L1/L1.1/L1.2 已全开）零增量差，维持 `default`。**计量第 4 陷阱实锤**：宿主 10s 周期 SSH 轮询注水 +107mW（608.2mW/35mAh），功耗窗须设备侧 `systemd-run` 自治 + 宿主全程静默单次收数（已补入 battmgr-power-meter-traps）。
    - **SY7808 双拼车 ✅**：①`fd58d6a5d2d1` 修 probe `device_for_each_child_node` 二次 put 致每 boot `OF: ERROR of_node_put` underflow（实测清零，0.93s 后 `dmesg --level=err` 空）②`399afd077d13`+`198938488d30` 加 `/sys/class/leds/white:flash_{1,2}/ramp_ms`（默认 0=原行为，上限 10000ms，**3× 三通道微步细分 + 对称伽马 $u^2$ 曲线** + 寄存器差量缓存，hrtimer 仅过渡期跑、稳态亮/灭 `/proc/timer_list` 实测归 0，`devm` LIFO 清理兼容 `meizu20-tools` `rmmod/modprobe`）；双腿上机 `#185` + `recovery_a` 读回 `22ebd474` 命中 + 用户 `0ms/1200ms/500ms` 眼判通过。
    - 留存可选评估：**`CONFIG_BTRFS_FS=m` 用户明示保留不可裁**；`xfs.ko.zst`（713 KiB）未动，按需后续评估。
-3. **🚧 发布轮进行中（2026-12-09 发布窗已开，CI run `48302667634` = r184）**：
-   - 推送清账 ✅：触发前实测四仓远端全同本地 tip（linux `198938488d30` / pmaports `b88bf72` / nura `baf0cb2` / tools `f870fba`）；本轮新增 = tools tag `v0.2.0-r51` + pmaports `2a7b2db`（tools APKBUILD bump）。
-   - **tools r51 正式发布 ✅**：release.sh 一条龙 v0.2.0-r51（Release 已公开 + tarball `a607abbe` 与 pmaports 钉对拍全等；checksum 步轮询竞态无害——宿主单元晚到但成功，end-state 已验证）。
-   - **fw r5 种子草稿通道 ✅**：fw APKBUILD r5 sha512（`507b6119`）≠ r131 资产（r4 期料 `97d7b489`）→ 按 workflow 设计建 `seed-fw-r5` 草稿（79MB 字节对拍全等）+ `fw_seed_tag` 传入；**CI 成功后删种子草稿**。
-   - 待办：CI 完成 → 草稿 r184 资产验收（字节数对拍 + SHA256SUMS）→ **公网发布 = 用户拍板**；草稿中途被杀 = 公网不可见（r80 教训，安全）。
+3. **✅ DRAFT r184 落袋（2026-12-09/10 发布窗；CI run `48343888300` 六跑通关，公网发布 = 用户拍板）**：
+   - 通关之路 = 连修五层环境/打包雷（详见规则 10④⑤ + ①四处预编 + workflow 注记）：①pmbootstrap work_version 8→9 ②官方域名 postmarketos.org→nura.eco（workflow + setup.sh + 本地 pmaports 补 `nura` remote）③modemmanager r2 补预编（arch=all 第 4 件）④Mu 补丁 CRLF 被 text=auto 吃掉（`*.patch -text` + renormalize + `--ignore-whitespace`）⑤staging 步 `$UP` 未定义（r156 化石，升级包目录从未实跑过）。
+   - 推送清账 ✅：tools tag `v0.2.0-r51` + pmaports `2a7b2db`（tools r51 bump）+ nura 修复链 `ad2e15d…8b8d980`。
+   - **tools r51 正式发布 ✅**：release.sh 一条龙 v0.2.0-r51（tarball `a607abbe` 与 pmaports 钉对拍全等；checksum 步轮询竞态无害，end-state 已验证）。
+   - **fw r5 种子草稿通道 ✅ 已闭环**：`seed-fw-r5` 草稿（79MB 字节对拍全等）→ CI 取料 → 用毕已删。
+   - **DRAFT r184 资产 9 件**（CI 内建字节数对拍全过 + mu 镜像 sha256 独立抽验 OK）：mu-r184-cc32bfb8 + esp-recovery-v136 + linux r184 apk + device r113 + fw r5 tarball + 双 UI rootfs（plasma 1.21GB / phosh 1.16GB）+ upgrade-r184.zip（82MB 含 UPGRADE.md）+ SHA256SUMS。**公网发布 = 用户 Releases 页拍板**；⚠11-29 旧门「前摄 GD2 解决 = 发布必要条件」仍开放未决，发布前与用户对齐。
    - 另记：下一步队列 = 用户点名（候补池顺位头 = 相机残面 / GNSS 0xe6）。
 
 ### 既留存议题（12-07 GNSS/SV 块解 + 候补池）
