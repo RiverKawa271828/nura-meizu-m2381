@@ -258,11 +258,14 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
     `build-device.sh [0/4]` 悬空链接检查（1 秒判死）。
     ③ **clone 步必须带重试**：GitHub 侧偶发挂死（同一 commit 上轮 4 min 通、
     本轮 480 s 卡满 exit 124）。现 = 3×300s + 20s 间隔 + 失败清目标目录。
-    ④ **pmbootstrap work_version 种子随上游漂移**（2026-12-09 run 48302667634
-    实锤）：CI 拉最新 master（3.13.0 要 work_version 9，旧 seed=8）→ 弹交互
-    问句 → 无 stdin EOFError 炸 Kernel 步。修 = seed 数字跟随 CI 警告目标值
-    （v9 迁移仅 = pmaports remote 改名连带 gitlab.postmarketos.org →
-    gitlab.nura.eco，旧域暂靠重定向；Host deps clone URL 挂了先想到改名）。
+    ④ **pmbootstrap 上游「改名」双漂移**（2026-12-09 run 48302667634 +
+    48304114659 两连实锤）：CI 拉最新 master 撞两件——(a) 3.13.0 要
+    work_version 9（旧 seed=8）→ 交互问句 EOFError；修 = seed 数字跟随 CI
+    警告目标值。(b) 3.13.0 按新官方域 gitlab.nura.eco/nura/pmaports.git 解析
+    pmaports remote 名，旧域 postmarketos.org 匹配不上 → RuntimeError；修 =
+    workflow pmos remote 与 pmbootstrap clone URL 全换新域（两 URL 实测在线）
+    + 本地 pmaports 补 `nura` remote（新域）供未来本机升级免疫。凡官方改名
+    升级，先想到 work_version + remote URL 清单双漂移。
     ▶ **发布窗（2026-12-09 用户拍板开启）：r184 云构建进行中**（tools r51 正式发
     + pmaports bump `2a7b2db` + fw r5 种子草稿通道 `seed-fw-r5`[CI 成功后删]；
     产出 = DRAFT r184，公网发布 = 用户拍板）。⚠11-29 旧门「前摄 GD2 解决 =
