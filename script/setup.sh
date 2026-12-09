@@ -34,11 +34,11 @@ if [ "${1:-}" = "--clone" ]; then
 		git -C "$PIN_MU_DIR" submodule update --init --recursive
 		echo "  ✓ Mu submodules（Binaries → $PIN_MU_BINARIES_GIT）"
 	fi
-	# pmbootstrap = 官方工具（gitlab.postmarketos.org），拉到钉子位供 wrapper 优先使用；
+	# pmbootstrap = 官方工具（gitlab.nura.eco，2026-12-09 官方改名），拉到钉子位供 wrapper 优先使用；
 	# 已有树内 checkout 或 PATH 安装（pipx/pip）则跳过
 	if [ ! -f "$PMB_CHECKOUT/pmbootstrap.py" ] && ! command -v pmbootstrap >/dev/null 2>&1; then
-		git clone -q --depth 1 https://gitlab.postmarketos.org/postmarketOS/pmbootstrap.git "$PMB_CHECKOUT" \
-			|| nura_die "pmbootstrap clone 失败：gitlab.postmarketos.org 不可达？"
+		git clone -q --depth 1 https://gitlab.nura.eco/nura/pmbootstrap.git "$PMB_CHECKOUT" \
+			|| nura_die "pmbootstrap clone 失败：gitlab.nura.eco 不可达？"
 		echo "  ✓ pmbootstrap → $PMB_CHECKOUT"
 	fi
 	# wrapper/tools 不在 clone 面：已收编本仓（script/ tools/）；

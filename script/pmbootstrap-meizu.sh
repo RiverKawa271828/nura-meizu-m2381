@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # pmbootstrap wrapper — Meizu 20 port（公开收编版；源头 = 私有工作区同名脚本）
 #
-# 组合三件东西跑官方 pmbootstrap（gitlab.postmarketos.org/postmarketOS/pmbootstrap）：
+# 组合三件东西跑官方 pmbootstrap（gitlab.nura.eco/nura/pmbootstrap）：
 #   -c script/pmbootstrap-meizu.cfg   设备/桌面选择（本仓收编）
 #   -p $PIN_PMAPORTS                  我们的 pmaports（device/downstream 三包）
 #   -w $PMB_WORK                      work dir（chroot/缓存/本地包仓）
