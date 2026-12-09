@@ -37,7 +37,7 @@ PIN_PMAPORTS_GIT="https://github.com/RiverKawa271828/pmaports"               # �
 PIN_MEIZU20_TOOLS_GIT="https://github.com/RiverKawa271828/meizu20-tools"     # 机型工具独立仓（12-06 拆仓方案 C；master；发布 = script/release.sh 一条龙 tag+Release tarball）
 
 # ---- Release（Phase-2；setup.sh --fetch-release 按此拉现役件/锚三件）----
-PIN_RELEASE_BASE="https://github.com/RiverKawa271828/nura-meizu-m2381/releases/download/r131"  # 发布面（2026-11-24 r131 上线 = 8 件制含**双 UI rootfs**（plasma-mobile b18a6be1 / phosh fcd6c662，11-22 用户拍板「两个都传，以后默认 plasma」）+ mu f51b3b09 + ESP v90 gz 037c8dfb（CI 同号异字节，在机本地件 = 3de0b018 裸 6efc31e0）+ fw r4 tarball 97d7b489 + linux r131 apk 7156e527 + upgrade-r131.zip 2ee9d1d7；CI run 45225314330；r91 = 上一个发布面（phosh 单 UI），r87/r84 再前，r80 = plasma 末版存档；r72 半截流教训在册：大件上传验收 = gzip -t + 资产字节数逐件对拍[CI 内建]，本地抽验 mu/ESP sha256 实过]）
+PIN_RELEASE_BASE="https://github.com/RiverKawa271828/nura-meizu-m2381/releases/download/r184"  # 发布面（2026-12-10 r184 上线 = 8 件制：双 UI rootfs[plasma-mobile 3bdef7de / phosh bb202cd3] + mu cc32bfb8 + ESP v136 gz c92ea6e0 + fw tarball 97d7b489[与 r131 期字节全同：r5 的 spk/rcv txt 是独立 source 件，tarball 未重打] + linux r184 apk 8cf7701b + upgrade-r184.zip e27c773b；CI run 48343888300 六跑通关，tag r184→501db0a；r131 = 上一发布面；fw tarball 与现役 APKBUILD sha512 507b6119 同件（双算法哈希），下轮 CI 免种子草稿；大件上传验收 = gzip -t + 资产字节数逐件对拍[CI 内建]，发布真值 = SHA256SUMS]）
 
 # ---- 包身份 ----
 PKGVER="7.3.0_rc6"

@@ -51,7 +51,7 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
 方法论]；其余已收官卡 ✅ 归档 docs/archive/；GN5 出帧调研无卡——随下轮立项再立）
 ```
 
-## ▶ 下会话入口（2026-12-09 更新：①开机提速+功耗软配置 ✅ 收官，②cmdline 早期功耗锁+ASPM+SY7808 渐变引擎 ✅ 收官，③r184 发布轮进行中：tools r51 已正式发 + pmaports bump 已推 + 云端构建已触发[run 48302667634]，等 CI → 资产验收 → 公网发布 = 用户拍板）
+## ▶ 下会话入口（2026-12-10 更新：①开机提速+功耗软配置 ✅ 收官，②cmdline 早期功耗锁+ASPM+SY7808 渐变引擎 ✅ 收官，③r184 发布轮 ✅ 收官：CI 六跑通关 + **r184 已公网发布上线**[PIN_RELEASE_BASE 已切 r184，下轮 CI 免种子]）
 
 1. **✅ 已收官（2026-12-09 凌晨，device r108-r113 + libcamera r3 上机全绿）**：
    - **开机提速 ✅**：桌面 **2m38.3s → 26.4s**（graphical.target）；`cell-mm-rescue` 后台化 + sim-missing 早退 + qrtr-wait 摘 `systemd-udev-settle`。
@@ -62,12 +62,12 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
    - **拔线零触点功耗窗定谳 ✅**：三锁全摘后灭屏待机 **575.8mW (33mAh) → 501.5mW (29.00mAh/900s，−74.3mW / −12.9%)**；PCIe ASPM `powersupersave` 实测 **501.1mW (29.00mAh)** 与 `default`（WCN7850 link 六格 L0s/L1/L1.1/L1.2 已全开）零增量差，维持 `default`。**计量第 4 陷阱实锤**：宿主 10s 周期 SSH 轮询注水 +107mW（608.2mW/35mAh），功耗窗须设备侧 `systemd-run` 自治 + 宿主全程静默单次收数（已补入 battmgr-power-meter-traps）。
    - **SY7808 双拼车 ✅**：①`fd58d6a5d2d1` 修 probe `device_for_each_child_node` 二次 put 致每 boot `OF: ERROR of_node_put` underflow（实测清零，0.93s 后 `dmesg --level=err` 空）②`399afd077d13`+`198938488d30` 加 `/sys/class/leds/white:flash_{1,2}/ramp_ms`（默认 0=原行为，上限 10000ms，**3× 三通道微步细分 + 对称伽马 $u^2$ 曲线** + 寄存器差量缓存，hrtimer 仅过渡期跑、稳态亮/灭 `/proc/timer_list` 实测归 0，`devm` LIFO 清理兼容 `meizu20-tools` `rmmod/modprobe`）；双腿上机 `#185` + `recovery_a` 读回 `22ebd474` 命中 + 用户 `0ms/1200ms/500ms` 眼判通过。
    - 留存可选评估：**`CONFIG_BTRFS_FS=m` 用户明示保留不可裁**；`xfs.ko.zst`（713 KiB）未动，按需后续评估。
-3. **✅ DRAFT r184 落袋（2026-12-09/10 发布窗；CI run `48343888300` 六跑通关，公网发布 = 用户拍板）**：
+3. **✅ r184 发布轮收官（2026-12-09/10；CI run `48343888300` 六跑通关，r184 已公网发布上线）**：
    - 通关之路 = 连修五层环境/打包雷（详见规则 10④⑤ + ①四处预编 + workflow 注记）：①pmbootstrap work_version 8→9 ②官方域名 postmarketos.org→nura.eco（workflow + setup.sh + 本地 pmaports 补 `nura` remote）③modemmanager r2 补预编（arch=all 第 4 件）④Mu 补丁 CRLF 被 text=auto 吃掉（`*.patch -text` + renormalize + `--ignore-whitespace`）⑤staging 步 `$UP` 未定义（r156 化石，升级包目录从未实跑过）。
-   - 推送清账 ✅：tools tag `v0.2.0-r51` + pmaports `2a7b2db`（tools r51 bump）+ nura 修复链 `ad2e15d…8b8d980`。
+   - 推送清账 ✅：tools tag `v0.2.0-r51` + pmaports `2a7b2db`（tools r51 bump）+ nura 修复链 `ad2e15d…501db0a`。
    - **tools r51 正式发布 ✅**：release.sh 一条龙 v0.2.0-r51（tarball `a607abbe` 与 pmaports 钉对拍全等；checksum 步轮询竞态无害，end-state 已验证）。
-   - **fw r5 种子草稿通道 ✅ 已闭环**：`seed-fw-r5` 草稿（79MB 字节对拍全等）→ CI 取料 → 用毕已删。
-   - **DRAFT r184 资产 9 件**（CI 内建字节数对拍全过 + mu 镜像 sha256 独立抽验 OK）：mu-r184-cc32bfb8 + esp-recovery-v136 + linux r184 apk + device r113 + fw r5 tarball + 双 UI rootfs（plasma 1.21GB / phosh 1.16GB）+ upgrade-r184.zip（82MB 含 UPGRADE.md）+ SHA256SUMS。**公网发布 = 用户 Releases 页拍板**；⚠11-29 旧门「前摄 GD2 解决 = 发布必要条件」仍开放未决，发布前与用户对齐。
+   - **fw 种子草稿通道 ✅ 已闭环 + 理由修正**：`seed-fw-r5` 草稿用毕已删；⚠事后实锤 **97d7b489(sha256) 与 APKBUILD 507b6119(sha512) = 同一文件双算法哈希**——r131 资产本就满足 sha512（tarball 自 r131 未重打，r5 的 spk/rcv txt 是独立 source 件），种子实为冗余（无害，通道验证价值）；当时只对了哈希前缀未拉真件对拍 = 教训入册。
+   - **r184 已公网发布 ✅（2026-12-10 用户拍板，GD2 门一并明示放行）**：8 件资产（mu cc32bfb8 + ESP v136 + linux r184 apk + 双 UI rootfs plasma `3bdef7de`/phosh `bb202cd3` + fw tarball + upgrade-r184.zip + SHA256SUMS）；tag r184→`501db0a`；PIN_RELEASE_BASE 已切 r184；MAIFEST/镜像回切 dl-cdn 注记同轮更新。
    - 另记：下一步队列 = 用户点名（候补池顺位头 = 相机残面 / GNSS 0xe6）。
 
 ### 既留存议题（12-07 GNSS/SV 块解 + 候补池）
