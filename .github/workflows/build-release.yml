@@ -144,8 +144,13 @@ jobs:
             pmos main:refs/remotes/pmos/main 2>/dev/null || echo "(i) 官方 fetch 失败/超时，用 fork 快照"
           git -C "$NURA_PMAPORTS_DIR" update-ref refs/remotes/pmos/main refs/remotes/origin/main 2>/dev/null || true
           mkdir -p "$NURA_PMB_WORK"
-          echo 8 > "$NURA_PMB_WORK/version"   # pmb/config/__init__.py work_version
-          echo "work dir seeded: $NURA_PMB_WORK (version 8)"
+          # work_version 随 pmbootstrap master 漂移：3.13.0 起 = 9（v9 迁移仅改
+          # pmaports remote URL gitlab.postmarketos.org→gitlab.nura.eco；CI 无
+          # 此状态可迁，seed 直接钉当前值免交互问句——run 48302667634 实锤
+          # 3.13.0 对 seed=8 弹「Continue? (y/n)」→ EOFError。跟进 = CI 报
+          # migration 警告时把此数字改成警告里的目标值。
+          echo 9 > "$NURA_PMB_WORK/version"
+          echo "work dir seeded: $NURA_PMB_WORK (version 9)"
 
       - name: Firmware tarball from Release → pmaports package dir
         env:
