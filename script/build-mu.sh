@@ -37,12 +37,18 @@ BASECORE="$PIN_MU_DIR/Mu_Basecore"
 shopt -s nullglob
 for p in "$NURA_ROOT"/tools/mu-patches/*.patch; do
 	name="$(basename "$p")"
-	if git -C "$BASECORE" apply --check --reverse "$p" >/dev/null 2>&1; then
+	# --ignore-whitespace = CRLF/LF 混排兜底（EDK2 源 CRLF，补丁经文本规范化
+	# 或跨平台流转可能丢 CR；行内容真漂移仍会双败进 FATAL）。败时显形 git 态
+	# （勿 >/dev/null 自瞎：12-09 run 48320962896 因错误被吞多烧一轮定位）。
+	if git -C "$BASECORE" apply --check --ignore-whitespace --reverse "$p" >/dev/null 2>&1; then
 		echo "    已在: $name"
-	elif git -C "$BASECORE" apply --check "$p" >/dev/null 2>&1; then
-		git -C "$BASECORE" apply "$p"
+	elif git -C "$BASECORE" apply --check --ignore-whitespace "$p" >/dev/null 2>&1; then
+		git -C "$BASECORE" apply --ignore-whitespace "$p"
 		echo "    已应用: $name"
 	else
+		echo "    ✗ $p 正反双败，git 态："
+		git -C "$BASECORE" log --oneline -1
+		git -C "$BASECORE" apply --check --ignore-whitespace "$p" || true
 		nura_die "Mu_Basecore 补丁无法应用（上游漂移？）: $p"
 	fi
 done

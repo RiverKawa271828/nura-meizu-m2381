@@ -1,6 +1,12 @@
 # 统一换行 + 二进制识别（避免 diff 噪音与平台换行漂移）
 * text=auto eol=lf
 
+# 补丁文件逐字节保真（★勿让 text=auto 吃掉：EDK2 源 = CRLF，补丁上下文行
+# 带 CR 才能正打命中；text=auto 会把入库 blob 规范成纯 LF → 冷 checkout 上
+# git apply 双败。12-09 run 48320962896 实锤：本地 worktree 陈旧 CRLF 字节
+# 掩护了正打路径，CI 全新 LF checkout 必炸）
+*.patch -text
+
 # 交付件 / 固件 / 拓扑等二进制
 *.img binary
 *.img.gz binary
