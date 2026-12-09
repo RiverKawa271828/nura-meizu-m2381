@@ -359,6 +359,8 @@ jobs:
           cp -v "$MU_IMG" "$ESP_GZ" "$FW_TB" "$LIN_APK" "$STAGE/"
 
           # 升级包 = linux apk + ESP gz（+ 未随任何 Release 发布过的 device/fw apk）+ UPGRADE.md 抄本
+          UP="$STAGE/upgrade-$TAG"; mkdir -p "$UP"   # ★r156 轮遗漏：$UP 从未定义
+          if [ -f docs/UPGRADE.md ]; then cp docs/UPGRADE.md "$UP/"; fi   # set -u 下裸 && 会误杀
           # 2026-11-29 判据修正：原「相对 config.sh 现役钉」在「机上已升但从未随
           # Release 发布」时漏件——device r90（torch-mirror，手电接线）即此形态：
           # r131 只把 r63 烤进 rootfs 且无 device apk 资产 ⇒ 旧口径 90>90 为假，
