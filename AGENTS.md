@@ -250,8 +250,10 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
     ① **新 arch="all" 依赖 = 必炸**：pmbootstrap 依赖排队不传 arch ⇒ arch=all 被
     autodetect 成宿主原生 → native 求 `gcc-<native arch>`（x86_64 仓无此包）→
     `unable to select packages` rc=2。**新增 arch=all 本地依赖必须在
-    `build-device.sh` 显式 `--arch aarch64` 预编**（现役三处：hexagonrpcd /
-    iio-sensor-proxy / libcamera；libcamera 是 device r89 加依赖时漏的）。
+    `build-device.sh` 显式 `--arch aarch64` 预编**（现役四处：hexagonrpcd /
+    iio-sensor-proxy / libcamera / modemmanager；libcamera 是 device r89 加
+    依赖时漏的，modemmanager r2 是 12-07 AFW 轮加依赖时漏的[12-09 run
+    48305564348 三连实锤，同族第 4 例]）。
     ② **aport 符号链接 + `**/src/` gitignore = 漏入库**：source= 用 basename
     链接指向 src/*.c 时，新 src 文件忘记 `git add -f` → 本地能编、clone 里悬空
     → `cp -rL: cannot stat` 整轮报废（r11 加 dice/sensor 时两件漏了）。守卫 =
