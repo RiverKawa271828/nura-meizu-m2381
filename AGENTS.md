@@ -258,10 +258,15 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
     `build-device.sh [0/4]` 悬空链接检查（1 秒判死）。
     ③ **clone 步必须带重试**：GitHub 侧偶发挂死（同一 commit 上轮 4 min 通、
     本轮 480 s 卡满 exit 124）。现 = 3×300s + 20s 间隔 + 失败清目标目录。
-    ▶ **发布暂停（2026-11-29 用户拍板：相机线优先，新版以后发；**前摄 GD2 解决 =
-    发布的必要条件**[晚同日明确；非触发——完成后发布时机仍用户拍板]，届时候选 =
-    r157+[含 GN5 出帧+GUI 全链]）**——重发布前置已清（三坑全修 + 推送清账），可直接
-    `gh workflow run build-release.yml`。
+    ④ **pmbootstrap work_version 种子随上游漂移**（2026-12-09 run 48302667634
+    实锤）：CI 拉最新 master（3.13.0 要 work_version 9，旧 seed=8）→ 弹交互
+    问句 → 无 stdin EOFError 炸 Kernel 步。修 = seed 数字跟随 CI 警告目标值
+    （v9 迁移仅 = pmaports remote 改名连带 gitlab.postmarketos.org →
+    gitlab.nura.eco，旧域暂靠重定向；Host deps clone URL 挂了先想到改名）。
+    ▶ **发布窗（2026-12-09 用户拍板开启）：r184 云构建进行中**（tools r51 正式发
+    + pmaports bump `2a7b2db` + fw r5 种子草稿通道 `seed-fw-r5`[CI 成功后删]；
+    产出 = DRAFT r184，公网发布 = 用户拍板）。⚠11-29 旧门「前摄 GD2 解决 =
+    发布必要条件」仍开放未决——公网发布前与用户对齐；GD2 残面在候补池。
 11. **公开仓禁带取证图片/raw（2026-11-29 隐私清洗先例）**：五张相机取证 PNG
     （首光/红盒/GN5×2/GD2 首帧）曾随历史推送流到远端 master + r131 tag——
     「commit 不 push」只管当轮，后续推送窗口会把祖先提交整链带走。已
