@@ -60,6 +60,15 @@
   **Nura 不受影响**（我们是 `postmarketos-mkinitfs 2.12.2`，PAS 正常加载）。
 - 刷机：三件重刷（boot_b `a3f7a426` / recovery_a `22ebd474` / userdata r184 plasma rootfs `3bdef7de`），
   读回对上；`boot_b` 须按镜像字节数读前段（分区 96 MiB、镜像 1.1 MiB，整分区 sha 必不等）。
+- **r115 装机后的验收边界**：装包（`apk add`）之后没有再重启——当前这次开机跑的是与 r115 逐字节相同的
+  `/etc` 临时单元（已删），`/usr/lib` 里的 r115 单元要到下次开机才第一次生效；r115 的音频改动同理
+  （PulseAudio 未重启）。`verify.sh` 本轮未跑（它查的是内核/ESP/DTB 产物，本轮只动设备包）。
+- **一键验收 `device-audit.sh`（须先 `export NURA_WORK=/home/ri/work`，否则沙箱里找不到本地包仓，报一片假 FAIL）**：
+  22 项 PASS，2 项 FAIL，均非本轮改动所致、**均未处理**：
+  1. `modemmanager` 装机 r2、本地仓多出一个 `modemmanager-…-r3.apk`（12-08 07:09，只有主包、无子包），
+     而 pmaports 源码是 r2 ⇒ **孤儿 apk**，本地打 rootfs 时会被版本选举选中；来源不明，我没删。
+  2. 「iio 三子包齐装」缺 `openrc` 子包：r184 发布 rootfs（systemd）本来就不装它；
+     我判断是审计脚本的期望偏严（未进一步验证），可把该项在 systemd 镜像上放宽为 systemd+udev。
 
 ## 5. 登记（已写入 docs/TECH-DEBT.md §二 第 16/17 条）
 
