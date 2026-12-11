@@ -60,7 +60,7 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
    - **麦**：采集 PCM 不收 1 声道、UCM 无声道映射键、PipeWire `[FL NA]` 规则判负；单声道客户端下混实测 **−6.5 dB** → r115 把同一颗麦镜像进 DEC0+DEC1（双单声道，裸 ALSA 两路一致）。DEC 增益现 +6 dB（90/124，上限 +40）**未动**，等语音三档实测。
    - **开机回归（r184 全新装机才暴露）**：`meizu-wowlan.service` 写死 `wlan0` 设备单元，udev 已把网卡改名 `wlp1s0` → 90s 超时拖住 `multi-user`（进桌面 102s）→ r115 摘依赖改有界等 phy0，上机对照 **102.1→36.6s**。残留大头 = `meizu-sensors-barrier` 26s（ADSP 4.4s 已 up，sensor-ready 30s 才到，待查）。
    - **⚠ r184 已发布镜像的全新装机仍带此回归**（rootfs 烤的是 r113）：装 r115 设备包即愈；下个发布轮把 r115 带出去。
-   - 未结：音频面复测（脚本 `tools/audio/dual-mono-verify.sh`，**未实跑过**）/ 麦增益语音三档（`tools/audio/mic-level-probe.sh`）/ 听筒耳判 / **s2idle 唤醒失败一例（用户确认：全新 rootfs 上空闲挂睡后按电源键唤不醒，强制重启；未复现未排除，下轮先于音频复测测 rtcwake 30s + 电源键唤醒）**。
+   - 未结：音频面复测（脚本 `tools/audio/dual-mono-verify.sh`，**未实跑过**）/ 麦增益语音三档（`tools/audio/mic-level-probe.sh`）/ 听筒耳判 / **s2idle 唤醒失败一例（用户确认：全新 rootfs 上空闲挂睡后按电源键唤不醒，强制重启；未查明未复现）。用户 12-12 已在 Plasma 电源管理关掉自动挂睡[`AutoSuspendIdleTimeoutSec=0`，用户级设置、不随包走——全新装机仍会自动挂睡]，日用不再触发 → 降为「重新启用挂睡 / 下个发布面前」的前置项**。
 1. **✅ 已收官（2026-12-09 凌晨，device r108-r113 + libcamera r3 上机全绿）**：
    - **开机提速 ✅**：桌面 **2m38.3s → 26.4s**（graphical.target）；`cell-mm-rescue` 后台化 + sim-missing 早退 + qrtr-wait 摘 `systemd-udev-settle`。
    - **功耗软配置 + cpuidle A/B v3 ✅（r113 终态）**：THP `[madvise]` / uclamp session`min=15`+bg`max=50` / background 钉 A510 drop-in；A/B v3 拔线 15min 窗 menu **575.8mW** 胜 teo **589.9mW** → 维持 menu；zram lz4 判负挂候补（swapoff EINVAL）；刷新率 1Hz/空闲降档并案判负；libcamera r3 砍 qcam/Qt 腿（93 件 qt6 依赖闭包清零）。自动亮度 claim 竞态挂候补；qcom-apm 良性噪声入 MANIFEST。
@@ -160,6 +160,8 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
 
 ### 候补池（开放项唯一活区；小件池细则 = docs/TECH-DEBT.md）
 
+- **功耗方案对标 Marathon（用户 12-12 提点，未立项）**：Marathon 用 doze + 功耗控制，用户称明显比我们省电——**未取证、未量测**。
+  立项时的第一步 = 同条件 A/B（屏灭空闲窗，设备侧 `systemd-run` 自治计量，宿主全静默）；我们自己关掉自动挂睡后的屏灭空闲功耗**也还没有数**。
 - **相机残面（点名制，现顺位头）**：GD2+5E9 GUI 红↔绿互换 + 5E9 CFA 眼判 +
   AE/AWB yaml 四颗同治 + GN5 AF；对拍资源 = m2381 精确 stock camera-kernel
   566 文件已归档。

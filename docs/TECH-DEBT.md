@@ -142,3 +142,6 @@
     下轮首测（先于音频复测）：`rtcwake -m freeze -d /dev/rtc1 -s 30`（RTC 定时唤醒是否有效）+ 灭屏后
     按电源键能否唤醒；历史参照 = 唤醒链 10-09 收官（记忆 meizu20-wakechain-ath12k-platform-reset）、
     `no_console_suspend` 保险件在位（TD-01）。若是全新装机才有的形态，同 §16 归入「开发机状态掩盖」族。
+    **12-12 用户处置**：在 Plasma 电源管理关掉自动挂睡（`powerdevilrc` `AutoSuspendIdleTimeoutSec=0`，用户级、
+    不随包走——**全新装机仍会自动挂睡，本条对发布面仍未解决**）。去掉的条件 = 全新 rootfs 上 RTC 唤醒与
+    电源键唤醒各实测通过一次。
