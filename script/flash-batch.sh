@@ -59,8 +59,8 @@ cat <<EOF
   1) fastboot reboot
   2) 系统起来后（NCM/WiFi 通道）装 apk 双包：
      apk add --allow-untrusted ./linux-…-r${PKGREL}.apk ./device-…apk（主包+子包同装）
-  3) script/readback.sh <boot_b 的 sha> <recovery_a 的 sha>   ← 设备侧 dd 读回对 sha
-     （本机两个 sha: boot_b=${BOOT_SHA:0:8}… recovery_a=${ESP_SHA:0:8}…）
+  3) script/readback.sh <boot_b 的 sha> <recovery_a 的 sha> $(stat -c %s "$BOOTIMG")   ← 设备侧读回对 sha
+     （本机两个 sha: boot_b=${BOOT_SHA:0:8}… recovery_a=${ESP_SHA:0:8}…；boot_b 按镜像字节数读前段）
   4) FLASHING.md §5 首 boot 验收清单
   出事 → 重刷现役件（单腿或三件，FLASHING §6 阶梯）
 EOF

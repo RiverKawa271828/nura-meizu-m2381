@@ -40,8 +40,10 @@ script/          build-kernel / build-device / build-initramfs（管线 initramf
                    rtcwake 显式门[红线 -d /dev/rtc1]，结果落 /var/lib/nura-selfcheck）
                  + pmbootstrap-meizu.sh（wrapper，官方工具组合器）+ 配套 cfg
 tools/           make-esp-recovery.sh + devsh/devpush/devpull（设备通道三件）
+                 + dev-ssh-proxy.py（早启动期 ssh 转发：devshell :23 未监听时用）
                  + abl-re/（启动链逆向复现脚本；配套 docs/BOOT-CHAIN-RE.md）
-                 + audio/（mic-probe.sh 判据探针 + meizu20.m4 生产拓扑 +
+                 + audio/（mic-probe.sh 判据探针 + dual-mono-verify.sh[r115 复测]
+                   + mic-level-probe.sh[麦增益语音三档] + meizu20.m4 生产拓扑 +
                    tplg-build.sh 机侧构建 + MEIZU20-tplg-r98.bin）
 docs/FLASHING.md 刷机教程（每步带验证点）——动手前必读
 docs/PIPELINE.md 构建管线 + Phase-2 发布清单
@@ -51,8 +53,14 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
 方法论]；其余已收官卡 ✅ 归档 docs/archive/；GN5 出帧调研无卡——随下轮立项再立）
 ```
 
-## ▶ 下会话入口（2026-12-10 更新：①开机提速+功耗软配置 ✅ 收官，②cmdline 早期功耗锁+ASPM+SY7808 渐变引擎 ✅ 收官，③r184 发布轮 ✅ 收官：CI 六跑通关 + **r184 已公网发布上线**[PIN_RELEASE_BASE 已切 r184，下轮 CI 免种子]）
+## ▶ 下会话入口（2026-12-12 更新：⓪**音频两项 + 全新装机开机回归 = device r115 进行中[交接点]**，①开机提速+功耗软配置 ✅，②cmdline 早期功耗锁+ASPM+SY7808 ✅，③r184 发布轮 ✅：**r184 已公网发布上线**[PIN_RELEASE_BASE = r184]）
 
+0. **◐ 进行中（2026-12-12 交接点，device r115 已构建+已装机；执行卡 = docs/audio-boot-r115-card-20261212.md，下轮从其 §6 接）**：
+   - **听筒**：UCM `Earpiece` verb 落点 RCV `251/1`，比 Speaker verb 里同一颗 RCV 的 `375/3` **低 37 dB**（Protection/DSP_TX1 本身没问题）→ r115 改到 375/3。
+   - **麦**：采集 PCM 不收 1 声道、UCM 无声道映射键、PipeWire `[FL NA]` 规则判负；单声道客户端下混实测 **−6.5 dB** → r115 把同一颗麦镜像进 DEC0+DEC1（双单声道，裸 ALSA 两路一致）。DEC 增益现 +6 dB（90/124，上限 +40）**未动**，等语音三档实测。
+   - **开机回归（r184 全新装机才暴露）**：`meizu-wowlan.service` 写死 `wlan0` 设备单元，udev 已把网卡改名 `wlp1s0` → 90s 超时拖住 `multi-user`（进桌面 102s）→ r115 摘依赖改有界等 phy0，上机对照 **102.1→36.6s**。残留大头 = `meizu-sensors-barrier` 26s（ADSP 4.4s 已 up，sensor-ready 30s 才到，待查）。
+   - **⚠ r184 已发布镜像的全新装机仍带此回归**（rootfs 烤的是 r113）：装 r115 设备包即愈；下个发布轮把 r115 带出去。
+   - 未结：音频面复测（脚本 `tools/audio/dual-mono-verify.sh`，**未实跑过**）/ 麦增益语音三档（`tools/audio/mic-level-probe.sh`）/ 听筒耳判 / 刷机后首次空闲挂睡无恢复记录一例（原因未定，下轮首测 rtcwake 30s）。
 1. **✅ 已收官（2026-12-09 凌晨，device r108-r113 + libcamera r3 上机全绿）**：
    - **开机提速 ✅**：桌面 **2m38.3s → 26.4s**（graphical.target）；`cell-mm-rescue` 后台化 + sim-missing 早退 + qrtr-wait 摘 `systemd-udev-settle`。
    - **功耗软配置 + cpuidle A/B v3 ✅（r113 终态）**：THP `[madvise]` / uclamp session`min=15`+bg`max=50` / background 钉 A510 drop-in；A/B v3 拔线 15min 窗 menu **575.8mW** 胜 teo **589.9mW** → 维持 menu；zram lz4 判负挂候补（swapoff EINVAL）；刷新率 1Hz/空闲降档并案判负；libcamera r3 砍 qcam/Qt 腿（93 件 qt6 依赖闭包清零）。自动亮度 claim 竞态挂候补；qcom-apm 良性噪声入 MANIFEST。
@@ -93,9 +101,9 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
   要重开）。
 - 之后 = 候补池顺位 = **相机残面**（点名制）。
 
-## 现态（2026-12-09；收官叙事底档 = docs/AGENTS-ARCHIVE-20261206.md）
+## 现态（2026-12-12；收官叙事底档 = docs/AGENTS-ARCHIVE-20261206.md）
 
-- **在机 = #185 + r184（cmdline 摘四项早期功耗锁[拔线灭屏待机 575.8→501.5mW，−74.3mW] + `leds-sy7808.c` 修 `of_node_put()` underflow + sysfs `ramp_ms` 3×微步/伽马 $u^2$ 渐变引擎[稳态 0 唤醒]，fork tip `198938488d30`；继承 r182 SM8550 特化瘦身 26.4 MiB / 355 `.ko.zst`）+ v136（读回 22ebd474 ✓）+ mu-r178-a3f7a426（DTB `95e0d659` 不变）+ device r113（r108 开机提速[桌面 2m38→26.4s] + r109-r113 功耗软配置[THP madvise/menu cpuidle/uclamp session15+bg50/背景钉 A510 drop-in]）+
+- **在机 = #185 + r184（cmdline 摘四项早期功耗锁[拔线灭屏待机 575.8→501.5mW，−74.3mW] + `leds-sy7808.c` 修 `of_node_put()` underflow + sysfs `ramp_ms` 3×微步/伽马 $u^2$ 渐变引擎[稳态 0 唤醒]，fork tip `198938488d30`；继承 r182 SM8550 特化瘦身 26.4 MiB / 355 `.ko.zst`）+ v136（读回 22ebd474 ✓）+ mu-r178-a3f7a426（DTB `95e0d659` 不变）+ **device r115（12-12 装机；12-12 三件重刷：rootfs = r184 全新 plasma 件 `3bdef7de`，读回 boot_b `a3f7a426`[按镜像字节数读前段]/recovery_a `22ebd474` ✓；r115 = 听筒 verb 375/3 + Mic 双单声道 + wowlan 摘 wlan0 依赖[开机 102→36.6s]，音频面复测待下轮）**（前情 r113 = r108 开机提速 + r109-r113 功耗软配置[THP madvise/menu cpuidle/uclamp session15+bg50/背景钉 A510 drop-in]）+
   fw r5 + tools r50（r51b GUI sideload）+ MM 1.25.95_git20261130-r2 +
   libqmi 1.38.0_git20261115 + iio 3.9-r8 + prox-guard active**；failed=0
   （12-09 cmdline 功耗锁+SY7808 渐变轮上机全绿）；机上音频 bin = 原版锚（回程已恢复）。回滚锚 = mu-r173-a4d74857 + ESP v122（次锚 r182+v134）。
@@ -221,7 +229,9 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
 3. **版本单一出处 = 本仓 config.sh + MANIFEST.md**；pmos_linux AGENTS 只留一句话
    级现态——两头详记必漂移；历史战报只进归档/experiment-log，主文档不追记战报。
 4. 产物命名：`mu-r<PKGREL>-<sha8前8>.img` / `esp-recovery-vNN.img`；**#N=pkgrel+1**
-   定律（上机 `uname -v` 直接对）。
+   定律（上机 `uname -v` 直接对）。**读回同层**（12-12 实锤）：`boot_b` 分区
+   96 MiB 而 Mu 镜像 ~1.1 MB，整分区 sha 永远对不上 → `readback.sh` 必须传
+   第三参（镜像字节数）按前段读；设备包 apk 文件名不带 `-aarch64` 后缀。
 5. **红线继承**（全在 FLASHING.md §8）：写分区必须 `--i-am-present`；只碰
    boot_b/recovery_a；xbl/abl/tz/modem/dtbo_b/super/modemst/persist 永不碰；
    刷写时长不算证据，只看 dd 读回；**fastboot 单通道**（两侧刷写必须互斥）。
@@ -329,6 +339,7 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
 
 | 想干什么 | 看哪 |
 |---|---|
+| **进行中执行卡（音频两项[听筒 verb / Mic 双单声道] + 全新装机开机回归；r115 交接点，下轮入口 = §6）** | docs/audio-boot-r115-card-20261212.md |
 | 第一次上手 / 刷机 | README.md → docs/FLASHING.md |
 | 启动链原理 / 镜像组成详解 | docs/DESIGN.md |
 | 启动链逆向深档 / ABL RE / 复现脚本 | docs/BOOT-CHAIN-RE.md + tools/abl-re/（公开面；原始 dump 与 9008 备份私有仓保留，二进制不外发政策见该文 §8） |
@@ -351,6 +362,20 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
 | 出一车产物 | docs/PIPELINE.md + script/ |
 | 查现在该刷哪个版本 | MANIFEST.md（config.sh 为准） |
 | 硬定律 / 战役叙事 / 队列 | 私有工作区仓（未公开）的 AGENTS.md + experiment-log |
+
+## 带话：Marathon-Shell 线（同机不同发行版；共用内核 fork + pmaports 设备包）
+
+- **分工**：他们**拷贝**我们的设备包文件（`HiFi.conf` / 各 unit）进自己的
+  `device-meizu-meizu20-marathon`，不依赖我们的 apk ⇒ 我们改了共用件 = 他们同步。
+  音频两项的回执要点 = docs/audio-boot-r115-card-20261212.md §7（**待 Nura 侧复测
+  通过后再发**）。
+- **内核**：他们未改源码/config（config 与我们逐字节同；源码 = 我们 fork 的 Release
+  tarball），只是用同一输入重编过。
+- **网卡名**：全新装机上两边都是 `wlp1s0`（udev 默认命名）；`wlan0` 只在旧开发机上
+  存在过——他们的单元注释「Nura 用 wlan0」已过时。
+- **他们踩过、我们迟早会踩**：mkinitfs 3.x 起 rootfs 带 `no-firmware.conf` 黑名单
+  `qcom_q6v5_pas`（见 docs/TECH-DEBT.md）。
+- 带话请求 ≠ 推送/发布授权（同下条 steamos 线律）。
 
 ## 带话：steamos-meizu20 线（Debian 兴趣线；回信写回本节或对方仓 AGENTS.md）
 

@@ -129,3 +129,13 @@
    boot 时长与 `last reboot`/pstore；复现则最小 DTS 二分（tx/va 节点为候选面）。
    非阻塞：后续 r164-r174 多次双腿升级未再复现。
 15. **meizu20-tools 其余灯效丝滑化与省 CPU 待办（2026-12-09）**：`breath` v14（全环 6× 微步+伽马 $u^2$）与 `breath2` v2（180° 反相 3× 微步+伽马 $u^2$）已升级上机（`meizu20-tools` `f870fba`）；`chase`/`alternate`/`random`/`dice` 为离散开关语义无需微步升级。留存待办：①`flow`（彗星 `{3,2,1,0,0,0}` 60ms/步）可在相邻灯位间加 2~3 帧亮度插值实现连续滑行彗星；②`eff_alternate.c` 仍在用 `sleep_spin()`（100% 占单核空转），改 `sleep_hybrid()` 或统一升级为 `clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME)` 可将运行态 CPU 占用从 ~7% 进一步压至 <1%。
+16. **mkinitfs 3.x 的 PAS 黑名单会打到我们（2026-12-12，Marathon 线先踩）**：mkinitfs 3.12.9 起
+    `/usr/lib/modprobe.d/no-firmware.conf` 也进 **rootfs**，拉黑 `qcom_q6v5_pas`；udev 按别名
+    加载被静默跳过、`systemd-modules-load` 拒载 deny-listed 项 ⇒ ADSP/mpss/cdsp 全不起。
+    我们现在是 `postmarketos-mkinitfs 2.12.2`（r184 rootfs 实测无此文件，PAS 正常），
+    **升级 mkinitfs 到 3.x 的那个轮次必须同轮处理**。修法二选一（Marathon 用前者）：
+    设备包放空的 `/etc/modprobe.d/no-firmware.conf` 盖住；或 modules-load.d 按名加载。
+17. **刷机后首次空闲挂睡无恢复记录一例（2026-12-12，未定谳）**：r184 三件重刷后首次开机
+    03:56:07 `PM: suspend entry (s2idle)`，此后该 boot 无任何日志，04:14:46 是全新开机
+    （pstore 为空，无 panic 转储）。无法区分「有人长按电源重启」与「挂睡后自复位」。
+    下轮首测 = `rtcwake -m freeze -d /dev/rtc1 -s 30`；若 rtc 唤醒正常则按一次性事件归档。
