@@ -60,7 +60,7 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
    - **麦**：采集 PCM 不收 1 声道、UCM 无声道映射键、PipeWire `[FL NA]` 规则判负；单声道客户端下混实测 **−6.5 dB** → r115 把同一颗麦镜像进 DEC0+DEC1（双单声道，裸 ALSA 两路一致）。DEC 增益现 +6 dB（90/124，上限 +40）**未动**，等语音三档实测。
    - **开机回归（r184 全新装机才暴露）**：`meizu-wowlan.service` 写死 `wlan0` 设备单元，udev 已把网卡改名 `wlp1s0` → 90s 超时拖住 `multi-user`（进桌面 102s）→ r115 摘依赖改有界等 phy0，上机对照 **102.1→36.6s**。残留大头 = `meizu-sensors-barrier` 26s（ADSP 4.4s 已 up，sensor-ready 30s 才到，待查）。
    - **⚠ r184 已发布镜像的全新装机仍带此回归**（rootfs 烤的是 r113）：装 r115 设备包即愈；下个发布轮把 r115 带出去。
-   - 未结：音频面复测（脚本 `tools/audio/dual-mono-verify.sh`，**未实跑过**）/ 麦增益语音三档（`tools/audio/mic-level-probe.sh`）/ 听筒耳判 / 刷机后首次空闲挂睡无恢复记录一例（原因未定，下轮首测 rtcwake 30s）。
+   - 未结：音频面复测（脚本 `tools/audio/dual-mono-verify.sh`，**未实跑过**）/ 麦增益语音三档（`tools/audio/mic-level-probe.sh`）/ 听筒耳判 / **s2idle 唤醒失败一例（用户确认：全新 rootfs 上空闲挂睡后按电源键唤不醒，强制重启；未复现未排除，下轮先于音频复测测 rtcwake 30s + 电源键唤醒）**。
 1. **✅ 已收官（2026-12-09 凌晨，device r108-r113 + libcamera r3 上机全绿）**：
    - **开机提速 ✅**：桌面 **2m38.3s → 26.4s**（graphical.target）；`cell-mm-rescue` 后台化 + sim-missing 早退 + qrtr-wait 摘 `systemd-udev-settle`。
    - **功耗软配置 + cpuidle A/B v3 ✅（r113 终态）**：THP `[madvise]` / uclamp session`min=15`+bg`max=50` / background 钉 A510 drop-in；A/B v3 拔线 15min 窗 menu **575.8mW** 胜 teo **589.9mW** → 维持 menu；zram lz4 判负挂候补（swapoff EINVAL）；刷新率 1Hz/空闲降档并案判负；libcamera r3 砍 qcam/Qt 腿（93 件 qt6 依赖闭包清零）。自动亮度 claim 竞态挂候补；qcom-apm 良性噪声入 MANIFEST。

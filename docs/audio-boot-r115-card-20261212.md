@@ -52,8 +52,8 @@
 ## 4. 其它观察
 
 - **apm 报错**（开机 9 秒 `qcom-apm … unhandled basic rsp: cmd=0x01001021` + `CMD timeout`）= MANIFEST 已登记的良性项，非回归。
-- **s2idle**：刷机后首次开机在 03:56:07 进入 `suspend entry (s2idle)`，之后无恢复记录，04:14:46 是全新开机（pstore 为空）。
-  原因未定——没有区分「有人长按电源重启」与「挂睡后自复位」的证据。下轮首测 = `rtcwake -m freeze -d /dev/rtc1 -s 30`。
+- **s2idle 唤醒失败（用户确认）**：刷机后首次开机在 03:56:07（开机后约 16 分钟空闲）进入 `suspend entry (s2idle)`，之后按电源键唤不醒，用户长按电源强制重启（04:14:46 全新开机，pstore 为空）。原因未查明：是唤醒源失效还是唤醒早期挂死，没有证据区分。同晚后续 5 次开机都没撑到空闲挂睡点，未复现也未排除。
+  下轮**先于音频复测**测：`rtcwake -m freeze -d /dev/rtc1 -s 30`，以及灭屏后按电源键能否唤醒（详见 docs/TECH-DEBT.md §二 #17）。
 - **Marathon 线内核核查**：他们**未改内核源码与 config**（config 与我们逐字节同 sha `9ec5a657`；源码 = 我们 fork 的
   Release 资产 `v7.3.0_rc6-r184`；fork 远端无额外分支），只是用同一输入重编过（二进制 sha 不同）。
   他们的适配在用户态：mkinitfs 3.12.9 往 rootfs 放 `no-firmware.conf` 拉黑 `qcom_q6v5_pas`，他们用空文件盖掉。
@@ -95,7 +95,7 @@ tools/devsh.py 'sh /tmp/mic-level-probe.sh 90 10 正常说话' # 正常距离说
 tools/devsh.py 'sh /tmp/mic-level-probe.sh 90 8 近距离大声'
 #    判读规则写在脚本头；定了再改 HiFi.conf 的两处 Volume（DEC0 与 DEC1 必须同值）→ bump
 # 3. 听筒耳判（用户）+ 开机残留：查 barrier 的 25 秒
-# 4. s2idle 首测：rtcwake -m freeze -d /dev/rtc1 -s 30
+# 4. ★先做：s2idle 唤醒首测（上轮有一例挂睡后按电源键唤不醒）：rtcwake -m freeze -d /dev/rtc1 -s 30；再 kscreen-doctor --dpms off 后按电源键
 # 5. 全绿后：config.sh REL_DEVICE_PKGREL / MANIFEST / AGENTS 三处对拍，pmaports 推送 = 用户窗口
 ```
 

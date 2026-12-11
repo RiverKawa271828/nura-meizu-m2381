@@ -135,7 +135,10 @@
     我们现在是 `postmarketos-mkinitfs 2.12.2`（r184 rootfs 实测无此文件，PAS 正常），
     **升级 mkinitfs 到 3.x 的那个轮次必须同轮处理**。修法二选一（Marathon 用前者）：
     设备包放空的 `/etc/modprobe.d/no-firmware.conf` 盖住；或 modules-load.d 按名加载。
-17. **刷机后首次空闲挂睡无恢复记录一例（2026-12-12，未定谳）**：r184 三件重刷后首次开机
-    03:56:07 `PM: suspend entry (s2idle)`，此后该 boot 无任何日志，04:14:46 是全新开机
-    （pstore 为空，无 panic 转储）。无法区分「有人长按电源重启」与「挂睡后自复位」。
-    下轮首测 = `rtcwake -m freeze -d /dev/rtc1 -s 30`；若 rtc 唤醒正常则按一次性事件归档。
+17. **全新 rootfs 上空闲挂睡「醒不来」一例（2026-12-12，用户确认 = 唤醒失败，原因未查明）**：r184 三件
+    重刷后首次开机在 03:56:07（开机后约 16 分钟空闲）进入 `PM: suspend entry (s2idle)`，之后按电源键
+    唤不醒，用户长按电源强制重启（04:14:46 全新开机；该 boot 日志止于挂睡入口，pstore 为空）。
+    同晚后续 5 次开机都未撑到空闲挂睡点，**既未复现也未排除**。
+    下轮首测（先于音频复测）：`rtcwake -m freeze -d /dev/rtc1 -s 30`（RTC 定时唤醒是否有效）+ 灭屏后
+    按电源键能否唤醒；历史参照 = 唤醒链 10-09 收官（记忆 meizu20-wakechain-ath12k-platform-reset）、
+    `no_console_suspend` 保险件在位（TD-01）。若是全新装机才有的形态，同 §16 归入「开发机状态掩盖」族。
