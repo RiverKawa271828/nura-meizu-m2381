@@ -63,7 +63,7 @@
 - **r115 装机后的验收边界**：装包（`apk add`）之后没有再重启——当前这次开机跑的是与 r115 逐字节相同的
   `/etc` 临时单元（已删），`/usr/lib` 里的 r115 单元要到下次开机才第一次生效；r115 的音频改动同理
   （PulseAudio 未重启）。`verify.sh` 本轮未跑（它查的是内核/ESP/DTB 产物，本轮只动设备包）。
-- **一键验收 `device-audit.sh`（须先 `export NURA_WORK=/home/ri/work`，否则沙箱里找不到本地包仓，报一片假 FAIL）**：
+- **一键验收 `device-audit.sh`（须先 `export NURA_WORK=<宿主工作区根>`（见 config.sh；沙箱 HOME 不是宿主 HOME），否则沙箱里找不到本地包仓，报一片假 FAIL）**：
   22 项 PASS，2 项 FAIL，均非本轮改动所致、**均未处理**：
   1. `modemmanager` 装机 r2、本地仓多出一个 `modemmanager-…-r3.apk`（12-08 07:09，只有主包、无子包），
      而 pmaports 源码是 r2 ⇒ **孤儿 apk**，本地打 rootfs 时会被版本选举选中；来源不明，我没删。
