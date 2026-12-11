@@ -53,14 +53,16 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
 方法论]；其余已收官卡 ✅ 归档 docs/archive/；GN5 出帧调研无卡——随下轮立项再立）
 ```
 
-## ▶ 下会话入口（2026-12-12 更新：⓪**音频两项 + 全新装机开机回归 = device r115 进行中[交接点]**，①开机提速+功耗软配置 ✅，②cmdline 早期功耗锁+ASPM+SY7808 ✅，③r184 发布轮 ✅：**r184 已公网发布上线**[PIN_RELEASE_BASE = r184]）
+## ▶ 下会话入口（2026-12-12 更新：⓪**听筒限幅定因 / 录音增益待用户**（r115 复测通过、r116 哨兵修复）进行中[12-12 晚第二次交接]，①开机提速+功耗软配置 ✅，②cmdline 早期功耗锁+ASPM+SY7808 ✅，③r184 发布轮 ✅：**r184 已公网发布上线**[PIN_RELEASE_BASE = r184]）
 
-0. **◐ 进行中（2026-12-12 交接点，device r115 已构建+已装机；执行卡 = docs/audio-boot-r115-card-20261212.md，下轮从其 §6 接）**：
-   - **听筒**：UCM `Earpiece` verb 落点 RCV `251/1`，比 Speaker verb 里同一颗 RCV 的 `375/3` **低 37 dB**（Protection/DSP_TX1 本身没问题）→ r115 改到 375/3。
-   - **麦**：采集 PCM 不收 1 声道、UCM 无声道映射键、PipeWire `[FL NA]` 规则判负；单声道客户端下混实测 **−6.5 dB** → r115 把同一颗麦镜像进 DEC0+DEC1（双单声道，裸 ALSA 两路一致）。DEC 增益现 +6 dB（90/124，上限 +40）**未动**，等语音三档实测。
-   - **开机回归（r184 全新装机才暴露）**：`meizu-wowlan.service` 写死 `wlan0` 设备单元，udev 已把网卡改名 `wlp1s0` → 90s 超时拖住 `multi-user`（进桌面 102s）→ r115 摘依赖改有界等 phy0，上机对照 **102.1→36.6s**。残留大头 = `meizu-sensors-barrier` 26s（ADSP 4.4s 已 up，sensor-ready 30s 才到，待查）。
-   - **⚠ r184 已发布镜像的全新装机仍带此回归**（rootfs 烤的是 r113）：装 r115 设备包即愈；下个发布轮把 r115 带出去。
-   - 未结：音频面复测（脚本 `tools/audio/dual-mono-verify.sh`，**未实跑过**）/ 麦增益语音三档（`tools/audio/mic-level-probe.sh`）/ 听筒耳判 / **s2idle 唤醒失败一例（用户确认：全新 rootfs 上空闲挂睡后按电源键唤不醒，强制重启；未查明未复现）。用户 12-12 已在 Plasma 电源管理关掉自动挂睡[`AutoSuspendIdleTimeoutSec=0`，用户级设置、不随包走——全新装机仍会自动挂睡]，日用不再触发 → 降为「重新启用挂睡 / 下个发布面前」的前置项**。
+0. **◐ 进行中（2026-12-12 晚第二次交接；执行卡 = docs/audio-boot-r115-card-20261212.md，下轮从其 §6 接）**：
+   - **r115 音频面在 Nura 复测通过**：Mic 双单声道（单声道流下混损失 −6.5 dB → ≈0）、Earpiece verb 落点 375/3、全新开机 36 s（`/usr/lib` 单元首次真实生效）。给 Marathon 的回执可发（卡 §7）。
+   - **用户仍报「听筒声音小 / 录音声音小」**（本轮主目标，未解决）：
+     - 听筒定因 = 现行路径（SPK 模式 + 升压 + 保护 DSP rcv-music 调音）被限幅器封顶（耳判 + 麦录电平不随档位走）；够响须照原厂通话形态改（`Amplifier Mode=RCV` + `DACPCM=ASP_RX1` 直通 + 0 dB）——**绕过保护 DSP，属「严禁直驱」范围，待用户逐案点头**；若获准，route.sh 的 DACPCM 哨兵须在 RCV 模式下跳过 RCV。
+     - 录音：原厂硬件 DEC 增益 0 dB、靠 ADSP 软件补，我们没有这层（现役 +6 dB 未调）；**增益待用户约 20 秒语音实测**（`tools/audio/mic-takes.sh`）。
+     - **PA 的 Mic1 源在全新装机上处于静音（非用户所为，来源未证实）** ⇒ 应用层录音全零；已手动解除（用户级，重刷即失），复发则抓触发者。
+   - **旁支 r116 ✅**：`meizu-audio-route.sh` CAL 哨兵假阳性（r104 起期望串格式错 → 开机后前 ~10 分钟内放音即把 SPK 保护 DSP 拆 3 秒重启）修复并装机验证；pmaports 已 commit 未 push。
+   - 判负/候补：两颗麦不能同采（槽位固定 DEC0/DEC1）；sensors-ready 的 `sleep 20` 白等（17 s 就绪，可省 ~10 s 开机，未改）；s2idle 唤醒失败一例仍挂（用户已关自动挂睡，见卡 §4）。
 1. **✅ 已收官（2026-12-09 凌晨，device r108-r113 + libcamera r3 上机全绿）**：
    - **开机提速 ✅**：桌面 **2m38.3s → 26.4s**（graphical.target）；`cell-mm-rescue` 后台化 + sim-missing 早退 + qrtr-wait 摘 `systemd-udev-settle`。
    - **功耗软配置 + cpuidle A/B v3 ✅（r113 终态）**：THP `[madvise]` / uclamp session`min=15`+bg`max=50` / background 钉 A510 drop-in；A/B v3 拔线 15min 窗 menu **575.8mW** 胜 teo **589.9mW** → 维持 menu；zram lz4 判负挂候补（swapoff EINVAL）；刷新率 1Hz/空闲降档并案判负；libcamera r3 砍 qcam/Qt 腿（93 件 qt6 依赖闭包清零）。自动亮度 claim 竞态挂候补；qcom-apm 良性噪声入 MANIFEST。
@@ -103,7 +105,7 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
 
 ## 现态（2026-12-12；收官叙事底档 = docs/AGENTS-ARCHIVE-20261206.md）
 
-- **在机 = #185 + r184（cmdline 摘四项早期功耗锁[拔线灭屏待机 575.8→501.5mW，−74.3mW] + `leds-sy7808.c` 修 `of_node_put()` underflow + sysfs `ramp_ms` 3×微步/伽马 $u^2$ 渐变引擎[稳态 0 唤醒]，fork tip `198938488d30`；继承 r182 SM8550 特化瘦身 26.4 MiB / 355 `.ko.zst`）+ v136（读回 22ebd474 ✓）+ mu-r178-a3f7a426（DTB `95e0d659` 不变）+ **device r115（12-12 装机；12-12 三件重刷：rootfs = r184 全新 plasma 件 `3bdef7de`，读回 boot_b `a3f7a426`[按镜像字节数读前段]/recovery_a `22ebd474` ✓；r115 = 听筒 verb 375/3 + Mic 双单声道 + wowlan 摘 wlan0 依赖[开机 102→36.6s]，音频面复测待下轮）**（前情 r113 = r108 开机提速 + r109-r113 功耗软配置[THP madvise/menu cpuidle/uclamp session15+bg50/背景钉 A510 drop-in]）+
+- **在机 = #185 + r184（cmdline 摘四项早期功耗锁[拔线灭屏待机 575.8→501.5mW，−74.3mW] + `leds-sy7808.c` 修 `of_node_put()` underflow + sysfs `ramp_ms` 3×微步/伽马 $u^2$ 渐变引擎[稳态 0 唤醒]，fork tip `198938488d30`；继承 r182 SM8550 特化瘦身 26.4 MiB / 355 `.ko.zst`）+ v136（读回 22ebd474 ✓）+ mu-r178-a3f7a426（DTB `95e0d659` 不变）+ **device r116（12-12 装机 = r115 + route.sh 哨兵假阳性修复[卡 §8.6]；12-12 三件重刷：rootfs = r184 全新 plasma 件 `3bdef7de`，读回 boot_b `a3f7a426`[按镜像字节数读前段]/recovery_a `22ebd474` ✓；r115 = 听筒 verb 375/3 + Mic 双单声道 + wowlan 摘 wlan0 依赖[开机 102→36.6s]，r115 音频面 Nura 侧复测 ✅[卡 §8.1]）**（前情 r113 = r108 开机提速 + r109-r113 功耗软配置[THP madvise/menu cpuidle/uclamp session15+bg50/背景钉 A510 drop-in]）+
   fw r5 + tools r50（r51b GUI sideload）+ MM 1.25.95_git20261130-r2 +
   libqmi 1.38.0_git20261115 + iio 3.9-r8 + prox-guard active**；failed=0
   （12-09 cmdline 功耗锁+SY7808 渐变轮上机全绿）；机上音频 bin = 原版锚（回程已恢复）。回滚锚 = mu-r173-a4d74857 + ESP v122（次锚 r182+v134）。
@@ -114,7 +116,7 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
   （r178/#179）。**硬禁令两条：严禁直驱扬声器（12-05）/ 严禁直驱振动马达（12-06）**，
   诊断旁路逐案请示。右主喇叭物理损伤定谳（售后换件；换件前 SPK 路耳判被污染，
   README 已注）→ 音质残面（客观面 + 耳判主门 + S4 清单）挂候补等换件。
-  mic = VA 宏 2.4MHz（P1.5 ✅）；听筒 RCV 375/3 定谳（409 触发短路保护勿回）。
+  mic = VA 宏 2.4MHz（P1.5 ✅）；听筒 RCV 375/3 定谳（409 触发短路保护勿回）。**⚠12-12 晚：听筒经保护 DSP 被限幅封顶（用户仍报小声），原厂通话用 RCV 模式直通——改法待用户点头（卡 §8.3）；DEC 增益未调（卡 §8.4）。**
 - **GPS/北斗**：户外 fix 实录 ✓（窗边 6 星 / alt 1835m，mmcli+页面双通道见数）；
   SV 门 r49 = `gui/svqmi.c` 原生 AF_QIPCRTR 旁路（NURA 名 + stock 48-bit mask
   0x00071220E060A24B，libqmi LOC 客户退役）；MM AFW 门已破（temp/modemmanager
@@ -327,6 +329,15 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
     拆成几十次短轮询圈 + 20 余个并行等待器建了又停 = token 大出血）。
     规则 1⑥「判完成只认产物落盘」的轮询一律下沉进脚本内；判据必须带
     新鲜度（启动 marker mtime 对比 / 先删旧 flag），防旧产物假绿。
+15. **临时 systemd 单元禁 `After=` 桌面侧（2026-12-12 自伤入册）**：挂进 multi-user 的实验/
+    探针单元若 `After=plasma-mobile.service`（或任何排在 meizu 单元之后的服务）即成
+    ordering cycle，systemd 破环方式 = **删掉 plasma-mobile 的启动任务** → 无桌面无 PA →
+    route 音频校准 6 连败 `DSP PATH FAILED`。要「等 PA」就在脚本里轮询 `pactl info`；
+    让功放保持唤醒这类辅助动作用 devsh 发起的 `setsid` 普通后台进程。重启前
+    `journalctl -b | grep "ordering cycle"`；测量结果突然变坏先查自己刚挂的探针。
+16. **`alsaucm set _disdev` 在独立进程里是静默空操作**（不认 PulseAudio 启用的设备，
+    2026-12-12 实锤）：关完 `SPK AMP Enable Switch` 仍 on，「只测听筒」变成扬声器+听筒
+    一起响。隔离一路只能显式 `amixer cset` 该功放的 AMP 开关并回读确认。
 
 ## Phase-2 发布面（✅ 已全落地；仅剩干净机首航）
 
@@ -341,7 +352,7 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
 
 | 想干什么 | 看哪 |
 |---|---|
-| **进行中执行卡（音频两项[听筒 verb / Mic 双单声道] + 全新装机开机回归；r115 交接点，下轮入口 = §6）** | docs/audio-boot-r115-card-20261212.md |
+| **进行中执行卡（听筒限幅定因 / 录音增益待定 / r116 哨兵修复；2026-12-12 晚第二次交接，下轮入口 = §6）** | docs/audio-boot-r115-card-20261212.md |
 | 第一次上手 / 刷机 | README.md → docs/FLASHING.md |
 | 启动链原理 / 镜像组成详解 | docs/DESIGN.md |
 | 启动链逆向深档 / ABL RE / 复现脚本 | docs/BOOT-CHAIN-RE.md + tools/abl-re/（公开面；原始 dump 与 9008 备份私有仓保留，二进制不外发政策见该文 §8） |
