@@ -61,7 +61,7 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
      - 听筒定因 = 现行路径（SPK 模式 + 升压 + 保护 DSP rcv-music 调音）被限幅器封顶（耳判 + 麦录电平不随档位走）；够响须照原厂通话形态改（`Amplifier Mode=RCV` + `DACPCM=ASP_RX1` 直通 + 0 dB）——**绕过保护 DSP，属「严禁直驱」范围，待用户逐案点头**；若获准，route.sh 的 DACPCM 哨兵须在 RCV 模式下跳过 RCV。
      - 录音：原厂硬件 DEC 增益 0 dB、靠 ADSP 软件补，我们没有这层（现役 +6 dB 未调）；**增益待用户约 20 秒语音实测**（`tools/audio/mic-takes.sh`）。
      - **PA 的 Mic1 源在全新装机上处于静音（非用户所为，来源未证实）** ⇒ 应用层录音全零；已手动解除（用户级，重刷即失），复发则抓触发者。
-   - **旁支 r116 ✅**：`meizu-audio-route.sh` CAL 哨兵假阳性（r104 起期望串格式错 → 开机后前 ~10 分钟内放音即把 SPK 保护 DSP 拆 3 秒重启）修复并装机验证；pmaports 已 commit 未 push。
+   - **旁支 r116 ✅**：`meizu-audio-route.sh` CAL 哨兵假阳性（r104 起期望串格式错 → 开机后前 ~10 分钟内放音即把 SPK 保护 DSP 拆 3 秒重启）修复并装机验证；pmaports 已 commit 未 push（用户 12-12 确认保留）。
    - 判负/候补：两颗麦不能同采（槽位固定 DEC0/DEC1）；sensors-ready 的 `sleep 20` 白等（17 s 就绪，可省 ~10 s 开机，未改）；s2idle 唤醒失败一例仍挂（用户已关自动挂睡，见卡 §4）。
 1. **✅ 已收官（2026-12-09 凌晨，device r108-r113 + libcamera r3 上机全绿）**：
    - **开机提速 ✅**：桌面 **2m38.3s → 26.4s**（graphical.target）；`cell-mm-rescue` 后台化 + sim-missing 早退 + qrtr-wait 摘 `systemd-udev-settle`。

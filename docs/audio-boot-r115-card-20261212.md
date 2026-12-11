@@ -133,7 +133,7 @@ tools/devsh.py --wait 45 'sh /tmp/mt.sh 1; rm -f /tmp/mt.sh'   # 参数 1|2 = Mi
 ### 8.5 两颗麦不能同采（判负）
 - 采集 PCM 两个槽位固定 = DEC0/DEC1；DEC1 的信号恒等于 DEC0 的 DMIC（`MUX0=1,MUX1=2` 时左右逐样本相同，corr=1.0000）；关 DEC1 开 DEC2，槽位 1 = 数字静音。选麦只看 `VA DMIC MUX0`。r115 的「DEC1 镜像」正靠这一点成立。
 
-### 8.6 meizu-audio-route.sh CAL 哨兵假阳性（旁支，r116 ✅）
+### 8.6 meizu-audio-route.sh CAL 哨兵假阳性（旁支，r116 ✅，用户 12-12 确认保留）
 - 现象（r115 boot journal）：`CAL SENTINEL SPK SEL decayed` 04:56:50 / 05:00:13 / 05:02:04，每次 `cal_amp` → 20 s 验不过 → `Preload 0`（拆 SPK 保护 DSP）→ 重启 → 静音脉冲；dmesg 280 s / 593 s 两次 DSP 重启。触发条件 = 哨兵 30 s 轮询落在功放唤醒态。
 - 真因：r104 哨兵期望串 `printf "0x%08x"` = `0x0000257f`，控件实出 `0x00,0x00,0x25,0x7f` ⇒ 读到值即误报；`cal_amp` 拿到的目标串同样不可验。SEL 实为 9599/8626（唤醒态实读）。
 - 修：`be4()` 生成 MSB-first 四字节串；`cal_amp` 末尾失败显形（原静默 `return 1`）。busybox ash 单测（正确 SEL 不触发 / 0 与 8392 触发 / 睡态读空不触发 / 旧写法必不匹配）；装机后现场比对 `触发=no`，干净开机全窗 `SENTINEL=0、verifyfailed=0`。
@@ -150,3 +150,8 @@ tools/devsh.py --wait 45 'sh /tmp/mt.sh 1; rm -f /tmp/mt.sh'   # 参数 1|2 = Mi
 ### 8.9 本轮仪器
 - `tools/audio/earpiece-ladder.sh`（听筒五档 + 麦录客观电平，实跑 ✅）、`tools/audio/mic-takes.sh`（蜂鸣提示两段语音取样，实跑 ✅）、`tools/audio/dual-mono-verify.sh`（r115 复测，实跑 ✅）、`tools/audio/mic-level-probe.sh`（修了有语音帧即 TypeError 的 bug）。`call-audio-usertest.sh` / `earpiece-acoustic.sh` 两个未实跑过的已删，不入库。
 - 坑：`alsaucm set _disdev <dev>` 在独立进程里是**静默空操作**（不认 PA 启用的设备）——12-12 实锤，关完 SPK 功放仍 on，五档语音从扬声器+听筒一起响。隔离听筒只能显式关 `SPK AMP Enable Switch` 并回读。
+
+### 8.10 收官评价（用户，2026-12-12 晚）
+- 用户：「很可惜我们今天在音频这块浪费太多时间，什么都没做」；r116 留着。
+- 事实核对：两个症状（听筒小声 / 录音小声）**净改善为零**。本轮产出 = 定因两条（限幅封顶 / DEC 增益）、r115 复测、旁支 r116、一条自伤事故。
+- 给下轮：**先做且只做 §6 第 1、2 步**——开工第一句就向用户要「听筒直通」的许可并约 20 秒语音；验证性 soak、引导式大脚本、开机提速等一律不碰。
