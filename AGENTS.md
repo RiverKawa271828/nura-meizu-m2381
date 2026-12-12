@@ -55,6 +55,8 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
 
 ## ▶ 下会话入口（2026-12-12 更新：⓪**听筒限幅定因 / 录音增益待用户**（r115 复测通过、r116 哨兵修复）进行中[12-12 晚第二次交接]，①开机提速+功耗软配置 ✅，②cmdline 早期功耗锁+ASPM+SY7808 ✅，③r184 发布轮 ✅：**r184 已公网发布上线**[PIN_RELEASE_BASE = r184]）
 
+> ★**接手包（2026-12-12 交接快照）= docs/handoff-gpt-20261212.md**：待办全量按 P0（下轮只做听筒 + 录音两件）/ P1 顺手 / P2 发布面前置 / P3 候补 / P4 长期挂起分级，附用户工作纪律（记忆库外的 agent 读不到记忆，随包带走）；首轮收官时归档。
+
 0. **◐ 进行中（2026-12-12 晚第二次交接；执行卡 = docs/audio-boot-r115-card-20261212.md，下轮从其 §6 接）**：
    - **r115 音频面在 Nura 复测通过**：Mic 双单声道（单声道流下混损失 −6.5 dB → ≈0）、Earpiece verb 落点 375/3、全新开机 36 s（`/usr/lib` 单元首次真实生效）。给 Marathon 的回执可发（卡 §7）。
    - **用户仍报「听筒声音小 / 录音声音小」**（本轮主目标，未解决）：
@@ -109,7 +111,7 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
   fw r5 + tools r50（r51b GUI sideload）+ MM 1.25.95_git20261130-r2 +
   libqmi 1.38.0_git20261115 + iio 3.9-r8 + prox-guard active**；failed=0
   （12-09 cmdline 功耗锁+SY7808 渐变轮上机全绿）；机上音频 bin = 原版锚（回程已恢复）。回滚锚 = mu-r173-a4d74857 + ESP v122（次锚 r182+v134）。
-- **内核特化（2026-12-08/09，兼供 Marathon-Shell 复用）**：`APKBUILD` 收窄目标 `Image vmlinuz.efi modules qcom/sm8550-meizu-20.dtb` + 去重单份 `vmlinuz`/`System.map`；`config` 裁 52 非高通平台与非 SM8550 驱动、关 `DEBUG_INFO`、清 11 重复行、摘四项早期功耗锁，新增 `UCLAMP`（20 档+cgroup2）/`RCU_LAZY`+`NOCB`/`TEO` cpuidle/`PM_AUTOSLEEP`+`WAKELOCKS`/`MGLRU`/`UDMABUF`/`NTSYNC`/`ZRAM`(lzo-rle+lz4+zstd)/`BT_LE`/`EROFS`/`WIREGUARD`/`BINFMT_MISC`/`BBR`/容器+手柄/`MODULE_COMPRESS_ZSTD`；待用户 push 窗口（fork `198938488d30` + pmaports `b88bf72` + nura）。
+- **内核特化（2026-12-08/09，兼供 Marathon-Shell 复用）**：`APKBUILD` 收窄目标 `Image vmlinuz.efi modules qcom/sm8550-meizu-20.dtb` + 去重单份 `vmlinuz`/`System.map`；`config` 裁 52 非高通平台与非 SM8550 驱动、关 `DEBUG_INFO`、清 11 重复行、摘四项早期功耗锁，新增 `UCLAMP`（20 档+cgroup2）/`RCU_LAZY`+`NOCB`/`TEO` cpuidle/`PM_AUTOSLEEP`+`WAKELOCKS`/`MGLRU`/`UDMABUF`/`NTSYNC`/`ZRAM`(lzo-rle+lz4+zstd)/`BT_LE`/`EROFS`/`WIREGUARD`/`BINFMT_MISC`/`BBR`/容器+手柄/`MODULE_COMPRESS_ZSTD`；fork `198938488d30` + pmaports `b88bf72` 已随 12-09 发布窗推送（12-12 `git ls-remote` 复核同步；本地远程跟踪引用陈旧，判推送状态勿信 `git status` 的 ahead 计数）。
 - **音频**：SEL 回落五 bug 根治 ✅（device r104-r107 = cache-first + verify 显式传参 +
   哨兵解析修复 + 冷 boot 有界重试 + 校准脉冲 3s + DACPCM=DSP_TX1）；热重启一炮过 +
   全新冷 boot boot#1 pre_run = SPK 9599 / RCV 8626；BBPE「沙子」真凶已修
