@@ -57,6 +57,8 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
 
 > ★**接手包（2026-12-12 交接快照）= docs/handoff-gpt-20261212.md**：待办全量按 P0（下轮只做听筒 + 录音两件）/ P1 顺手 / P2 发布面前置 / P3 候补 / P4 长期挂起分级，附用户工作纪律（记忆库外的 agent 读不到记忆，随包带走）；首轮收官时归档。
 
+> **2026-12-14 接手回执**：用户已把手机刷回 Marathon，报告开机 32 秒。Marathon 真机日志确认设置向导中有五次由锁屏 10 秒计时器触发的熄屏，修复在 Marathon Shell `7ec8436eb`，纳入本地候选 r603。Nura 下次构建使用 pmbootstrap 3.13.0（`50ced16`），共享工作目录已迁移到版本 9，原交叉编译补丁保留。魅族包源 `8f8bb4c`、设备包 r116、机型工具 r51 和内核 r184 已对齐；本地仓隔离了无对应源码的 ModemManager r3，重建索引后主包只剩 r2。审计只要求当前 init 对应的 iio 子包及 udev。Nura 官方包树已抓取至 `4f98e6c`，与魅族分支的全树合并有 210 个冲突路径，现行构建继续用魅族分支。听筒和录音仍按下方的测试条件推进。
+
 0. **◐ 进行中（2026-12-12 晚第二次交接；执行卡 = docs/audio-boot-r115-card-20261212.md，下轮从其 §6 接）**：
    - **r115 音频面在 Nura 复测通过**：Mic 双单声道（单声道流下混损失 −6.5 dB → ≈0）、Earpiece verb 落点 375/3、全新开机 36 s（`/usr/lib` 单元首次真实生效）。给 Marathon 的回执可发（卡 §7）。
    - **用户仍报「听筒声音小 / 录音声音小」**（本轮主目标，未解决）：
@@ -105,7 +107,7 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
   要重开）。
 - 之后 = 候补池顺位 = **相机残面**（点名制）。
 
-## 现态（2026-12-12；收官叙事底档 = docs/AGENTS-ARCHIVE-20261206.md）
+## 现态（Nura 最后一次装机为 2026-12-12；收官叙事底档 = docs/AGENTS-ARCHIVE-20261206.md）
 
 - **在机 = #185 + r184（cmdline 摘四项早期功耗锁[拔线灭屏待机 575.8→501.5mW，−74.3mW] + `leds-sy7808.c` 修 `of_node_put()` underflow + sysfs `ramp_ms` 3×微步/伽马 $u^2$ 渐变引擎[稳态 0 唤醒]，fork tip `198938488d30`；继承 r182 SM8550 特化瘦身 26.4 MiB / 355 `.ko.zst`）+ v136（读回 22ebd474 ✓）+ mu-r178-a3f7a426（DTB `95e0d659` 不变）+ **device r116（12-12 装机 = r115 + route.sh 哨兵假阳性修复[卡 §8.6]；12-12 三件重刷：rootfs = r184 全新 plasma 件 `3bdef7de`，读回 boot_b `a3f7a426`[按镜像字节数读前段]/recovery_a `22ebd474` ✓；r115 = 听筒 verb 375/3 + Mic 双单声道 + wowlan 摘 wlan0 依赖[开机 102→36.6s]，r115 音频面 Nura 侧复测 ✅[卡 §8.1]）**（前情 r113 = r108 开机提速 + r109-r113 功耗软配置[THP madvise/menu cpuidle/uclamp session15+bg50/背景钉 A510 drop-in]）+
   fw r5 + tools r50（r51b GUI sideload）+ MM 1.25.95_git20261130-r2 +

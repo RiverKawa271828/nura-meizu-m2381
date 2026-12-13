@@ -11,7 +11,7 @@
 #   3. 三主包 pkgrel == config REL_LINUX/DEVICE/FW_PKGREL
 #   4. 其余本地包 installed rN == 本地仓最新 rN（自维护，不用抄版本号）
 #   5. config ↔ 本地仓钉子对拍（防定版漂移）
-#   6. iio 三子包齐装 + 核验律（运行进程 exe md5 == 盘上）
+#   6. iio 的 udev 和当前 init 对应子包 + 核验律（运行进程 exe md5 == 盘上）
 #   7. fw 面件数（cirrus 6 件 + fast-switch txt 2 件）
 #   8. 关键服务 active + failed==0 + modem-gnss 已禁
 #   9. 音频 CSPL protection RUNNING 本 boot 在案
@@ -77,12 +77,22 @@ for pair in "device-meizu-meizu20:$REL_DEVICE_PKGREL" "linux-meizu-meizu20:$REL_
 	[ "$repo" = "$want" ] && ok "config↔仓钉 $p" "$repo" || bad "config↔仓钉 $p" "repo=$repo, config=$want（定版漂移，三写未同步）"
 done
 
-# ---- 6. iio 子包齐装 + 核验律 ----------------------------------------
+# ---- 6. iio 子包 + 核验律 --------------------------------------------
 miss=""
-for s in systemd udev openrc; do
-	dq "apk policy iio-sensor-proxy-$s" | grep -q 'lib/apk/db/installed' || miss="$miss $s"
-done
-[ -z "$miss" ] && ok "iio 三子包齐装" "systemd/udev/openrc" || bad "iio 三子包齐装" "缺:$miss"
+init=$(dq 'cat /proc/1/comm')
+case "$init" in
+	systemd) init_pkg=systemd ;;
+	init|busybox|openrc-init) init_pkg=openrc ;;
+	*) init_pkg= ;;
+esac
+if [ -n "$init_pkg" ]; then
+	for s in "$init_pkg" udev; do
+		dq "apk policy iio-sensor-proxy-$s" | grep -q 'lib/apk/db/installed' || miss="$miss $s"
+	done
+	[ -z "$miss" ] && ok "iio 子包齐装" "$init_pkg/udev" || bad "iio 子包齐装" "缺:$miss"
+else
+	bad "iio 子包齐装" "无法识别 PID 1: ${init:-无结果}"
+fi
 md5out=$(dq 'PID=$(pgrep -f "libexec/iio-sensor-proxy" | head -1); md5sum /proc/$PID/exe /usr/libexec/iio-sensor-proxy 2>/dev/null' | grep -oE '^[0-9a-f]{32}')
 nline=$(echo "$md5out" | grep -c .); nuniq=$(echo "$md5out" | sort -u | wc -l)
 [ "$nline" = "2" ] && [ "$nuniq" = "1" ] && ok "iio 核验律（运行 exe==盘上）" "md5 同 ×2" || bad "iio 核验律（运行 exe==盘上）" "lines=$nline uniq=$nuniq（升级未重启进程，apk trigger 失效？）"
