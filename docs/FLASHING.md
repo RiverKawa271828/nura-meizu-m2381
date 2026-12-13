@@ -55,9 +55,9 @@ recovery_a 是 Mu 的引导介质（ESP）。默认自动启动第一个条目�
 
 ```bash
 fastboot devices                          # 有设备号才继续；空输出 = 还没进 fastboot（§2）
-fastboot flash boot_b      mu-r131-f51b3b09.img                 # Mu-UEFI 固件（含设备树）
-fastboot flash recovery_a  esp-recovery-v90.img                 # ESP = 内核引导腿
-fastboot flash userdata    meizu-meizu20-r131-plasma-mobile.img # pmOS rootfs（模块腿已烤入，免 apk 步骤；想要 phosh 就换同轮 -phosh 件）
+fastboot flash boot_b      mu-r184-cc32bfb8.img                 # Mu-UEFI 固件（含设备树）
+fastboot flash recovery_a  esp-recovery-v136.img                # ESP = 内核引导腿
+fastboot flash userdata    meizu-meizu20-r184-plasma-mobile.img # pmOS rootfs（模块腿已烤入，免 apk 步骤；想要 phosh 就换同轮 -phosh 件）
 fastboot set_active b                                 # 激活 b 槽
 fastboot reboot
 ```
@@ -71,7 +71,7 @@ fastboot reboot
   连接（设备包自带 `meizu-wowlan.service`，零配置）。
 - **插 SIM 卡即自动注册上网**（蜂窝全自动：MM enabled + NM autoconnect + keeper 自愈；
   短信可收发；语音未通见 README 状态表）。
-- 验收清单照 **§5** 过一遍（示例：r131 件期望 `uname -v` = `#132`，即 pkgrel+1）。
+- 验收清单照 **§5** 过一遍（示例：r184 件期望 `uname -v` = `#185`，即 pkgrel+1）。
 - `systemctl --failed` 里的非零项先对照 MANIFEST「已知非回归失败」表（首 boot 三件
   竞态 / 首会话白块等），不用慌。
 - **正常直刷不需要动 misc**：ABL 重试计数在 boot_x 的 GPT 属性位（`set_active b`
@@ -81,8 +81,8 @@ fastboot reboot
   按 A-2 三件全重刷（阶梯见 §6）：
 
 ```bash
-fastboot flash boot_b      mu-r131-f51b3b09.img
-fastboot flash recovery_a  esp-recovery-v90.img
+fastboot flash boot_b      mu-r184-cc32bfb8.img
+fastboot flash recovery_a  esp-recovery-v136.img
 fastboot set_active b && fastboot reboot
 ```
 
@@ -201,7 +201,7 @@ native chroot = x86_64 架构错）。同坑适用于任何「rootfs 构建时�
 ## 5. 首 boot 验收清单（刷完必过一遍）
 
 ```bash
-ssh user@172.16.42.1 'uname -v'                    # ① #N = pkgrel+1（示例 r131 → #132）
+ssh user@172.16.42.1 'uname -v'                    # ① #N = pkgrel+1（示例 r184 → #185）
 ssh user@172.16.42.1 'grep -o "nura.boot=1" /proc/cmdline'   # ② 新启动链生效（Mu 经 boot.conf 传了 cmdline；缺 = 进了 rescue 条目）
 ssh user@172.16.42.1 'cat /proc/asound/cards'      # ③ 卡名 MEIZU20 注册
 ssh user@172.16.42.1 'ls /sys/class/backlight'     # ④ 背光在
@@ -237,7 +237,7 @@ GUI 路径为主，逐项过；有异常先记 journal 再说，勿当场恋战�
 
 ```bash
 # 公开路径 = 用 Release 现役件重刷（A-2 同款，可单腿）：
-fastboot flash boot_b      mu-r131-f51b3b09.img       # 或 recovery_a / userdata 对应件
+fastboot flash boot_b      mu-r184-cc32bfb8.img       # 或 recovery_a / userdata 对应件
 ```
 
 阶梯（从轻到重）：

@@ -1,12 +1,12 @@
 # nura-meizu-m2381 — 项目指南与状态（本仓单一事实源）
 
-> ★**接续卡（2026-12-06 二次蒸馏：会话根 = 本仓）。叙事底档三棒（只读勿再更新）**：
-> [docs/AGENTS-ARCHIVE-20261206.md](docs/AGENTS-ARCHIVE-20261206.md)（12-01~12-06
-> 收官叙事：启动链 P1-P5 / 音频 DSP+SEL / Flyme 取证窗 / 转屏案 / 距离传感+北斗
-> +GPS 回归案 / 拆仓+SV 门 r49 / 时钟轮 / GNSS 页 / 听筒 / org 审计）→
+> ★**接续卡（2026-12-14 三次蒸馏：会话根 = 本仓）。叙事底档（只读勿再更新）**：
+> [docs/AGENTS-ARCHIVE-20261214.md](docs/AGENTS-ARCHIVE-20261214.md)（12-07~12-14 蒸馏前全文：
+> 音频两项 / r184 发布轮 / GNSS 留存议题 / 候补旧表）→
+> [docs/AGENTS-ARCHIVE-20261206.md](docs/AGENTS-ARCHIVE-20261206.md)（12-01~12-06）→
 > [docs/AGENTS-ARCHIVE-20261201.md](docs/AGENTS-ARCHIVE-20261201.md)（11-27~11-30）→
-> [docs/AGENTS-ARCHIVE-20261101.md](docs/AGENTS-ARCHIVE-20261101.md)（10-13~10-30
-> + 带话四轮回信）；战役级叙事 = pmos_linux `docs/meizu20/experiment-log.md`。
+> [docs/AGENTS-ARCHIVE-20261101.md](docs/AGENTS-ARCHIVE-20261101.md)（10-13~10-30）；
+> 战役级叙事 = pmos_linux `docs/meizu20/experiment-log.md`。
 > **新会话首跑三件**：
 > 1. **记忆搬家**：本会话的记忆目录是空的（记忆按会话根绑定 key）。把旧库全量拷入：
 >    `cp -a <旧记忆库目录>/. <本会话记忆目录>/`（两个目录的绝对路径 =
@@ -14,8 +14,8 @@
 >    ≥40 才继续干活；**旧目录保留勿删（底档）**。
 > 2. **主档必读**：pmos_linux 私有仓 `AGENTS.md` = 硬定律/硬性禁令/交互通道
 >    与操作纪律/坑册的单一事实源（本文不复制）。
-> 3. **任务链**：读下文「下会话入口」+「现态」两节。开工先跑开工惯例检查。
->    **每项独立可停，commit 不 push（推送窗口 = 用户）**。
+> 3. **任务链**：读下文「下会话入口」+「现态」两节 + `docs/handoff-gpt-20261212.md`。
+>    开工先跑开工惯例检查。**每项独立可停，commit 不 push（推送窗口 = 用户）**。
 
 ## 这是什么 / 不是什么（边界，2026-10-06 定）
 
@@ -23,7 +23,7 @@
   的脚本 + 版本钉 + 产物清单 + 教程文档。
 - **不是**：源码仓。★布局 v3（2026-10-13 用户拍板）：源码树全部**独立仓库零内聚**、
   原地不动——fork 内核 `linux-mobile-ports`（多设备分支制）/ Mu
-  `meizu20/mu-uefi/Mu-Silicium-new` / pmaports（K30+魅族多设备包源）/
+  `meizu20/mu-uefi/Mu-Silicium-new` / pmaports（魅族多设备包源，分支 meizu20）/
   pmbootstrap + `.pmbootstrap`（通用基建），路径全钉在 `config.sh`；本仓的价值 =
   钉子表 + `setup.sh --clone` 远端复刻（每树皆有公共 GitHub 远端，CI = 新机器）。
   ｜ 知识库（叙事在 experiment-log，硬定律在 pmos 主档）。
@@ -32,139 +32,98 @@
 
 ```
 config.sh        唯一定位点：三树路径 + 现役版本(REL_*) + 设备通道（回滚锚已删 10-13）
-script/          build-kernel / build-device / build-initramfs（管线 initramfs，P5 起）/ build-esp / build-mu / build-rootfs
+script/          build-kernel / build-device / build-initramfs（管线 initramfs）/ build-esp / build-mu / build-rootfs
                  verify（交付链对拍）/ flash-batch / readback / setup（体检） / device-audit（在机一键审计）
-                 + build-rootfs-min.sh（nura-min 定长根镜像，iOS 尾环配套）
-                 + upgrade.sh（apk 腿+ESP 腿原地升级，双验收）
-                 + devselfcheck.sh（B1 设备侧自检：--light 纯只读/人工眼判档/
-                   rtcwake 显式门[红线 -d /dev/rtc1]，结果落 /var/lib/nura-selfcheck）
+                 + upgrade.sh（apk 腿+ESP 腿原地升级，双验收）+ devselfcheck.sh（B1 设备侧自检）
                  + pmbootstrap-meizu.sh（wrapper，官方工具组合器）+ 配套 cfg
-tools/           make-esp-recovery.sh + devsh/devpush/devpull（设备通道三件）
-                 + dev-ssh-proxy.py（早启动期 ssh 转发：devshell :23 未监听时用）
-                 + abl-re/（启动链逆向复现脚本；配套 docs/BOOT-CHAIN-RE.md）
-                 + audio/（mic-probe.sh 判据探针 + dual-mono-verify.sh[r115 复测]
-                   + mic-level-probe.sh[麦增益语音三档] + meizu20.m4 生产拓扑 +
-                   tplg-build.sh 机侧构建 + MEIZU20-tplg-r98.bin）
+tools/           devsh/devpush/devpull（设备通道三件）+ dev-ssh-proxy.py + make-esp-recovery.sh
+                 + abl-re/（启动链逆向；配套 docs/BOOT-CHAIN-RE.md）
+                 + audio/（mic-probe / dual-mono-verify[r115 复测] / earpiece-ladder[听筒五档] /
+                   mic-takes[麦增益语音取样] / mic-level-probe + meizu20.m4 + tplg 构建）
 docs/FLASHING.md 刷机教程（每步带验证点）——动手前必读
-docs/PIPELINE.md 构建管线 + Phase-2 发布清单
-MANIFEST.md      现役产物表 + 已知非回归失败（首 boot 看到别慌的三件）
-artifacts/       本仓自产产物：mu 裸镜像 + esp .img.gz（100MiB 裸镜像不入 git）
-docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md[7.4 轮复用
-方法论]；其余已收官卡 ✅ 归档 docs/archive/；GN5 出帧调研无卡——随下轮立项再立）
+docs/CI-PITFALLS.md  云构建冷仓坑五条 + 发布轮附加口径（原工程规则 10 全文）
+docs/handoff-gpt-20261212.md  待办全量接手包（P0-P4 分级 + 用户协作纪律；现态以其头部 12-14 更新块为准）
+MANIFEST.md      现役产物表 + 已知非回归失败（首 boot 看到别慌）
+docs/*-card-*.md 各轮执行卡（活区现役 = audio-boot-r115-card-20261212.md；其余已归档 docs/archive/）
 ```
 
-## ▶ 下会话入口（2026-12-12 更新：⓪**听筒限幅定因 / 录音增益待用户**（r115 复测通过、r116 哨兵修复）进行中[12-12 晚第二次交接]，①开机提速+功耗软配置 ✅，②cmdline 早期功耗锁+ASPM+SY7808 ✅，③r184 发布轮 ✅：**r184 已公网发布上线**[PIN_RELEASE_BASE = r184]）
+## ▶ 下会话入口（2026-12-14 更新：**手机在 Marathon**；音频两件经 Marathon 候选构建推进；候补安排表见「候补池」）
 
-> ★**接手包（2026-12-12 交接快照）= docs/handoff-gpt-20261212.md**：待办全量按 P0（下轮只做听筒 + 录音两件）/ P1 顺手 / P2 发布面前置 / P3 候补 / P4 长期挂起分级，附用户工作纪律（记忆库外的 agent 读不到记忆，随包带走）；首轮收官时归档。
+- **手机现态 = Marathon `26121102`**（12-14 回执；Nura 最后一次装机 = 2026-12-12，构成见「现态」）。
+  Marathon 侧：锁屏 10s 计时熄屏五连修复已进彼 shell `7ec8436eb`（本地候选 r603）；pmbootstrap
+  3.13.0（work dir 已迁 version 9），交叉编译补丁保留。
+- **包源对齐（12-14）**：pmaports `8f8bb4c` / 设备包 r116 / tools r51 / 内核 r184；**MM r3 孤儿 apk
+  已隔离 + 重索引**（本地仓主包只剩 r2）；**device-audit 的 iio 期望已放宽**（当前 init 对应子包 + udev）；
+  nura 官方包树已抓取至 `4f98e6c`（与 meizu20 分支全树合并 = 210 冲突路径，**现行构建继续用 meizu20 分支**）。
+- **下轮顺序**：① 把 r115/r116 已验证的双单声道 + 听筒保护链工作点同步到 Marathon、核对 WoWLAN、
+  与 Marathon 新版合成一次候选构建 → ② 用户刷机后采两路麦样本（`tools/audio/mic-takes.sh`，
+  判读 = 正常说话 RMS −30~−20 dBFS / 大声峰值 < −3 dBFS 且 clips=0）+ 复听听筒 → ③ 全新镜像的
+  RTC/电源键唤醒、Nura 应用层录音、整机审计等 **Nura 回装再验**。
+- **听筒 RCV 直通改法**（`Amplifier Mode=RCV` + `DACPCM=ASP_RX1` + 0 dB）仍属「严禁直驱扬声器」
+  范围，**实施前须用户逐案点头**；route.sh 在 RCV 模式下须跳过 RCV 的 DACPCM 哨兵与 RCV 数字音量回钉
+  （执行卡 §8.3 + handoff P0-1）。
+- **待办全量** = `docs/handoff-gpt-20261212.md`（P0-P4 分级；其 §1 现状表以本节 12-14 回执为准）+
+  下方「候补池·候补安排」表。**推送状态**：未推 = nura `904dd6b…99ccaa5` 一串 + pmaports r116 一笔
+  （fork / Mu / tools 已同步；判推送状态只认 `git ls-remote`，勿信本地 `git status` 的 ahead 计数）。
+- 已收官底档 = 归档链（见顶部接续卡）。**主文档卫生**：轮次战报落 experiment-log / 归档，
+  本档每季度或体量翻倍蒸馏一次（工程规则 8）。
 
-> **2026-12-14 接手回执**：用户已把手机刷回 Marathon，报告开机 32 秒。Marathon 真机日志确认设置向导中有五次由锁屏 10 秒计时器触发的熄屏，修复在 Marathon Shell `7ec8436eb`，纳入本地候选 r603。Nura 下次构建使用 pmbootstrap 3.13.0（`50ced16`），共享工作目录已迁移到版本 9，原交叉编译补丁保留。魅族包源 `8f8bb4c`、设备包 r116、机型工具 r51 和内核 r184 已对齐；本地仓隔离了无对应源码的 ModemManager r3，重建索引后主包只剩 r2。审计只要求当前 init 对应的 iio 子包及 udev。Nura 官方包树已抓取至 `4f98e6c`，与魅族分支的全树合并有 210 个冲突路径，现行构建继续用魅族分支。听筒和录音仍按下方的测试条件推进。
+**12-08~12-12 收官摘要**（详录 = AGENTS-ARCHIVE-20261214.md + experiment-log 一百四十九~一百五十二）：
+①开机提速（桌面 2m38s → 26.4s；全新装机 102s → 36.6s[设备包 r115 起]）+ 功耗软配置 + cpuidle A/B 维持 menu；
+②linux r184/#185 = cmdline 摘四项早期功耗锁（拔线灭屏待机 **575.8→501.5mW，−74.3mW**）+ SY7808 `of_node_put`
+修复 + sysfs `ramp_ms` 渐变引擎（稳态 0 唤醒）；内核特化瘦身 apk **236→26.4 MiB**；
+③**Release r184 已公网发布**（12-10，8 件资产，PIN_RELEASE_BASE = r184；CI 五坑通关 =
+docs/CI-PITFALLS.md）；④音频 r115/r116：Mic 双单声道（下混损失 −6.5dB→≈0）+ 听筒 verb 375/3 +
+route.sh CAL 哨兵假阳性修复；听筒/录音两症状未解决（定因与门见执行卡 §8）。
 
-> **下轮顺序**。手机留在 Marathon `26121102`。先把 r115/r116 已验证的双单声道和听筒保护链工作点同步到 Marathon，核对 WoWLAN，并与 Marathon 新版合成一次候选构建。用户刷机后采两路麦克风样本、复听听筒。全新镜像的 RTC/电源键唤醒、Nura 应用层录音和整机审计等 Nura 回装再验。此前 Marathon 云端候选已取消。逐项验收后从活跃待办撤下，保留版本和结果。
+### 既留存议题（GNSS/SV 块解；全量 = AGENTS-ARCHIVE-20261214.md §A）
 
-0. **◐ 进行中（执行卡 = docs/audio-boot-r115-card-20261212.md；Nura 实机步骤见 §6）**：
-   - **r115 音频面在 Nura 复测通过**：Mic 双单声道（单声道流下混损失 −6.5 dB → ≈0）、Earpiece verb 落点 375/3、全新开机 36 s（`/usr/lib` 单元首次真实生效）。给 Marathon 的回执可发（卡 §7）。
-   - **用户仍报「听筒声音小 / 录音声音小」**（本轮主目标，未解决）：
-     - 听筒定因 = 现行路径（SPK 模式 + 升压 + 保护 DSP rcv-music 调音）被限幅器封顶（耳判 + 麦录电平不随档位走）；够响须照原厂通话形态改（`Amplifier Mode=RCV` + `DACPCM=ASP_RX1` 直通 + 0 dB）——**绕过保护 DSP，属「严禁直驱」范围，待用户逐案点头**；若获准，route.sh 的 DACPCM 哨兵须在 RCV 模式下跳过 RCV。
-     - 录音：原厂硬件 DEC 增益 0 dB、靠 ADSP 软件补，我们没有这层（现役 +6 dB 未调）；**增益待用户约 20 秒语音实测**（`tools/audio/mic-takes.sh`）。
-     - **PA 的 Mic1 源在全新装机上处于静音（非用户所为，来源未证实）** ⇒ 应用层录音全零；已手动解除（用户级，重刷即失），复发则抓触发者。
-   - **旁支 r116 ✅**：`meizu-audio-route.sh` CAL 哨兵假阳性（r104 起期望串格式错 → 开机后前 ~10 分钟内放音即把 SPK 保护 DSP 拆 3 秒重启）修复并装机验证；pmaports 已 commit 未 push（用户 12-12 确认保留）。
-   - 判负/候补：两颗麦不能同采（槽位固定 DEC0/DEC1）；sensors-ready 的 `sleep 20` 白等（17 s 就绪，可省 ~10 s 开机，未改）；s2idle 唤醒失败一例仍挂（用户已关自动挂睡，见卡 §4）。
-1. **✅ 已收官（2026-12-09 凌晨，device r108-r113 + libcamera r3 上机全绿）**：
-   - **开机提速 ✅**：桌面 **2m38.3s → 26.4s**（graphical.target）；`cell-mm-rescue` 后台化 + sim-missing 早退 + qrtr-wait 摘 `systemd-udev-settle`。
-   - **功耗软配置 + cpuidle A/B v3 ✅（r113 终态）**：THP `[madvise]` / uclamp session`min=15`+bg`max=50` / background 钉 A510 drop-in；A/B v3 拔线 15min 窗 menu **575.8mW** 胜 teo **589.9mW** → 维持 menu；zram lz4 判负挂候补（swapoff EINVAL）；刷新率 1Hz/空闲降档并案判负；libcamera r3 砍 qcam/Qt 腿（93 件 qt6 依赖闭包清零）。自动亮度 claim 竞态挂候补；qcom-apm 良性噪声入 MANIFEST。
-2. **✅ 已收官（2026-12-09，linux r184 / #185 + ESP v136，fork tip `198938488d30`，DTB `95e0d659` 不变免重编 Mu）**：
-   - **ESP 4K UFS 挂载破案**：`mount -t vfat /dev/sde27` 报 `logical sector size too small`（4K UFS LUN 拒直挂 512B FAT32）→ **`losetup -b 512` 建 512B loop** 活编辑 `\nura\boot.conf` 一炮打通（详见记忆 esp-recovery-4k-ufs-loop512）。
-   - **cmdline 早期功耗锁逐项全摘 ✅**：静态源码实锤 `icc-rpmh.qos_disable=1` 与 `icc_rpmh_qos_disable=1` 全树零引用（inert）→ 风险升序 E3+E4 → E2(`pd_ignore_unused`) → E1(`clk_ignore_unused`) 逐项 reboot 回归全绿（含 s2idle 30s RTC1 准点唤醒/WiFi 自愈/背光回位）。
-   - **拔线零触点功耗窗定谳 ✅**：三锁全摘后灭屏待机 **575.8mW (33mAh) → 501.5mW (29.00mAh/900s，−74.3mW / −12.9%)**；PCIe ASPM `powersupersave` 实测 **501.1mW (29.00mAh)** 与 `default`（WCN7850 link 六格 L0s/L1/L1.1/L1.2 已全开）零增量差，维持 `default`。**计量第 4 陷阱实锤**：宿主 10s 周期 SSH 轮询注水 +107mW（608.2mW/35mAh），功耗窗须设备侧 `systemd-run` 自治 + 宿主全程静默单次收数（已补入 battmgr-power-meter-traps）。
-   - **SY7808 双拼车 ✅**：①`fd58d6a5d2d1` 修 probe `device_for_each_child_node` 二次 put 致每 boot `OF: ERROR of_node_put` underflow（实测清零，0.93s 后 `dmesg --level=err` 空）②`399afd077d13`+`198938488d30` 加 `/sys/class/leds/white:flash_{1,2}/ramp_ms`（默认 0=原行为，上限 10000ms，**3× 三通道微步细分 + 对称伽马 $u^2$ 曲线** + 寄存器差量缓存，hrtimer 仅过渡期跑、稳态亮/灭 `/proc/timer_list` 实测归 0，`devm` LIFO 清理兼容 `meizu20-tools` `rmmod/modprobe`）；双腿上机 `#185` + `recovery_a` 读回 `22ebd474` 命中 + 用户 `0ms/1200ms/500ms` 眼判通过。
-   - 留存可选评估：**`CONFIG_BTRFS_FS=m` 用户明示保留不可裁**；`xfs.ko.zst`（713 KiB）未动，按需后续评估。
-3. **✅ r184 发布轮收官（2026-12-09/10；CI run `48343888300` 六跑通关，r184 已公网发布上线）**：
-   - 通关之路 = 连修五层环境/打包雷（详见规则 10④⑤ + ①四处预编 + workflow 注记）：①pmbootstrap work_version 8→9 ②官方域名 postmarketos.org→nura.eco（workflow + setup.sh + 本地 pmaports 补 `nura` remote）③modemmanager r2 补预编（arch=all 第 4 件）④Mu 补丁 CRLF 被 text=auto 吃掉（`*.patch -text` + renormalize + `--ignore-whitespace`）⑤staging 步 `$UP` 未定义（r156 化石，升级包目录从未实跑过）。
-   - 推送清账 ✅：tools tag `v0.2.0-r51` + pmaports `2a7b2db`（tools r51 bump）+ nura 修复链 `ad2e15d…501db0a`。
-   - **tools r51 正式发布 ✅**：release.sh 一条龙 v0.2.0-r51（tarball `a607abbe` 与 pmaports 钉对拍全等；checksum 步轮询竞态无害，end-state 已验证）。
-   - **fw 种子草稿通道 ✅ 已闭环 + 理由修正**：`seed-fw-r5` 草稿用毕已删；⚠事后实锤 **97d7b489(sha256) 与 APKBUILD 507b6119(sha512) = 同一文件双算法哈希**——r131 资产本就满足 sha512（tarball 自 r131 未重打，r5 的 spk/rcv txt 是独立 source 件），种子实为冗余（无害，通道验证价值）；当时只对了哈希前缀未拉真件对拍 = 教训入册。
-   - **r184 已公网发布 ✅（2026-12-10 用户拍板，GD2 门一并明示放行）**：8 件资产（mu cc32bfb8 + ESP v136 + linux r184 apk + 双 UI rootfs plasma `3bdef7de`/phosh `bb202cd3` + fw tarball + upgrade-r184.zip + SHA256SUMS）；tag r184→`501db0a`；PIN_RELEASE_BASE 已切 r184；MAIFEST/镜像回切 dl-cdn 注记同轮更新。
-   - 候补的顺序和开工条件见下方「候补安排」。
+- **SV 真载体 = 厂商 0xe6**（0x25 七格判死；`set_nmea_types` 引擎 NotSupported）；**喂流门 = fix 会话归属**
+  （主客户端 MM 持 fix 会话则 vendor 喂流锁死给 MM；我们自持会话 = 主食客）。
+  生产修法推荐 = **MM 补丁全 mask + 解 0xe6 + 合成 `$GSV` 进 NMEA**（GUI 零改动）。
+- ⚠**LOC 会话 churn/SIGKILL 可楔死 modem QMI 面**（qrtr0 十连超时 → MM 标 invalid；恢复 = 整机重启）；
+  重启后 Location enable 不持久。GPS 开启路径 `SetGpsRefreshRate` 钉 ≤5s（GUI 已带，r51）。
+- 设备通道 = **Wi-Fi ssh 可用**（192.168.10.248 user/1234，root 走 `echo 1234 | sudo -S`；devshell :23 仅绑 USB）。
 
-### 既留存议题（12-07 GNSS/SV 块解 + 候补池）
+## 现态（Nura 最后一次装机 = 2026-12-12；现势 = 手机在 Marathon，见「下会话入口」）
 
-- **②' SV 块解→生产修法（0xe6 唯一通道，门 = fix 会话归属）**：0x25 七格判死 +
-  **set_nmea_types 引擎 NotSupported(94)**（新引擎砍了 NMEA 配置路，qmicli 实测）；
-  SV 真载体 = 厂商 0xe6（{u32 信号类型?, u32 svid, f32 SNR} + 5×f32 测量 + 1B 旗，
-  7 TLV 一组逐块 +7；样本 SNR 55.4/21/19.4/3.4、svid 2/34/36 疑 BDS 族）；
-  **喂流门实锤 = fix 会话归属**：主客户端（MM/MHAL）持 fix 会话 → vendor 喂流锁死
-  给主客户端（MM 没订 → 全员零）；引擎冷启/关停尾/主客户端失效（楔死期）→ 流来
-  （我们自持会话即主食客）。**生产选项三**：①GUI 开页时会话接管（丑）②**MM 补丁
-  全 mask + 解 0xe6 + 合成 $GSV 进 NMEA**（推荐：stock 形态，GUI 零改动，MM 为主
-  食客天然拿流）③先补全 A 字段解码再定。设备通道注记 = **Wi-Fi ssh 可用**
-  （192.168.10.248 user/1234，root 走 `echo 1234 | sudo -S`；devshell :23 仅绑 USB）。
-- **fix 时有时无（定谳 ✅ 当前机制健康）**：实测节拍 = **5s 一帧全 A 态**（RMC
-  170609→14→19→24 恰 5s 步进），12s staleness 下不可能闪断；pre-reboot 闪断形状
-  = 当时 refresh 30s 属性 × 12s staleness 失配，**重启已自愈**；防复发 = GPS 开启
-  路径 `SetGpsRefreshRate` 钉 ≤5s（GUI GnssCtl 一行，候补小件）。
-- **④ GUI 位置显示已复活 ✅（12-07）**：用户重启应用后全链通（`poll nmea_len 71 fresh true valid true age_ms 2003`）；旧实例楔死（今晚 MM churn 所致）+ 历债 UX = **页面关闭即 applyGps(false) 关引擎 → 每次开页 = 引擎冷启**（窗边分钟级空窗，「几乎没见过数据」的主因）。**在机 /usr/bin/ringlight-gui = r51b sideload**（仓 5d7d0ae：autobind 修复 + 日志全静音[gnss-dbg 摘除 + svqmi TLV 遍历/blk0 摘除] + **关页不停引擎**[sticky 开关语义，冷启历债根治] + **SetGpsRefreshRate(5) 每次开钉**[busctl 实证 30s→5s ✓]；GGA 卫星总数行 QML 既有；原件备份 `.r50-orig`；audit 24 全绿 12-07）——**r51 正式发布 ✅（12-09 release.sh 一条龙 v0.2.0-r51 + pmaports bump r51）**，在机 r51b sideload 由下轮 apk 腿自然覆盖。**分星座拆解 = 候补心情点名制**（北斗之问已在协议层回答：0xe6 块 svid 34/36 高仰角强 SNR；GUI 现在就在收 0x24 流——真要拆解时最便宜路径 = svqmi.c 直接解活流，不碰 MM）。
-- ⚠**坑册新条 = LOC 会话 churn/SIGKILL 可楔死 modem QMI 面**（qrtr0 十连超时 →
-  MM 标 modem invalid → 全服务失联；恢复 = 整机重启；modem 实验纪律 = 温和会话
-  生命周期 + MM 停机前先想清楚）。重启后 Location enable 不持久（gps-raw/nmea
-  要重开）。
-- GNSS 下一轮的开工条件见下方「候补安排」。
-
-## 现态（Nura 最后一次装机为 2026-12-12；收官叙事底档 = docs/AGENTS-ARCHIVE-20261206.md）
-
-- **在机 = #185 + r184（cmdline 摘四项早期功耗锁[拔线灭屏待机 575.8→501.5mW，−74.3mW] + `leds-sy7808.c` 修 `of_node_put()` underflow + sysfs `ramp_ms` 3×微步/伽马 $u^2$ 渐变引擎[稳态 0 唤醒]，fork tip `198938488d30`；继承 r182 SM8550 特化瘦身 26.4 MiB / 355 `.ko.zst`）+ v136（读回 22ebd474 ✓）+ mu-r178-a3f7a426（DTB `95e0d659` 不变）+ **device r116（12-12 装机 = r115 + route.sh 哨兵假阳性修复[卡 §8.6]；12-12 三件重刷：rootfs = r184 全新 plasma 件 `3bdef7de`，读回 boot_b `a3f7a426`[按镜像字节数读前段]/recovery_a `22ebd474` ✓；r115 = 听筒 verb 375/3 + Mic 双单声道 + wowlan 摘 wlan0 依赖[开机 102→36.6s]，r115 音频面 Nura 侧复测 ✅[卡 §8.1]）**（前情 r113 = r108 开机提速 + r109-r113 功耗软配置[THP madvise/menu cpuidle/uclamp session15+bg50/背景钉 A510 drop-in]）+
-  fw r5 + tools r50（r51b GUI sideload）+ MM 1.25.95_git20261130-r2 +
-  libqmi 1.38.0_git20261115 + iio 3.9-r8 + prox-guard active**；failed=0
-  （12-09 cmdline 功耗锁+SY7808 渐变轮上机全绿）；机上音频 bin = 原版锚（回程已恢复）。回滚锚 = mu-r173-a4d74857 + ESP v122（次锚 r182+v134）。
-- **内核特化（2026-12-08/09，兼供 Marathon-Shell 复用）**：`APKBUILD` 收窄目标 `Image vmlinuz.efi modules qcom/sm8550-meizu-20.dtb` + 去重单份 `vmlinuz`/`System.map`；`config` 裁 52 非高通平台与非 SM8550 驱动、关 `DEBUG_INFO`、清 11 重复行、摘四项早期功耗锁，新增 `UCLAMP`（20 档+cgroup2）/`RCU_LAZY`+`NOCB`/`TEO` cpuidle/`PM_AUTOSLEEP`+`WAKELOCKS`/`MGLRU`/`UDMABUF`/`NTSYNC`/`ZRAM`(lzo-rle+lz4+zstd)/`BT_LE`/`EROFS`/`WIREGUARD`/`BINFMT_MISC`/`BBR`/容器+手柄/`MODULE_COMPRESS_ZSTD`；fork `198938488d30` + pmaports `b88bf72` 已随 12-09 发布窗推送（12-12 `git ls-remote` 复核同步；本地远程跟踪引用陈旧，判推送状态勿信 `git status` 的 ahead 计数）。
-- **音频**：SEL 回落五 bug 根治 ✅（device r104-r107 = cache-first + verify 显式传参 +
-  哨兵解析修复 + 冷 boot 有界重试 + 校准脉冲 3s + DACPCM=DSP_TX1）；热重启一炮过 +
-  全新冷 boot boot#1 pre_run = SPK 9599 / RCV 8626；BBPE「沙子」真凶已修
-  （r178/#179）。**硬禁令两条：严禁直驱扬声器（12-05）/ 严禁直驱振动马达（12-06）**，
-  诊断旁路逐案请示。右主喇叭物理损伤定谳（售后换件；换件前 SPK 路耳判被污染，
-  README 已注）→ 音质残面（客观面 + 耳判主门 + S4 清单）挂候补等换件。
-  mic = VA 宏 2.4MHz（P1.5 ✅）；听筒 RCV 375/3 定谳（409 触发短路保护勿回）。**⚠12-12 晚：听筒经保护 DSP 被限幅封顶（用户仍报小声），原厂通话用 RCV 模式直通——改法待用户点头（卡 §8.3）；DEC 增益未调（卡 §8.4）。**
-- **GPS/北斗**：户外 fix 实录 ✓（窗边 6 星 / alt 1835m，mmcli+页面双通道见数）；
-  SV 门 r49 = `gui/svqmi.c` 原生 AF_QIPCRTR 旁路（NURA 名 + stock 48-bit mask
-  0x00071220E060A24B，libqmi LOC 客户退役）；MM AFW 门已破（temp/modemmanager
-  rebuild r2 + libqmi 20261115 地板）；NMEA 节拍 6s → GUI staleness 12s（r47/r48）；
-  XTRA 注入 + meizu-gnss-xtra timer 照旧。
-- **proximity**：stk_stk3a7x@SSC 传感器层白捡（iio-sensor-proxy SSC 版全线贯通）+
-  **prox-guard**（claim prox → near 防抖 800ms → kscreen-doctor dpms off；
-  user unit + preset 自启）active；通话灭屏同通道预留（等 IMS）。
-- **启动链 P1-P5 ✅**：Mu 传 cmdline（nura.boot=1）+ initrd EFI_LOAD_FILE2 +
-  root=UUID + 标准 UEFI BootManager（音量上进菜单）；initramfs 管线化
-  `script/build-initramfs.sh`（输出确定性）；CONFIG_CMDLINE 摘 pmos.debug-shell
-  （r181/#182）。
-- **拆仓（方案 C）**：meizu20-tools 独立仓（github.com/RiverKawa271828/meizu20-tools，
-  GPL-3.0；pmaports 打包钉其 Release tarball URL；发布 = 彼仓 script/release.sh
-  一条龙，**一律 --dry-run 先行**；tools 变更一律新仓）。
-- **rootfs 重刷坑律**：重刷 = apk 侧全量回退到烤制时刻，upgrade 腿不覆盖的包
-  （iio/tools/libcamera 等）全丢——下次 Release rootfs 重打自然治愈；每次重刷后
-  一键验收 = `script/device-audit.sh`（24 项：REL 钉子 + 本地仓最新 + iio 核验律 +
-  MM 入包/libqmi 地板/prox-guard/服务面）。同族坑：preset/状态类修复升级路径不重放
-  （modem-gnss disable 已手工补）。
-- **域一句话**：蓝牙 ✅（11-29 收官勿重验）｜WiFi 5G ✅｜蜂窝 = NM 标准形态在网
-  （单 call 域待 IMS）｜OTG ✅｜Iris 硬解 ✅｜GPU/时钟/睡眠功耗线收官｜DP 输出判负
-  （fsa4480 未焊）｜指纹 qbt 未驱动（本体未定位）｜转屏优化 ✅ = iio 3.9-r8 五件齐装。
-- **长期裁定**：AutoSuspend 保持关 = 用户手动取舍（勿再上报）；120Hz→60Hz 独立
-  评估不进轮；**7.4 内核 rebase 等正式版**（rc 期不预演不改 fork）。
-- **取证纪律（长期）**：空闲/功耗取证**禁读 `clk_summary`**（自扰动假象），只用
-  per-clock 计数/ftrace/kprobe；灭屏测功率只用 `kscreen-doctor --dpms off/on`
-  （须 `env -u DISPLAY`），**拔线长窗期间宿主严禁轮询 SSH**（10s 轮询注水 +107mW，
-  须设备侧 `systemd-run` 自治 + 宿主全静默单次收数）；
-  相机单发间隔 ≥10s（连发 = 看门狗复位）；devsh 诊断后查 stray 高耗进程；
-  LOC 取证禁 qmicli 单发（AFW 门前必败）。
+- **Nura 侧构成（12-12）**：`#185`（r184，fork tip `198938488d30`）+ v136（读回 `22ebd474` ✓）+
+  mu-r178-a3f7a426（boot_b 读回须按镜像字节数读前段）+ r184 plasma rootfs `3bdef7de` + device r116 +
+  fw r5 + tools r50（GUI r51b sideload）+ MM 1.25.95-r2 + libqmi 20261115 + iio 3.9-r8 + prox-guard active；
+  `failed=0`。次锚 = mu-r173 + ESP v122。
+- **内核特化（r182 起，Marathon 复用同一份 config+APKBUILD）**：收窄目标 `Image vmlinuz.efi modules
+  qcom/sm8550-meizu-20.dtb`；config 裁 52 非高通平台驱动、关 `DEBUG_INFO`、摘四项早期功耗锁，新增
+  UCLAMP/RCU_LAZY/TEO/PM_AUTOSLEEP/MGLRU/ZRAM(lzo-rle+lz4+zstd)/BT_LE/EROFS/WIREGUARD/BBR/
+  MODULE_COMPRESS_ZSTD 等。fork 与 pmaports 已随 12-09 发布窗推送。
+- **音频**：CSPL 保护链在役（SEL SPK 9599 / RCV 8626；DACPCM=DSP_TX1）。**硬禁令两条：严禁直驱扬声器
+  （12-05）/ 严禁直驱振动马达（12-06）**，诊断旁路逐案请示。右主喇叭物理损伤（售后换件；换件前 SPK 路耳判
+  被污染）。mic = VA 宏 2.4MHz + 双单声道（DEC1 镜像 DEC0，两麦不能同采已判负）；听筒 RCV 375/3 定谳
+  （409 触发短路保护勿回）；⚠听筒被保护 DSP 限幅封顶（改法待用户点头，见入口）、DEC 增益 +6 dB 未调。
+- **GPS/北斗**：户外 fix ✓；SV 门 = `gui/svqmi.c` 原生 AF_QIPCRTR 旁路（NURA 名 + stock 48-bit mask
+  `0x00071220E060A24B`）；MM AFW 门已破（temp/modemmanager r2 + libqmi 地板）；NMEA 6s 节拍 → GUI
+  staleness 12s；XTRA 注入照旧。
+- **proximity**：stk_stk3a7x@SSC 白捡 + **prox-guard**（claim → near 防抖 800ms → dpms off）active；
+  通话灭屏同通道预留（等 IMS）。
+- **启动链 P1-P5 ✅**：Mu 传 cmdline（nura.boot=1）+ initrd EFI_LOAD_FILE2 + root=UUID + 标准 UEFI
+  BootManager（音量上进菜单）；initramfs 管线化 `script/build-initramfs.sh`（输出确定性）。
+- **拆仓（方案 C）**：meizu20-tools 独立仓（GPL-3.0；pmaports 钉其 Release tarball；发布 = 彼仓
+  release.sh 一条龙，**一律 --dry-run 先行**）。
+- **rootfs 重刷坑律**：重刷 = apk 侧全量回退到烤制时刻，upgrade 腿不覆盖的包全丢——Release rootfs 重打
+  自然治愈；每次重刷后一键验收 = `script/device-audit.sh`（先 `export NURA_WORK=<宿主工作区根>`）。
+  同族坑：preset/状态类修复升级路径不重放。
+- **域一句话**：蓝牙 ✅｜WiFi 5G ✅｜蜂窝 = NM 标准形态在网（单 call 待 IMS）｜OTG ✅｜Iris 硬解 ✅｜
+  GPU/时钟/睡眠功耗线收官｜DP 输出判负（fsa4480 未焊）｜指纹 qbt 未驱动｜转屏 ✅ = iio 3.9-r8。
+- **长期裁定**：AutoSuspend 保持关 = 用户手动取舍（勿再上报）；120Hz→60Hz 不独立评估；
+  **7.4 rebase 等正式版**（rc 期不预演不改 fork）；`CONFIG_BTRFS_FS=m` 用户明示保留不可裁。
+- **取证纪律（长期）**：空闲/功耗**禁读 `clk_summary`**；灭屏测功率只用 `kscreen-doctor --dpms off/on`
+  （`env -u DISPLAY`）；**拔线长窗宿主严禁轮询 SSH**（10s 轮询注水 +107mW；设备侧 `systemd-run` 自治 +
+  宿主全静默单次收数）；相机单发间隔 ≥10s（连发 = 看门狗复位）；LOC 取证禁 qmicli 单发。
 
 ## 现态·历史（归档索引）
 
-- **2026-12-01～12-06 收官叙事**（启动链 P1-P5 / 音频 DSP+SEL 根治 / Flyme 取证窗 /
-  转屏回归案 / 距离传感+北斗+GPS 回归案 / 拆仓+SV 门 r49 / 时钟轮 / GNSS 页 /
-  听筒 / org 审计金矿）→ `docs/AGENTS-ARCHIVE-20261206.md`（只读）。
-- **2026-11-27～11-30 全量快照**（GPS 轮收官态、音频 P0/P1 态、5E9/GD2/GN5 相机
-  各轮、睡眠功耗线、状态灯补段）→ `docs/AGENTS-ARCHIVE-20261201.md`（只读）；
-  **2026-10-13~10-30** → `docs/AGENTS-ARCHIVE-20261101.md`（只读）。
-  当前状态只看上方「下会话入口 / 现态」；子系统结论以 `docs/*-METHOD.md` +
-  `docs/TECH-DEBT.md` 为准。
+12-07~12-14 → `docs/AGENTS-ARCHIVE-20261214.md`｜12-01~12-06 → `…20261206.md`｜
+11-27~11-30 → `…20261201.md`｜10-13~10-30 → `…20261101.md`（均只读）。
+当前状态只看「下会话入口 / 现态」；子系统结论以 `docs/*-METHOD.md` + `docs/TECH-DEBT.md` 为准。
 
 ### 候补池（开放项唯一活区；小件池细则 = docs/TECH-DEBT.md）
 
@@ -184,43 +143,24 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
 | 按问题复现 | **其余技术债**见技术债表 §四。iw 判读配合审计修订；睡中拔线复位配合电源轮单测；`temp.json` 等大输入缓冲支持；首次刷机后通道消失保留现场证据。 | 每项有对应复现、单独修复及回归结果。 |
 | 独立立项 | **新驱动和体验项**继续留在素材池。按设备窗口逐项安排 IR、NFC、EVA、马达、抬起亮屏、指纹和 TTS。 | 开工时为所选单项补基线、验证步骤和回退方式。 |
 
-- **功耗方案对标 Marathon（用户 12-12 提点，未立项）**：Marathon 用 doze + 功耗控制，用户称明显比我们省电——**未取证、未量测**。
-  立项时的第一步 = 同条件 A/B（屏灭空闲窗，设备侧 `systemd-run` 自治计量，宿主全静默）；我们自己关掉自动挂睡后的屏灭空闲功耗**也还没有数**。
-- **相机残面**：GD2+5E9 GUI 红↔绿互换 + 5E9 CFA 眼判 +
-  AE/AWB yaml 四颗同治 + GN5 AF；对拍资源 = m2381 精确 stock camera-kernel
-  566 文件已归档。
-- **音频残面**：客观面（等响度+IMD，安静窗）+ 耳判主门 + S4 集成清单——
-  **挂右喇叭售后换件**；「播放态无声」旧案（大概率 mic 腿假象，待证）。
-- **7.4 rebase 拼车件**（等正式版，rc 期不预演）：UFS lane-clk 引用泄漏修复随
-  上游带入（判据 = 灭屏稳态该组计数停 0/0）；可归还项 = pcie `#iommu-cells` /
-  q6apm 守卫 / fastrpc vmid 合成 / UFS lane-clk；上游仍未修勿删（ath12k 单 pdev
-  0012 / `no_console_suspend` / RPMH TCS 回收 / battmgr 单位）。
-- **文档蒸馏轮**（点名触发）：蜂窝 CELLULAR-METHOD + ADSP HEXAGON-METHOD 优先。
-- **通话灭屏**（prox-guard 通道预留，等 IMS）｜**干净机首航**（Phase-2 判据）。
-- **ⓗ IR 驱动**（素材 = `m2381-gki-modules-src/meizu/pwm-ir/`）｜**NFC 平移**
-  （st21nfc 素材 + 134 轮 I3C 0x28 定谳）｜**EVA 视频编码**（eva-kernel 全源）｜
-  **ⓒ 马达全表平移**（haptic-hv 全栈 + 原厂效果全表 + persist f0 校准槽；
-  禁直驱律在先）。素材库 = `meizu20-m1/m2381-gki-modules-src/`（326M 归档）。
-- **ⓑ 抬起亮屏**：`raise_wakeup` 65539 传感器 ready（消费者 =
-  RaiseFlipperController）；未开工。
-- **ⓔ Aicy「磁性黑曜」本地 TTS 复刻**：引擎候选 GPT-SoVITS / CosyVoice /
-  fish-speech；样本 = 下次 Flyme 窗录几分钟播报（第二设备录音即可，零 root）。
-- **ⓕ 灯真丝滑域**：SY7808 内核纯恒流渐变引擎（sysfs `ramp_ms`，3×三通道微步+对称伽马
-  $u^2$，稳态 0 唤醒）已于 r184 收官；`meizu20-tools` 呼吸灯 `breath` v14（6×微步）/
-  `breath2` v2（3×微步）同步升级上机（`f870fba`）；其余灯效升级待办（`flow` 帧间微步
-  滑行插值 + `alternate` 撤 `sleep_spin`）见 `docs/TECH-DEBT.md` #15；kHz EN 翻转 PWM 档不做。
-
+- **素材库** = `meizu20-m1/m2381-gki-modules-src/`（326M：IR[meizu/pwm-ir] / NFC[st21nfc+134 轮 I3C
+  0x28 定谳] / EVA 全源 / 马达 haptic-hv 全栈[禁直驱律在先] / 抬起亮屏 raise_wakeup 65539）。
+  TTS 引擎候选 GPT-SoVITS / CosyVoice / fish-speech（样本 = 下次 Flyme 窗录）。
+- **7.4 rebase 拼车件**（等正式版）：UFS lane-clk 引用泄漏修复随上游带入（判据 = 灭屏稳态该组计数停 0/0）；
+  可归还项 = pcie `#iommu-cells` / q6apm 守卫 / fastrpc vmid 合成 / UFS lane-clk；上游仍未修勿删
+  （ath12k 单 pdev 0012 / `no_console_suspend` / RPMH TCS 回收 / battmgr 单位）。
+- 灯效剩余待办（`flow` 插值 / `alternate` 撤 `sleep_spin`）= `docs/TECH-DEBT.md` §四 #15；kHz EN 翻转 PWM 档不做。
 
 ## 工作流卡
 
 ### 构建轮（标准循环，每次发布轮走一遍）
 
-1. 改源码 → **去三棵树里改**（本仓不放源码；本仓 commit 不含源码变更）；
+1. 改源码 → **去三棵树里改**（本仓不放源码；本仓 commit 不含源码变更）；**fork 必须先 commit 再构建**
+   （tarball = git archive 分支 ref）。
 2. `script/build-kernel.sh --bump`（源码变了必 bump；device/fw 用 build-device.sh；
    DTS 变了才 `build-mu.sh`——FdtBlob 必须从**同一个 apk** 抽）；
 3. `script/verify.sh` **全绿才算数**（dtb↔FdtBlob 同源 / 扫残留 / zram.ko / ESP↔apk）；
-4. 定版三写：`config.sh` REL_* + `MANIFEST.md` 现役表 + （收官时）pmos_linux
-   AGENTS 一句话；
+4. 定版三写：`config.sh` REL_* + `MANIFEST.md` 现役表 + （收官时）pmos_linux AGENTS 一句话；
 5. 提交：三仓各自随改随提交 + 本仓 commit 记定版。
 
 ### 刷写轮
@@ -237,193 +177,108 @@ docs/*-card-*.md 各轮执行卡（活区现役 = printk-regression-2min-card.md
    ② `VAR=1 exec cmd` 不把变量带进 systemd 单元，用 `export`；
    ③ **systemd-run 默认不透传调用方环境**，跨单元传标记必须 `--setenv=`。
    最终形态 = 显式 `NURA_INSIDE_UNIT` 标记 + `--setenv` + 时间戳单元名（防自撞）；
-   ④ build-esp 必须等 build-kernel 单元**真完**再跑（沙箱背景调用不等待，吃过旧
-   vmlinuz 假件）；
-   ⑤ 管道下跑 build 脚本 = systemd-run 前台等待失效且输出被吞（11-19 实测：
-   `| tail` 只见守卫行即返回，单元在宿主照常跑完）——判完成必须轮询单元状态
-   或产物落盘，勿拿管道返回当信号。
-   ⑥ **连续两次 wrapper 调用 = 两个单元并发**（11-29 实锤：`checksum && build`
-   同秒提交 → build 拿旧 sha512 verify 死 + checksum 同时重写 chroot）。守卫已
-   改**纳秒级单元名**（`%H%M%S%N`，原秒级同秒必撞「already loaded」）；纪律照旧 =
-   **前一步单元真完再发下一步**（`until ! pgrep -f 'pmbootstrap.py.*<cmd>'`）。
-   ⑦ **中途杀构建 = 留粘挂载**（chroot_native/dev/shm EBUSY → 之后每次 build 的
-   zap 阶段全灭）。清理：宿主单元内 `sudo umount -R <chroot_native/dev>`（父级先
-   摘，子挂载随之可脱）→ 复核 `mount | grep -c pmbootstrap/chroot` = 0 → 再构建。
-   ⚠pmbootstrap 3.11.1 **没有 `--lax`**（报错串里的提示是遗留物）；`zap -a` 配 `-y`。
-2. **pipefail 下 `grep -q` 会吃 SIGPIPE 假阴性**（大列表早退 rc141）——verify 类
-   检查用 `grep … >/dev/null` 读全量。
-3. **版本单一出处 = 本仓 config.sh + MANIFEST.md**；pmos_linux AGENTS 只留一句话
-   级现态——两头详记必漂移；历史战报只进归档/experiment-log，主文档不追记战报。
-4. 产物命名：`mu-r<PKGREL>-<sha8前8>.img` / `esp-recovery-vNN.img`；**#N=pkgrel+1**
-   定律（上机 `uname -v` 直接对）。**读回同层**（12-12 实锤）：`boot_b` 分区
-   96 MiB 而 Mu 镜像 ~1.1 MB，整分区 sha 永远对不上 → `readback.sh` 必须传
-   第三参（镜像字节数）按前段读；设备包 apk 文件名不带 `-aarch64` 后缀。
-5. **红线继承**（全在 FLASHING.md §8）：写分区必须 `--i-am-present`；只碰
-   boot_b/recovery_a；xbl/abl/tz/modem/dtbo_b/super/modemst/persist 永不碰；
-   刷写时长不算证据，只看 dd 读回；**fastboot 单通道**（两侧刷写必须互斥）。
-   **⚠11-20 用户拍板豁免：DTS 变更类刷写（boot_b Mu + ESP 腿）= 授权无人值守
-   自刷**（相机轮起适用；apk 腿本来可 solo；红线分区照旧永不碰；无人值守轮
-   按灭屏纪律执行）。
-6. **本机并发**：pmbootstrap work dir 单实例，构建前确认无并发构建
-   （`setup.sh` 已带该检查；K30 已退役，防本机并发即可）。
+   ④ build-esp 必须等 build-kernel 单元**真完**再跑（沙箱背景调用不等待，吃过旧 vmlinuz 假件）；
+   ⑤ 管道下跑 build 脚本 = systemd-run 前台等待失效且输出被吞——判完成必须轮询单元状态或产物落盘；
+   ⑥ **连续两次 wrapper 调用 = 两个单元并发**（守卫已改纳秒级单元名；纪律 = 前一步单元真完再发下一步）；
+   ⑦ **中途杀构建 = 留粘挂载**（清理：宿主单元内 `sudo umount -R <chroot_native/dev>` → 复核
+   `mount | grep -c pmbootstrap/chroot` = 0 → 再构建）。pmbootstrap 3.11.1 无 `--lax`；`zap -a` 配 `-y`。
+2. **pipefail 下 `grep -q` 会吃 SIGPIPE 假阴性**（大列表早退 rc141）——verify 类检查用 `grep … >/dev/null` 读全量。
+3. **版本单一出处 = 本仓 config.sh + MANIFEST.md**；pmos_linux AGENTS 只留一句话级现态——两头详记必漂移；
+   历史战报只进归档/experiment-log，主文档不追记战报。
+4. 产物命名：`mu-r<PKGREL>-<sha8前8>.img` / `esp-recovery-vNN.img`；**#N=pkgrel+1** 定律（上机 `uname -v` 直接对）。
+   **读回同层**（12-12 实锤）：boot_b 分区 96 MiB 而 Mu 镜像 ~1.1 MB → `readback.sh` 必须传第三参（镜像字节数）
+   按前段读；设备包 apk 文件名不带 `-aarch64` 后缀。
+5. **红线继承**（全在 FLASHING.md §8）：写分区必须 `--i-am-present`；只碰 boot_b/recovery_a；
+   xbl/abl/tz/modem/dtbo_b/super/modemst/persist 永不碰；刷写时长不算证据，只看 dd 读回；**fastboot 单通道**
+   （两侧刷写必须互斥）。**⚠11-20 用户拍板豁免：DTS 变更类刷写（boot_b Mu + ESP 腿）= 授权无人值守自刷**
+   （apk 腿本来可 solo；红线分区照旧永不碰；无人值守轮按灭屏纪律执行）。
+6. **本机并发**：pmbootstrap work dir 单实例，构建前确认无并发构建（`setup.sh` 已带该检查）。
 7. 仓库命名纪律：全小写 kebab `nura-meizu-m2381`；机器引用一律此名。
-8. **主文档卫生（2026-11-01 立律；11-06 扩充为每轮惯例）**：AGENTS.md 只存
-   「结构 + 现态 + 规则」，轮次战报落 experiment-log / 归档，防再长成接续卡
-   屎山；每季度或体量翻倍时蒸馏一次。**每轮收官 = 文档清理顺手项**（11-06
-   用户立）：①MANIFEST/config.sh/AGENTS 现态三处对拍防漂移；②已收官/被取代的
-   卡头部补 ✅/📚 状态行 + `git mv` 进 `docs/archive/`（活区只留知识库/操作
-   手册/现役卡/活方法论卡，11-06 首轮迁 10 件实证）；③仓根/临时件清扫
-   （gitignore 或删）；④本条在 commit 收官信息里带回执。
-9. **判负回滚 = 源码回退 + 仓清理双必须（2026-11-27 一百三十实锤）**：判负只回
-   pmaports 源码而留坏 apk 在本地仓 = 全新装机版本选举必中招（124 轮 0006 判负
-   件 hexagonrpcd r9 留仓 → 11-27 回程镜像全新装机中招 boot 循环）。回滚三件套
-   = 删坏 apk（nobody 属主，`systemd-run --user sudo rm`）+ `pmbootstrap index`
-   全量重索引 + sweep（repo 版本 vs pmaports 源版本逐包对拍，防同类孤儿）。
-   ⚠`pmbootstrap chroot -- sh -c '…-c…'` 的 `-c` 会被 argparse 吃掉（静默 exit
-   0 零效果）——用官方 `pmbootstrap index` 命令；新镜像 debugfs 抽验清单必须含
-   关键服务二进制（hexagonrpcd 等）的包版本，不能只抽应用件。
-10. **云构建首发坑三连（2026-11-29 Release r156 轮四跑定谳；全属「本地永远
-    复现不了、只有全新 clone + 冷仓才撞」）**：
-    ① **新 arch="all" 依赖 = 必炸**：pmbootstrap 依赖排队不传 arch ⇒ arch=all 被
-    autodetect 成宿主原生 → native 求 `gcc-<native arch>`（x86_64 仓无此包）→
-    `unable to select packages` rc=2。**新增 arch=all 本地依赖必须在
-    `build-device.sh` 显式 `--arch aarch64` 预编**（现役四处：hexagonrpcd /
-    iio-sensor-proxy / libcamera / modemmanager；libcamera 是 device r89 加
-    依赖时漏的，modemmanager r2 是 12-07 AFW 轮加依赖时漏的[12-09 run
-    48305564348 三连实锤，同族第 4 例]）。
-    ② **aport 符号链接 + `**/src/` gitignore = 漏入库**：source= 用 basename
-    链接指向 src/*.c 时，新 src 文件忘记 `git add -f` → 本地能编、clone 里悬空
-    → `cp -rL: cannot stat` 整轮报废（r11 加 dice/sensor 时两件漏了）。守卫 =
-    `build-device.sh [0/4]` 悬空链接检查（1 秒判死）。
-    ③ **clone 步必须带重试**：GitHub 侧偶发挂死（同一 commit 上轮 4 min 通、
-    本轮 480 s 卡满 exit 124）。现 = 3×300s + 20s 间隔 + 失败清目标目录。
-    ④ **pmbootstrap 上游「改名」双漂移**（2026-12-09 run 48302667634 +
-    48304114659 两连实锤）：CI 拉最新 master 撞两件——(a) 3.13.0 要
-    work_version 9（旧 seed=8）→ 交互问句 EOFError；修 = seed 数字跟随 CI
-    警告目标值。(b) 3.13.0 按新官方域 gitlab.nura.eco/nura/pmaports.git 解析
-    pmaports remote 名，旧域 postmarketos.org 匹配不上 → RuntimeError；修 =
-    workflow pmos remote 与 pmbootstrap clone URL 全换新域（两 URL 实测在线）
-    + 本地 pmaports 补 `nura` remote（新域）供未来本机升级免疫。凡官方改名
-    升级，先想到 work_version + remote URL 清单双漂移。
-    ⑤ **补丁文件 CRLF 被文本规范化吃掉**（2026-12-09 run 48320962896 实锤）：
-    `.gitattributes` 的 `text=auto` 把 Mu_Basecore 构建期补丁 blob 规范成 LF，
-    EDK2 CRLF 源上下文失配 → 冷 checkout `git apply` 双败；本地 worktree 陈旧
-    CRLF 字节掩护正打路径（假绿）。修 = `*.patch -text` + 补丁原始字节重入库
-    （须 `git add --renormalize`）+ 补丁循环 `--ignore-whitespace` 兜底 + 败时
-    显形 git 态。判 CI 类问题一律 pristine worktree + 索引 blob 模拟，勿信
-    本地文件字节。
-    ▶ **发布窗（2026-12-09 用户拍板开启）：r184 云构建进行中**（tools r51 正式发
-    + pmaports bump `2a7b2db` + fw r5 种子草稿通道 `seed-fw-r5`[CI 成功后删]；
-    产出 = DRAFT r184，公网发布 = 用户拍板）。⚠11-29 旧门「前摄 GD2 解决 =
-    发布必要条件」仍开放未决——公网发布前与用户对齐；GD2 残面在候补池。
-11. **公开仓禁带取证图片/raw（2026-11-29 隐私清洗先例）**：五张相机取证 PNG
-    （首光/红盒/GN5×2/GD2 首帧）曾随历史推送流到远端 master + r131 tag——
-    「commit 不 push」只管当轮，后续推送窗口会把祖先提交整链带走。已
-    filter-repo 全历史摘除 + force-push（新 tip `84d68b8`，r131 tag →
-    `b5d7a29`；旧 SHA 全部失效，备份 bundle =
-    meizu20-m1/nura-git-pre-image-purge-20261129.bundle，GitHub 侧旧提交按
-    SHA 直达直至服务端 GC）。**取证图片/raw 只进私有区勿入仓**；判据 =
-    `git rev-list --objects --all | grep -E '\.(png|raw)$'` 必须为空。
-    **二轮（同晚，SSID）**：LZ-5G → REDACTED-SSID 全历史洗（MANIFEST/ARCHIVE×2/
-    rebase 卡共 4 处；tip `d0be2e2`，r91/r131 连动重写 force-push）。**边界
-    （用户拍板）**：192.168.10.x 局域网段/公网 carrier DNS（211.139.5.27/28）/
-    设备密码 1234 均保留不属隐私；commit message 面已扫净（linux fork 的
-    192.168.10.1 = 上游内核提交自带示例文本，不涉我方）。三轮判据 =
-    `git log --all -S'<串>' --oneline` 必须为空。
-    **四轮（2026-12-01，音频残留清零后）**：GPS 坐标 / 设备序列号 / 蓝牙 MAC /
-    carrier CGNAT WAN IP / 宿主 home 绝对路径 → 工作树脱敏 **+ 全历史洗已执行**
-    （filter-repo：replace-text + replace-message + 摘历史大件——`.relcheck-r91`
-    五件 / `artifacts/esp-recovery-v46..v59` / `artifacts/mu-r*.img`；`.git`
-    179MB → 8.8MB，工作树树对象与洗前逐字节同）。**旧 SHA 与 tags 连动全部
-    失效**（r66/r80/r84/r87/r91/r131 重写）；洗后 tip `6df2c28`；备份 bundle =
-    `meizu20-m1/nura-git-pre-purge-20261201.bundle`（175MB，verify 过）；
-    **force-push 已执行（2026-12-01 用户窗口）**：master + r66/r80/r84/r87/r91/r131
-    六 tags 全部重写推送，`git ls-remote` 逐项对上（旧提交在 GitHub 侧按旧 SHA
-    直达直至服务端 GC）。判据：坐标/序列号/MAC/IP/宿主路径五类串
-    `git log --all -S'<串>'` 必须全 0；旧大件路径 `git rev-list --objects
-    --all | grep` 必须全 0。
-13. **pmaports 的 origin = 官方上游（gitlab.postmarketos.org → Nura/nura.eco），推送永远显式用 `github` remote**（2026-12-07 实弹：批量推送脚本一律 `push origin` 把我们的 meizu20 分支推到官方 GitLab，认证挂起 66s 弹给用户——幸无写权限零落盘，官方分支表 grep meizu = 0 实锤。同类雷 = 各仓 remote 名不统一：nura/tools 的 origin = 用户 github，pmaports 的 origin = 上游；批量操作前先 `git remote -v` 逐仓对拍）。**github 推送首选 SSH（git@github.com，钥匙 = /home/ri/ubuntu/.ssh/id_ed25519 已验证 RiverKawa271828）**：12-07 午夜起 HTTP 腿经隧道被坏节点注入 gitlab.nura.eco 重定向/401 认证框（SSH 协议无重定向可注入，免疫）。注意：沙箱侧取消工具调用 ≠ 停宿主单元，unit 会把活干完（验证以 SSH ls-remote 为准）。
-14. **等待脚本化（artifact-watch，2026-12-06 用户立）**：长构建/安装/发布的
-    等待 = **一个**自包含后台 `until` 监控脚本盯**最终产物**（apk 落盘+mtime
-    新鲜度 / rc-flag 文件 / Release 资产可拉 / checksum 行落 APKBUILD），
-    agent 只发起一次、收一次结果——**禁止 agent 侧反复 peek 进度、禁止
-    多路并行等待器**（12-06 tools r49 轮实锤：qemu 293 包 45 分钟安装被
-    拆成几十次短轮询圈 + 20 余个并行等待器建了又停 = token 大出血）。
-    规则 1⑥「判完成只认产物落盘」的轮询一律下沉进脚本内；判据必须带
-    新鲜度（启动 marker mtime 对比 / 先删旧 flag），防旧产物假绿。
-15. **临时 systemd 单元禁 `After=` 桌面侧（2026-12-12 自伤入册）**：挂进 multi-user 的实验/
-    探针单元若 `After=plasma-mobile.service`（或任何排在 meizu 单元之后的服务）即成
-    ordering cycle，systemd 破环方式 = **删掉 plasma-mobile 的启动任务** → 无桌面无 PA →
-    route 音频校准 6 连败 `DSP PATH FAILED`。要「等 PA」就在脚本里轮询 `pactl info`；
-    让功放保持唤醒这类辅助动作用 devsh 发起的 `setsid` 普通后台进程。重启前
-    `journalctl -b | grep "ordering cycle"`；测量结果突然变坏先查自己刚挂的探针。
-16. **`alsaucm set _disdev` 在独立进程里是静默空操作**（不认 PulseAudio 启用的设备，
-    2026-12-12 实锤）：关完 `SPK AMP Enable Switch` 仍 on，「只测听筒」变成扬声器+听筒
-    一起响。隔离一路只能显式 `amixer cset` 该功放的 AMP 开关并回读确认。
+8. **主文档卫生（2026-11-01 立律；11-06 扩充为每轮惯例）**：AGENTS.md 只存「结构 + 现态 + 规则」，轮次战报落
+   experiment-log / 归档；每季度或体量翻倍时蒸馏一次。**每轮收官 = 文档清理顺手项**：①MANIFEST/config.sh/AGENTS
+   现态三处对拍防漂移；②已收官/被取代的卡头部补 ✅/📚 状态行 + `git mv` 进 `docs/archive/`；③仓根/临时件清扫；
+   ④本条在 commit 收官信息里带回执。
+9. **判负回滚 = 源码回退 + 仓清理双必须（2026-11-27 实锤）**：判负只回 pmaports 源码而留坏 apk 在本地仓 =
+   全新装机版本选举必中招。回滚三件套 = 删坏 apk（nobody 属主）+ `pmbootstrap index` 全量重索引 + sweep
+   （repo 版本 vs pmaports 源版本逐包对拍）。⚠`pmbootstrap chroot -- sh -c '…'` 的 `-c` 会被 argparse 吃掉——
+   用官方 `pmbootstrap index` 命令；新镜像 debugfs 抽验清单必须含关键服务二进制的包版本。
+10. **云构建冷仓坑五条** → 全文迁入 **docs/CI-PITFALLS.md**（arch=all 预编 / 悬空链接守卫 / clone 重试 /
+    pmbootstrap 改名双漂移 / 补丁 CRLF；发布轮附加口径同文）。改 CI/workflow/打包前必读。
+11. **公开仓禁带取证图片/raw 与隐私串（2026-11-29~12-01 四轮清洗先例）**：取证图片/raw 只进私有区勿入仓；
+    隐私五类（GPS 坐标/设备序列号/蓝牙 MAC/WAN IP/宿主 home 绝对路径）工作树与全历史必须为零；
+    边界（用户拍板）：192.168.10.x 局域网段 / 公网 carrier DNS / 设备密码 1234 保留不属隐私。
+    判据 = `git rev-list --objects --all | grep -E '\.(png|raw)$'` 与 `git log --all -S'<串>'` 必须为空。
+    四轮清洗全史（filter-repo / force-push / 备份 bundle / 旧 SHA 失效清单）= AGENTS-ARCHIVE-20261214.md §A 规则 11。
+13. **pmaports 的 origin = 官方上游，推送永远显式用 `github` remote**（remote 名各仓不统一，批量操作前先
+    `git remote -v` 逐仓对拍）。**github 推送首选 SSH**（钥匙 = 宿主 `~/.ssh/id_ed25519`，已验证
+    RiverKawa271828）：HTTP 腿经隧道曾被坏节点注入重定向/认证框（SSH 协议免疫）。沙箱侧取消工具调用 ≠
+    停宿主单元（验证以 SSH ls-remote 为准）。
+14. **等待脚本化（artifact-watch，2026-12-06 用户立）**：长构建/安装/发布的等待 = **一个**自包含后台 `until`
+    监控脚本盯**最终产物**（判据带新鲜度，防旧产物假绿），agent 只发起一次、收一次结果——**禁止反复 peek、
+    禁止多路并行等待器**；判完成只认产物落盘。
+15. **临时 systemd 单元禁 `After=` 桌面侧（2026-12-12 自伤入册）**：挂进 multi-user 的实验单元若
+    `After=plasma-mobile.service` 即成 ordering cycle，systemd 破环 = 删掉 plasma-mobile 启动任务 → 无桌面无 PA。
+    要「等 PA」就在脚本里轮询 `pactl info`。重启前 `journalctl -b | grep "ordering cycle"`；
+    测量结果突然变坏先查自己刚挂的探针。
+16. **`alsaucm set _disdev` 在独立进程里是静默空操作**（不认 PA 启用的设备）：隔离一路只能显式 `amixer cset`
+    该功放的 AMP 开关并回读确认。
 
 ## Phase-2 发布面（✅ 已全落地；仅剩干净机首航）
 
-- Release 直刷 = 发布唯一形态（现役 r91；锚三件自 r80 起不随发布，救砖 = 重刷
-  现役三件）；内核/固件 apk 随发布；固件 tarball 必随发布。
-- **大件上传验收 = 本地 gzip -t + 资产字节数逐件对拍**（r72 半截流教训；
-  SHA256SUMS 只证传输一致不证写完）。
-- **剩余 = 干净机首航**（第二台机器/容器从零 setup→build→flash 跑通一次才算
-  发布面成立）。细节 = PIPELINE.md §Phase-2。
+- Release 直刷 = 发布唯一形态（现役 **r184**，8 件资产；锚三件自 r80 起不随发布，救砖 = 重刷现役三件）；
+  内核/固件 apk 随发布；固件 tarball 必随发布。
+- **大件上传验收 = 本地 gzip -t + 资产字节数逐件对拍**（r72 半截流教训；SHA256SUMS 只证传输一致不证写完）。
+- **剩余 = 干净机首航**（候补安排 #1）。细节 = PIPELINE.md §Phase-2。
 
 ## 文档地图
 
 | 想干什么 | 看哪 |
 |---|---|
-| **进行中执行卡（听筒限幅定因 / 录音增益待定 / r116 哨兵修复；2026-12-12 晚第二次交接，下轮入口 = §6）** | docs/audio-boot-r115-card-20261212.md |
-| 第一次上手 / 刷机 | README.md → docs/FLASHING.md |
+| **待办全量 / 用户协作纪律（接手包）** | docs/handoff-gpt-20261212.md |
+| **进行中执行卡（音频两项；下轮入口 = §6）** | docs/audio-boot-r115-card-20261212.md |
+| 第一次上手 / 刷机 / 升级 | README.md → docs/FLASHING.md / docs/UPGRADE.md |
 | 启动链原理 / 镜像组成详解 | docs/DESIGN.md |
-| 启动链逆向深档 / ABL RE / 复现脚本 | docs/BOOT-CHAIN-RE.md + tools/abl-re/（公开面；原始 dump 与 9008 备份私有仓保留，二进制不外发政策见该文 §8） |
-| XBL 镜像解剖 / 会话语境定谳（splash 归属 / GETPANELID 供给侧 / uefiplat 双副本） | docs/XBL-RE.md（面板花屏语境差候选清单 §6.4） |
-| 睡眠/s2idle 破案（printk 挂死 / 取证通道 / 唤醒链 / WoWLAN） | docs/SUSPEND-S2IDLE.md |
-| 面板花屏 case 包（排雷表 / bloff 工程解 / S5 对拍 / D1-D4） | docs/PANEL-CORRUPTION.md |
-| 音频 bring-up 方法论（出声必需清单 / probe 竞态 / 工作点 / UCM 坑 / 录音边界） | docs/AUDIO-METHOD.md |
-| 技术债唯一出处（去债条件 / NO-GO 集 / 候补小件池） | docs/TECH-DEBT.md |
-| **摄像头移植参考手册（活档，逐颗整合：架构调用链/寄存器参考/逆向工具箱/bring-up 配方/现役速查卡）** | docs/CAMERA-PORTING.md |
-| 广角+前摄真值与 GD2 复燃作战图（GN5 方法平移：DPHY 带表/CSID 全写集两新靶） | docs/CAMERA-3P9-GD2.md |
-| GN5 主摄线执行卡（✅ 全线收官 11-29：ACK→出帧→GUI 取景→眼判全通；残两面 AF/AWB = 候补池点名制） | docs/archive/gn5-main-camera-card-20261128.md |
-| 上一轮执行卡（ⓕ 骰子/摇动/旋屏 ✅ 收官 11-29；GN5 复活轮 ✅ ACK；Flyme 取证窗 ✅ 134） | docs/archive/（ringlight-dice-shake / gn5-revival / flyme-forensics 卡） |
-| 蜂窝复燃卡（✅ 收官 11-19，registered 里程碑） | docs/archive/cellular-reactivation-card-20261107.md |
-| 已收官轮次卡 / 历史研究档（20+ 张，✅/📚 标注） | docs/archive/（考古用，勿接排面） |
-| 历史战报全量（10-13~10-30 接续卡原文 + 带话四轮回信） | docs/AGENTS-ARCHIVE-20261101.md（只读快照） |
-| 历史快照（2026-11-27 ～ 11-30 现态/前情全量，逐字迁出） | docs/AGENTS-ARCHIVE-20261201.md（只读快照） |
-| 历史快照（2026-12-01～12-06 收官叙事：启动链 P1-P5 / 音频 SEL / Flyme 窗 / 距离传感+北斗+GPS / 拆仓+SV 门 r49） | docs/AGENTS-ARCHIVE-20261206.md（只读快照） |
-| 音频 DSP 逆向深档（Halo2 packed 线格式破解 / SEL 回落案 / 坑册十三条） | docs/CS35L45-DSP-RE.md |
-| 音频仪器/拓扑源（判据探针 / m4 / 机侧构建） | tools/audio/ + docs/archive/audio-tplg-exclusion-20261201/（排除法素材） |
-| 出一车产物 | docs/PIPELINE.md + script/ |
-| 查现在该刷哪个版本 | MANIFEST.md（config.sh 为准） |
-| 硬定律 / 战役叙事 / 队列 | 私有工作区仓（未公开）的 AGENTS.md + experiment-log |
+| 启动链逆向深档 / ABL RE / 复现脚本 | docs/BOOT-CHAIN-RE.md + tools/abl-re/ |
+| XBL 镜像解剖 / 会话语境定谳 | docs/XBL-RE.md |
+| 睡眠/s2idle 破案 | docs/SUSPEND-S2IDLE.md |
+| 面板花屏 case 包 | docs/PANEL-CORRUPTION.md |
+| 音频 bring-up 方法论 / DSP 逆向深档 | docs/AUDIO-METHOD.md / docs/CS35L45-DSP-RE.md |
+| 摄像头移植手册 / 广角+前摄作战图 | docs/CAMERA-PORTING.md / docs/CAMERA-3P9-GD2.md |
+| 技术债唯一出处（去债条件 / NO-GO / 候补小件） | docs/TECH-DEBT.md |
+| 云构建 / CI 冷仓坑 | docs/CI-PITFALLS.md |
+| 出一车产物 / 现役该刷哪个版本 | docs/PIPELINE.md + script/ ｜ MANIFEST.md（config.sh 为准） |
+| 已收官轮次卡 / 历史研究档 | docs/archive/（考古用，勿接排面） |
+| 接续卡历史快照 | docs/AGENTS-ARCHIVE-2026*.md（见顶部链） |
+| 硬定律 / 战役叙事全量 | pmos_linux 私有仓 AGENTS.md + docs/meizu20/experiment-log.md |
 
 ## 带话：Marathon-Shell 线（同机不同发行版；共用内核 fork + pmaports 设备包）
 
 - **分工**：他们**拷贝**我们的设备包文件（`HiFi.conf` / 各 unit）进自己的
   `device-meizu-meizu20-marathon`，不依赖我们的 apk ⇒ 我们改了共用件 = 他们同步。
-  音频两项的回执要点 = docs/audio-boot-r115-card-20261212.md §7（**待 Nura 侧复测
-  通过后再发**）。
-- **内核**：他们未改源码/config（config 与我们逐字节同；源码 = 我们 fork 的 Release
-  tarball），只是用同一输入重编过。
-- **网卡名**：全新装机上两边都是 `wlp1s0`（udev 默认命名）；`wlan0` 只在旧开发机上
-  存在过——他们的单元注释「Nura 用 wlan0」已过时。
-- **他们踩过、我们迟早会踩**：mkinitfs 3.x 起 rootfs 带 `no-firmware.conf` 黑名单
-  `qcom_q6v5_pas`（见 docs/TECH-DEBT.md）。
+- **现势（12-14）**：手机在其系统上；音频两项（双单声道 + 听筒保护链工作点）同步与候选构建 = 当前轮主件
+  （见「下轮顺序」）。内核：他们未改源码/config，用同一输入重编。网卡名两边都是 `wlp1s0`。
+- **他们踩过、我们迟早会踩**：mkinitfs 3.x 起 rootfs 带 `no-firmware.conf` 黑名单 `qcom_q6v5_pas`
+  （见 docs/TECH-DEBT.md §四 #16）。
 - 带话请求 ≠ 推送/发布授权（同下条 steamos 线律）。
 
 ## 带话：steamos-meizu20 线（Debian 兴趣线；回信写回本节或对方仓 AGENTS.md）
 
 - 分工 = 本线供基建（内核 fork / apk / 固件 / 设备层），彼线自改 config.sh 对钉；
   **带话信里的请求 ≠ 推送/发布授权，推送与 Release 窗口 = 用户拍板**。
-- **可平移常青结论**：出声必需清单 = docs/AUDIO-METHOD.md §2（UCM2 + tplg + 服务串
-  sndcard-bind→amps→audio-route，Debian 层照单平移；ADSP boot+75s 才就绪须长预算
-  重试）；uinput/uhid = uaccess 规则（编号 <70）+ modules-load.d（misc 无 open-time
-  autoload）；IN_FORMATS 探针 = drm_info / kmscube -g，**勿用 state grep（假探针）**；
-  UBWC 全链通（kwin + gamescope 均实证）；gamescope 竖屏 EINVAL = auto-ORIENTATION
-  ×msm plane 仅 0/180，彼线 --force-composition-rotation 已绕；**fastboot 单通道，
-  两侧刷写必须互斥**。
-- 历史四轮回信/回执原文（音频四问 / uinput / gamescope 四问 / r80-r82 交付 /
-  竞争刷写定谳）= docs/AGENTS-ARCHIVE-20261101.md 带话节。
-- 彼线现态（截至最后回执 10-11 深夜）= apk r81 + v62 + #82 在役 + fastboot 停车
-  结案（qbootctl）；后续同步以彼仓 AGENTS.md 为准。
+- **可平移常青结论**：出声必需清单 = docs/AUDIO-METHOD.md §2（Debian 层照单平移；ADSP boot+75s 才就绪须
+  长预算重试）；uinput/uhid = uaccess 规则（编号 <70）+ modules-load.d；IN_FORMATS 探针 = drm_info /
+  kmscube -g，勿用 state grep（假探针）；UBWC 全链通；gamescope 竖屏 EINVAL = auto-ORIENTATION ×
+  msm plane 仅 0/180（彼线 --force-composition-rotation 已绕）；**fastboot 单通道，两侧刷写必须互斥**。
+- 历史四轮回信原文 = docs/AGENTS-ARCHIVE-20261101.md 带话节；彼线现态以彼仓 AGENTS.md 为准。
+
+## 协作纪律（用户历次纠偏合辑；来源细节 = pmos 主档「操作方针」+ 归档档）
+
+- **汇报克制**：不夸大、不一惊一乍；实质进展如实报，没有就说没有；少废话。
+- **长操作前一句话交代**（干什么/多久/需不需要用户）；用户给症状后只走最短修法路径，
+  验证性 soak、引导式大脚本、顺手的探针都算旁支，要做先问。
+- **先查证再动手**：能读回就不推断（刷写成败看 dd 读回；单次空采样/间接旁证不得当结论，更不得据此改代码）。
+- **一切从简**：已验证配方直接复用；基础事实用最便宜动作实测；一次性实验不写脚本。
+- **修法优先上游/标准形态**；硬件参数能逆向就逆向，禁猜；连败 2-3 轮即停，给用户选项而非自行加轮。
+- **轮次开工与收尾**：交接落盘即停，开工时机归用户；每轮收官做文档清理（规则 8）；灭屏纪律仅无人值守任务
+  适用；commit 不 push。
+- 用户对「故障前最后变更」的时间线陈述优先于文档归因，当作第一待验假设。

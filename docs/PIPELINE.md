@@ -104,17 +104,17 @@ verify.sh  ←── 每轮必跑：dtb↔FdtBlob sha 对拍 / tarball 扫残留
     （rootfs 内 apk add）+ ESP 腿（recovery_a）原地升级，不重刷 userdata**——rootfs
     全量重刷仅换 UI/换发行版/从零装机。
 
-### Release 资产清单（现役 = <https://github.com/RiverKawa271828/nura-meizu-m2381/releases/tag/r131>，2026-11-24 上线 Latest = **8 件制双 UI 首发**：花屏根治 + 蜂窝数据全自动 + plasma/phosh 双 rootfs + fw r4 首发随包；CI run 45225314330；r91 = 上一代发布面（phosh 单 UI，未删））
+### Release 资产清单（现役 = <https://github.com/RiverKawa271828/nura-meizu-m2381/releases/tag/r184>，2026-12-10 上线 Latest = **8 件制**：功耗/SY7808 渐变 + plasma/phosh 双 rootfs + fw tarball；CI run 48343888300 六跑通关；r131 = 上一代发布面，未删）
 
 | 件 | 文件 | 出处 |
 |---|---|---|
-| 现役 boot_b | `mu-r131-f51b3b09.img`（1.1MB） | Release 资产（CI 构建） |
-| 现役 recovery_a | `esp-recovery-v90.img.gz`（14MB，gz 化刷写自动解压；CI 发布件 gz `037c8dfb`，CI 同号异字节） | Release 资产 |
-| 现役 rootfs ×2 | `meizu-meizu20-r131-plasma-mobile.img.gz`（1.2G gz，sha8 `b18a6be1`，**默认 UI**）+ `meizu-meizu20-r131-phosh.img.gz`（900M gz，sha8 `fcd6c662`）。**r86 起件名带 UI 后缀** = `meizu-meizu20-<tag>-<ui>.img.gz`（本地实验件 = `meizu-meizu20-<ui>-local.img`，多 UI 并存不混） | `build-rootfs.sh`（gz+SHA256SUMS 自动产出；CI workflow `ui_list` 输入） |
-| 内核 apk | `linux-meizu-meizu20-7.3.0_rc6-r131.apk`（60MB，sha8 `7156e527`；升级腿用） | `$PMB_WORK/packages/edge/aarch64/` |
-| 固件 tarball | `firmware-meizu-meizu20.tar.gz`（82MB，fw r4 首次随 Release 发布，sha8 `97d7b489`；仅构建者需要） | pmaports 包目录 |
-| 升级包 | `upgrade-r131.zip`（74MB = 内核 apk + ESP v90 + UPGRADE.md，sha8 `2ee9d1d7`） | CI |
-| SHA256SUMS | 不含 apk 件（apk sha8 见 Release 页说明） | `build-rootfs.sh` |
+| 现役 boot_b | `mu-r184-cc32bfb8.img`（1.1MB） | Release 资产（CI 构建） |
+| 现役 recovery_a | `esp-recovery-v136.img.gz`（8.6MB，gz 化刷写自动解压；裸 sha8 `22ebd474`） | Release 资产 |
+| 现役 rootfs ×2 | `meizu-meizu20-r184-plasma-mobile.img.gz`（1.2G gz，sha8 `3bdef7de`，**默认 UI**）+ `meizu-meizu20-r184-phosh.img.gz`（1.16G gz，sha8 `bb202cd3`）。**r86 起件名带 UI 后缀** = `meizu-meizu20-<tag>-<ui>.img.gz`（本地实验件 = `meizu-meizu20-<ui>-local.img`，多 UI 并存不混） | `build-rootfs.sh`（gz+SHA256SUMS 自动产出；CI workflow `ui_list` 输入） |
+| 内核 apk | `linux-meizu-meizu20-7.3.0_rc6-r184.apk`（27.7MB，sha8 `8cf7701b`；升级腿用） | `$PMB_WORK/packages/edge/aarch64/` |
+| 固件 tarball | `firmware-meizu-meizu20.tar.gz`（82MB，sha8 `97d7b489` = r131 期同字节，与 APKBUILD sha512 `507b6119` 同件双算法哈希；仅构建者需要） | pmaports 包目录 |
+| 升级包 | `upgrade-r184.zip`（82MB = 内核 apk + ESP + UPGRADE.md，sha8 `e27c773b`） | CI |
+| SHA256SUMS | 发布真值 | `build-rootfs.sh` |
 
 （历史：锚三件 t-b2/esp-v4d/mu-r57 自 r80 起不随 Release 上传；2026-10-13 本地件与
 `rollback.sh` 一并删除——旧版 bug 多，不再回滚。）

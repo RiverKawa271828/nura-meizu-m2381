@@ -1,0 +1,53 @@
+# CI 云构建坑册（nura AGENTS 工程规则 10 全文迁入，2026-12-14）
+
+> 适用 = GitHub Actions 云构建 / Release 轮。全部属「本地永远复现不了、只有全新 clone +
+> 冷仓才撞」的坑，首发于 r156 轮四跑（2026-11-29），r184 轮（12-09，CI run
+> `48343888300` 六跑通关）补齐至五条。**r184 已发布上线（12-10）；后续发布轮开跑前
+> 先过一遍本清单。** 判 CI 类问题一律 pristine worktree + 索引 blob 模拟，勿信本地文件字节。
+
+## ① 新增 arch="all" 依赖 = 必炸
+
+pmbootstrap 依赖排队不传 arch ⇒ arch=all 被 autodetect 成宿主原生 → native 求
+`gcc-<native arch>`（x86_64 仓无此包）→ `unable to select packages` rc=2。
+**新增 arch=all 本地依赖必须在 `script/build-device.sh` 显式 `--arch aarch64` 预编**
+（现役四处：hexagonrpcd / iio-sensor-proxy / libcamera / modemmanager；libcamera 是
+device r89 加依赖时漏的，modemmanager r2 是 12-07 AFW 轮加依赖时漏的，12-09 run
+`48305564348` 三连实锤 = 同族第 4 例）。
+
+## ② aport 符号链接 + `**/src/` gitignore = 漏入库
+
+source= 用 basename 链接指向 src/*.c 时，新 src 文件忘记 `git add -f` → 本地能编、
+clone 里悬空 → `cp -rL: cannot stat` 整轮报废（r11 加 dice/sensor 时两件漏了）。
+守卫 = `build-device.sh [0/4]` 悬空链接检查（1 秒判死）。
+
+## ③ clone 步必须带重试
+
+GitHub 侧偶发挂死（同一 commit 上轮 4 min 通、本轮 480 s 卡满 exit 124）。
+现 = 3×300s + 20s 间隔 + 失败清目标目录。
+
+## ④ pmbootstrap 上游「改名」双漂移
+
+CI 拉最新 master 撞两件（12-09 run `48302667634` + `48304114659` 两连实锤）：
+- (a) 3.13.0 要 work_version 9（旧 seed=8）→ 交互问句 EOFError。修 = seed 数字跟随
+  CI 警告目标值。**12-14 注：本地 work dir 已迁 version 9，pmbootstrap 3.13.0 已是现行**。
+- (b) 3.13.0 按新官方域 `gitlab.nura.eco/nura/pmaports.git` 解析 pmaports remote 名，
+  旧域 postmarketos.org 匹配不上 → RuntimeError。修 = workflow pmos remote 与
+  pmbootstrap clone URL 全换新域（两 URL 实测在线）+ 本地 pmaports 补 `nura` remote
+  （新域）供未来本机升级免疫。
+凡官方改名升级，先想到 work_version + remote URL 清单双漂移。
+**12-14 注**：nura 官方包树已抓取至 `4f98e6c`；与 meizu20 分支全树合并 = 210 个冲突
+路径，现行构建继续用 meizu20 分支。
+
+## ⑤ 补丁文件 CRLF 被文本规范化吃掉
+
+（12-09 run `48320962896` 实锤）`.gitattributes` 的 `text=auto` 把 Mu_Basecore 构建期
+补丁 blob 规范成 LF，EDK2 CRLF 源上下文失配 → 冷 checkout `git apply` 双败；本地
+worktree 陈旧 CRLF 字节掩护正打路径（假绿）。修 = `*.patch -text` + 补丁原始字节重入库
+（须 `git add --renormalize`）+ 补丁循环 `--ignore-whitespace` 兜底 + 败时显形 git 态。
+
+## 发布轮附加口径（源自 PIPELINE / MANIFEST，此处归拢）
+
+- 大件上传验收 = 本地 `gzip -t` + 资产字节数逐件对拍；发布真值 = SHA256SUMS。
+- 大件哈希只对前缀不算对拍完成：须拉真件对拍（r184 轮教训：fw tarball 当时只对了
+  哈希前缀未拉真件，事后才实锤 97d7b489/507b6119 = 同件双算法哈希）。
+- 新发布/打包脚本一律先 `--dry-run`（见 AGENTS 工程规则 14 与 meizu20-tools release.sh 惯例）。

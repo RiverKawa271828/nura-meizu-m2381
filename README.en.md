@@ -35,14 +35,14 @@ rootfs. Log in as `user`, password `1234` (use `sudo` with the same password for
 The Release also ships a **phosh rootfs** (dual-UI release, same round, interchangeable).
 
 **Path A: download & flash (recommended, no build needed)** — grab the three images
-(boot + recovery + rootfs; current Release = r131) and `SHA256SUMS` from the GitHub
+(boot + recovery + rootfs; current Release = r184) and `SHA256SUMS` from the GitHub
 Release, gunzip the two `.gz` files, then four commands:
 
 ```bash
 sha256sum -c SHA256SUMS                          # all OK before continuing
-fastboot flash boot_b      mu-r131-f51b3b09.img                 # Mu-UEFI firmware (device tree baked in)
-fastboot flash recovery_a  esp-recovery-v90.img                 # ESP = kernel boot leg
-fastboot flash userdata    meizu-meizu20-r131-plasma-mobile.img # rootfs (⚠ wipes all data)
+fastboot flash boot_b      mu-r184-cc32bfb8.img                 # Mu-UEFI firmware (device tree baked in)
+fastboot flash recovery_a  esp-recovery-v136.img                # ESP = kernel boot leg
+fastboot flash userdata    meizu-meizu20-r184-plasma-mobile.img # rootfs (⚠ wipes all data)
 fastboot set_active b && fastboot reboot
 ```
 
@@ -112,7 +112,7 @@ Four independently updatable legs: boot_b = Mu image | recovery_a = ESP | apk = 
 Why it looks this way, and what each image contains → **[docs/DESIGN.md](docs/DESIGN.md)**
 (Chinese).
 
-## Hardware status (2026-12-06 @ current #182 / r181 + ESP v133; current state only, history in the private experiment log)
+## Hardware status (2026-12-12 @ current #185 / r184 + ESP v136; current state only, history in the private experiment log)
 
 ### ✅ Working
 
@@ -124,8 +124,8 @@ Why it looks this way, and what each image contains → **[docs/DESIGN.md](docs/
 | WiFi dual-band incl. 5G | WoWLAN keeps the link while asleep; 5G-scan single-pdev freq-range regression fixed (r33) |
 | Bluetooth | incl. audio output + BLE HID keyboards/mice/gamepads |
 | Charging + fuel gauge | PD charging; battery fuel-gauge µAh unit fixed |
-| Speaker playback | direct-drive path clean since the BBPE fix; factory CS35L45 DSP protection chain in progress (quality acceptance on hold due to the right-speaker hardware damage, see ⚠ below) |
-| Earpiece (receiver) | top receiver unit merged into the Speaker pair (RCV digital 375 / analog 3 boot pin persisted across reboots; user-accepted: plenty loud / comfortable); a separate Earpiece device remains (conservative 251/1); full-volume slight-clipping tuning start point = digital 350, pending |
+| Speaker playback | CS35L45 protection-DSP chain in service (BBPE "grit" fixed, r178); quality acceptance on hold due to the right-speaker hardware damage (see ⚠ below); direct drive is a hard ban |
+| Earpiece (receiver) | top receiver unit merged into the Speaker pair (RCV digital 375 / analog 3 boot pin persisted across reboots); ⚠ the current path gets capped by the protection DSP limiter and the user still reports low volume — the factory call shape (RCV-mode direct path) falls under the direct-drive ban and awaits per-case user approval (AGENTS / handoff P0-1) |
 | Double-tap wake | plasma-native toggle (Settings → Shell → Double Tap to Wakeup); double-tap lights the screen from sleep |
 | Recording / microphone | two onboard PDM mics on DMIC0/1: VA macro + TX3 port + 2.4 MHz PDM clock; UCM exposes Mic1/Mic2 as separate mono inputs; upstream 150 Hz HPF |
 | Video hard-decode | H.264/HEVC/VP9 |
@@ -171,7 +171,7 @@ Why it looks this way, and what each image contains → **[docs/DESIGN.md](docs/
 |---|---|
 | Call audio | modem voice-session layer = AGM voice session, late-stage; prerequisite = carrier IMS provisioning |
 | Fingerprint | QFS4008 under-display ultrasonic, qbt stack, no mainline driver |
-| Proximity | dual under-display ToF: VL53L1 + Adaps dToF; driver sources archived, port pending |
+| Proximity (under-display ToF) | VL53L1 + Adaps dToF driver sources archived, port pending; near/far sensing itself already works (stk_stk3a7x via SSC, prox-guard pocket guard in service) |
 | DP alt-mode video out | fsa4480 not populated on board — judged dead after final review |
 | Video encode (EVA) | not driven on mainline (hard-DECODE H.264/HEVC/VP9 works, see ✅); stock EVA encoder confirmed, full eva-kernel sources archived, candidate-pool naming system |
 | Deep sleep / MPM-AOSS | late-stage; plain s2idle works (see ✅) |
@@ -196,10 +196,10 @@ Hardware absent: 3.5mm jack, SD slot.
 
 | Mark | Example | Meaning |
 |---|---|---|
-| `r131` | `mu-r131-*.img`, `meizu-meizu20-r131-plasma-mobile.img.gz` | **Release round** = kernel package pkgrel, +1 per round. The three images of one round (boot / recovery / rootfs) **must be used together** — never mix rounds. From r86 the rootfs filename carries a UI suffix (e.g. `meizu-meizu20-r131-plasma-mobile.img.gz`; the phosh build differs only in the suffix) |
-| `v90` | `esp-recovery-v90.img.gz` | **ESP version**, independent counter, +1 per kernel-leg change (no arithmetic link to r; v90 happens to pair with r131) |
-| `#132` | `uname -v` on device | Kernel build number = **r + 1** (pkgrel+1 baked into the kernel). First verification point on device: seeing #132 proves the r131 kernel is really running |
-| `f51b3b09` | `mu-r131-f51b3b09.img` | First 8 hex of the image's sha256 — anti-tamper + dd read-back comparison |
+| `r184` | `mu-r184-*.img`, `meizu-meizu20-r184-plasma-mobile.img.gz` | **Release round** = kernel package pkgrel, +1 per round. The three images of one round (boot / recovery / rootfs) **must be used together** — never mix rounds. From r86 the rootfs filename carries a UI suffix (e.g. `meizu-meizu20-r184-plasma-mobile.img.gz`; the phosh build differs only in the suffix) |
+| `v136` | `esp-recovery-v136.img.gz` | **ESP version**, independent counter, +1 per kernel-leg change (no arithmetic link to r; v136 happens to pair with r184) |
+| `#185` | `uname -v` on device | Kernel build number = **r + 1** (pkgrel+1 baked into the kernel). First verification point on device: seeing #185 proves the r184 kernel is really running |
+| `cc32bfb8` | `mu-r184-cc32bfb8.img` | First 8 hex of the image's sha256 — anti-tamper + dd read-back comparison |
 
 Design details and the #N law → [docs/DESIGN.md](docs/DESIGN.md) (Chinese); which
 version is current → [MANIFEST.md](MANIFEST.md) (Chinese).

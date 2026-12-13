@@ -26,13 +26,13 @@
 Release 同时提供 **phosh 版 rootfs**（双 UI 件制，同轮互替，想用哪个刷哪个）。
 
 **路径 A：下载即刷（推荐，无需构建）**——GitHub Release 下载三件套（boot + recovery +
-rootfs，现役 Release = r131）与 `SHA256SUMS`，解压两个 gz 后四条命令：
+rootfs，现役 Release = r184）与 `SHA256SUMS`，解压两个 gz 后四条命令：
 
 ```bash
 sha256sum -c SHA256SUMS                 # 全 OK 才继续
-fastboot flash boot_b      mu-r131-f51b3b09.img                 # Mu-UEFI 固件（含设备树）
-fastboot flash recovery_a  esp-recovery-v90.img                 # ESP = 内核引导腿
-fastboot flash userdata    meizu-meizu20-r131-plasma-mobile.img # rootfs（⚠清空全部数据）
+fastboot flash boot_b      mu-r184-cc32bfb8.img                 # Mu-UEFI 固件（含设备树）
+fastboot flash recovery_a  esp-recovery-v136.img                # ESP = 内核引导腿
+fastboot flash userdata    meizu-meizu20-r184-plasma-mobile.img # rootfs（⚠清空全部数据）
 fastboot set_active b && fastboot reboot
 ```
 
@@ -91,7 +91,7 @@ XBL → ABL → boot_b: Mu-UEFI (m2381Pkg, 标准 UEFI BootManager)
 为什么长这样、每件镜像内部是什么 → **[docs/DESIGN.md](docs/DESIGN.md)**（启动链原理与镜像解剖）；
 启动链完整逆向（stock ABL 反汇编级结论、为什么直刷必死、Mu/BootShim 如何工作、在你设备上的复现指南）→ **[docs/BOOT-CHAIN-RE.md](docs/BOOT-CHAIN-RE.md)**。
 
-## 硬件状态（2026-12-06 @ 现役 #182 / r181 + ESP v133；本表只保现态，进度叙事在私有工作区 experiment-log）
+## 硬件状态（2026-12-12 @ 现役 #185 / r184 + ESP v136；本表只保现态，进度叙事在私有工作区 experiment-log）
 
 ### ✅ 可工作
 
@@ -103,8 +103,8 @@ XBL → ABL → boot_b: Mu-UEFI (m2381Pkg, 标准 UEFI BootManager)
 | WiFi 双频含 5G | 睡眠保连接（WoWLAN）；5G 扫描单 pdev 频段回归已修（r33） |
 | 蓝牙 | 含音频输出 + BLE HID 键鼠/手柄 |
 | 充电 + 电量计 | PD 充电；电池电量计 µAh 单位已修 |
-| 扬声器播放 | 直驱路径 BBPE 修复后干净；原厂 CS35L45 DSP 保护链攻坚中（音质验收因右喇叭硬件损伤暂停，见下 ⚠） |
-| 听筒（Earpiece） | 顶部听筒单元已并入 Speaker 对箱（RCV digital 375 / analog 3 boot pin 持久化，重启不回退；用户验收「音量足/很舒服」），另有独立 Earpiece 档（保守 251/1）；满档微破音调参起点 digital 350 挂优化 |
+| 扬声器播放 | CS35L45 保护 DSP 链在役（BBPE「沙子」已修，r178）；音质验收因右喇叭硬件损伤暂停（见下 ⚠）；直驱 = 硬禁令 |
+| 听筒（Earpiece） | 顶部听筒单元已并入 Speaker 对箱（RCV digital 375 / analog 3 boot pin 持久化）；⚠现行路径经保护 DSP 被限幅封顶，用户仍报小声——原厂通话形态（RCV 模式直通）属直驱禁令范围，改法待用户逐案点头（AGENTS / handoff P0-1） |
 | 双击亮屏 | plasma 原生开关（设置 → Shell → Double Tap to Wakeup），灭屏双击点亮 |
 | 录音/麦克风 | 板载双麦 DMIC0/1：VA 宏 + TX3 端口 + 2.4MHz PDM 时钟；UCM 暴露 Mic1/Mic2 两个单声道输入；HPF 150Hz 上游原样 |
 | 视频硬解 | H.264/HEVC/VP9 |
@@ -146,7 +146,7 @@ XBL → ABL → boot_b: Mu-UEFI (m2381Pkg, 标准 UEFI BootManager)
 |---|---|
 | 通话音频 | modem 语音会话层 = AGM voice session，远期；前置 = 运营商 IMS 订阅 |
 | 指纹 | QFS4008 屏下超声，qbt 栈，主线无驱动 |
-| 距离感应 | 屏下双 ToF：VL53L1 + Adaps dToF，驱动素材在档待平移 |
+| 距离感应（屏下 ToF） | VL53L1 + Adaps dToF 驱动素材在档待平移；近距感应本体已可用（stk_stk3a7x@SSC，prox-guard 口袋守护在役） |
 | DP 视频外接 | 板上未焊 fsa4480，判负终审 |
 | 视频硬编码（EVA） | 主线未驱动（硬解 H.264/HEVC/VP9 已通见 ✅）；stock EVA 硬编实锤，eva-kernel 全源素材在档，候补池点名制 |
 | 深睡 MPM/AOSS | 大后期；普通 s2idle 已可用（见 ✅） |
@@ -167,10 +167,10 @@ XBL → ABL → boot_b: Mu-UEFI (m2381Pkg, 标准 UEFI BootManager)
 
 | 记号 | 例子 | 含义 |
 |---|---|---|
-| `r131` | `mu-r131-*.img`、`meizu-meizu20-r131-plasma-mobile.img.gz` | **发布轮次** = 内核包 pkgrel，每出一轮 +1。同轮三件（boot / recovery / rootfs）**必须配对使用**，别混搭旧轮。r86 起 rootfs 件名带 UI 后缀（如 `meizu-meizu20-r131-plasma-mobile.img.gz`；phosh 版同名异后缀） |
-| `v90` | `esp-recovery-v90.img.gz` | **ESP 版本**，独立计数，每换一次内核腿 +1（与 r 轮无换算关系，v90 恰好陪 r131） |
-| `#132` | 上机 `uname -v` | 内核编译号 = **r + 1**（pkgrel+1 烤进内核）。上机第一验证点：看到 #132 = r131 内核真的在跑 |
-| `f51b3b09` | `mu-r131-f51b3b09.img` | 镜像 sha256 前 8 位，防伪 + 刷后 dd 读回对拍用 |
+| `r184` | `mu-r184-*.img`、`meizu-meizu20-r184-plasma-mobile.img.gz` | **发布轮次** = 内核包 pkgrel，每出一轮 +1。同轮三件（boot / recovery / rootfs）**必须配对使用**，别混搭旧轮。r86 起 rootfs 件名带 UI 后缀（如 `meizu-meizu20-r184-plasma-mobile.img.gz`；phosh 版同名异后缀） |
+| `v136` | `esp-recovery-v136.img.gz` | **ESP 版本**，独立计数，每换一次内核腿 +1（与 r 轮无换算关系，v136 恰好陪 r184） |
+| `#185` | 上机 `uname -v` | 内核编译号 = **r + 1**（pkgrel+1 烤进内核）。上机第一验证点：看到 #185 = r184 内核真的在跑 |
+| `cc32bfb8` | `mu-r184-cc32bfb8.img` | 镜像 sha256 前 8 位，防伪 + 刷后 dd 读回对拍用 |
 
 设计细节与 #N 定律原理 → [docs/DESIGN.md](docs/DESIGN.md)；现役各件对应哪版 → [MANIFEST.md](MANIFEST.md)；**升级操作 → [docs/UPGRADE.md](docs/UPGRADE.md)**。
 
