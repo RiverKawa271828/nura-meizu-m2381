@@ -16,7 +16,7 @@
 | 设备包 | **r116**（r115 = 听筒 verb 375/3 + Mic 双单声道 + wowlan 摘 wlan0 依赖；r116 = route.sh CAL 哨兵假阳性修复；听筒/录音两症状未解决 → docs/audio-boot-r115-card-20261212.md §8） | 在机 apk live | 机上 apk add |
 | 固件包 | **r5**（+spk/rcv-music.txt fast use case；r4 = 蜂窝，随 r131 发布） | — | 机上 apk add |
 | libcamera | 99990.8.0_git20261118-**r3**（砍 qcam/Qt 腿，93 件 qt6 闭包清零） | 在机 apk live | 机上 apk add |
-| meizu20-tools | **0.2.0-r51**（源码仓 = github.com/RiverKawa271828/meizu20-tools；pmaports 钉 tarball sha `a607abbe`；在机 = r51b sideload，正式 r51 由下轮 apk 腿覆盖） | a607abbe | 机上 apk add |
+| meizu20-tools | **0.2.0-r51**（源码仓 = github.com/RiverKawa271828/meizu20-tools；pmaports 钉 tarball sha `a607abbe`；在机 = r51b sideload，正式 r51 由下轮 apk 腿覆盖）。**r52 = 树内待发布**（12-14 双 UI 适配轮：prox-guard 退役[pocket 熄屏归 shell，传感器侧只保 iio-sensor-proxy 在役] + gui/marathon 纯 QtQuick 前端零 KF6 + desktop 加 FormFactor/SVG 图标 + trigger 兼容 UID 1000/10000；Marathon 侧新包 `Marathon-Shell/packaging/packages/meizu20-tools/` 已挂 device-marathon depends；发布待 release.sh 窗口，sha 待 ceremony 重算） | a607abbe（r51 现役） | 机上 apk add |
 | rootfs | Release 面 = **r184 双 UI 件**（plasma `3bdef7de` = 12-12 装机件 / phosh `bb202cd3`）；仓内回程件 = r138 plasma（gz `ec969644`；旧 gz `040e6437` 含毒作废勿刷） | 3bdef7de | userdata |
 | 上机期望 | `uname -v` → **#185**（r184/v136 双腿实测 ✓：root=UUID + nura.boot=1 + 读回命中 + failed=0 + 灭屏待机 501.5mW + ramp_ms 眼判通过） | — | — |
 

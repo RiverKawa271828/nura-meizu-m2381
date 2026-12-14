@@ -111,8 +111,8 @@ done
 [ -z "$dead" ] && ok "关键服务 active" "MM/proxy/route/ringlight/wowlan" || bad "关键服务 active" "非 active:$dead"
 nf=$(dq 'systemctl --failed --no-legend | wc -l' | tail -1)
 [ "$nf" = "0" ] && ok "failed 单元" "0" || bad "failed 单元" "count=$nf"
-pg=$(dq 'runuser -u user -- env XDG_RUNTIME_DIR=/run/user/10000 systemctl --user is-active prox-guard' 8 | tail -1)
-[ "$pg" = "active" ] && ok "prox-guard 口袋守护（user unit）" "active" || bad "prox-guard 口袋守护（user unit）" "'$pg'（enable --now prox-guard；用户主动停用则本项预期红）"
+pg=$(dq 'busctl get-property net.hadess.SensorProxy /net/hadess/SensorProxy net.hadess.SensorProxy HasProximity' 8 | tail -1)
+[ "$pg" = "true" ] && ok "距离传感器在役（SensorProxy HasProximity）" "true" || bad "距离传感器在役（SensorProxy HasProximity）" "'$pg'（r52 起口袋熄屏归 shell/桌面栈，工具侧只要求传感器驱动在役）"
 gn=$(dq 'systemctl is-enabled modem-gnss' 8 | tail -1)
 [ "$gn" != "enabled" ] && ok "modem-gnss 已禁" "$gn" || bad "modem-gnss 已禁" "enabled（r96 判词要求禁；preset 升级路径不重放，手工 disable+mask）"
 

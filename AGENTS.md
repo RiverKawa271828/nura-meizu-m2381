@@ -257,6 +257,12 @@ route.sh CAL 哨兵假阳性修复；听筒/录音两症状未解决（定因与
   `device-meizu-meizu20-marathon`，不依赖我们的 apk ⇒ 我们改了共用件 = 他们同步。
 - **现势（12-14）**：手机在其系统上；音频两项（双单声道 + 听筒保护链工作点）同步与候选构建 = 当前轮主件
   （见「下轮顺序」）。内核：他们未改源码/config，用同一输入重编。网卡名两边都是 `wlp1s0`。
+- **meizu20-tools 双 UI 适配（12-14 树内完成，未发布）**：r52 起 prox-guard 退役（pocket 熄屏归
+  shell 侧，工具只保距离传感器在役 = iio-sensor-proxy `HasProximity`，device-audit 已改判据）；
+  `gui/marathon/` 纯 QtQuick 前端（零 KF6，main.cpp 按 `XDG_CURRENT_DESKTOP`/`--ui`/`--qml` 选前端）；
+  Plasma 侧 pmaports APKBUILD + Marathon 侧 `packaging/packages/meizu20-tools/` 同钉 r52 tarball，
+  Marathon polkit 走 `50-ringlight-marathon.rules`（subject.user 制，无 auth agent；GUI 内确认弹窗兜底
+  误触保护）。发布 = tools 仓 release.sh 窗口（push 权 = 用户），之后两边各自编译上机。
 - **他们踩过、我们迟早会踩**：mkinitfs 3.x 起 rootfs 带 `no-firmware.conf` 黑名单 `qcom_q6v5_pas`
   （见 docs/TECH-DEBT.md §四 #16）。
 - 带话请求 ≠ 推送/发布授权（同下条 steamos 线律）。
