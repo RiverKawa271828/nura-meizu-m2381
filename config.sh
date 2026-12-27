@@ -40,7 +40,7 @@ PIN_MEIZU20_TOOLS_GIT="https://github.com/RiverKawa271828/meizu20-tools"     # �
 PIN_RELEASE_BASE="https://github.com/RiverKawa271828/nura-meizu-m2381/releases/download/r184"  # 固件种子来源，发布信息见 Releases
 
 # ---- 包身份 ----
-PIN_PMAPORTS_COMMIT="8ea518691c12199721ceb68dbe18c756c991a03b"
+PIN_PMAPORTS_COMMIT="2b14c1bac0f1d1b615d027f9d222885444053c82"
 PKGVER="7.4"
 PIN_LINUX_COMMIT="5d8c9f2b9a2f0097580f6e97e8babde2828e1496"
 PKG_LINUX="linux-meizu-meizu20"
@@ -50,10 +50,10 @@ APK_DIR="${NURA_APK_DIR:-$PMB_WORK/packages/edge/aarch64}"   # 随 PMB_WORK 推�
 
 # ---- 本轮本地装机配对。云端每个桌面另有对应 ESP，勿混用。----
 REL_LINUX_PKGREL="200"
-REL_DEVICE_PKGREL="121"  # 在机原地升级，v139 原始根镜像为 r120。
+REL_DEVICE_PKGREL="122"  # 本地 Plasma 全新装机，与 v140 配套。
 REL_FW_PKGREL="5"
 REL_MU_IMG="$NURA_ROOT/artifacts/mu-r200-1ad82a74.img"
-REL_ESP_IMG="$NURA_ROOT/artifacts/esp-recovery-v139.img.gz"
+REL_ESP_IMG="$NURA_ROOT/artifacts/esp-recovery-v140.img.gz"
 REL_KERNEL_VER="#201"
 
 # ---- 回滚锚 ----

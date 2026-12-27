@@ -4,9 +4,9 @@
 
 ## 从这里继续
 
-1. 先读 [实机记录](../MANIFEST.md)。实机 Plasma r200 #201 / ESP v139，已由 r120 原地升级 r121。桌面触控、信号和向导由用户确认恢复。贴耳熄屏仅保留原生支持。
-2. r120 重启 81voltd 后实拨双向有声。r121 升级前后无通话，触发器、向导哈希和候选审计均通过。后续重启验收须核对 IMS bearer 已连接，仅看服务 active 不够。首启版本直接读安装数据库。
-3. 已另存 v139 对应的 artifacts/meizu-meizu20-plasma-mobile-v139-r120.img。下一步从干净 chroot 重打 r121 Plasma，按[管线](PIPELINE.md)用新编号配对验证。用 debugfs 核对向导页面 **SHA-256 e9c3b9b0f4ad7cbdf0912225dd213890f106333e026e3c5a75b01cae84073bf2**。未修版本前缀 7d1e939b。r121 只对已知页面哈希替换事件处理器，实机已有修复会跳过，故必须查新镜像。检查锁屏 meizuFingerprintRing、Iris 和 NearDevil 包归属。验收后同步本地镜像配对。RTC 和电源键唤醒本轮未复测，挂睡期间勿拔线。
+1. 先读 [实机记录](../MANIFEST.md)。本地 Plasma r200 #201 / ESP v140 / device r122 已全新装机，保留原机 Mu。v139 与 r120 备份仍在。不要重复刷写。
+2. r122 首启向导页面哈希正确，81voltd 自启并建立 IMS，候选审计 30 项通过。此前用户确认的双向实拨在 r120 重启 81voltd 后完成。新装后单独复验向导、信号、桌面触控与通话。贴耳熄屏仅保留原生支持。
+3. 用户决定去除 MegaPixels，保留 Plasma Camera。新装后逐项复验相机、指纹、RTC 和电源键唤醒，挂睡期间勿拔线。首启版本直接读安装数据库。
 4. 云工作流为本轮草稿，仅做过 YAML 和 shell 语法检查。核对源码可获取性、冷仓、每个 UI 独立 ESP、上传验收。pmaports 工作树仍有大量其他移植变动，禁止整树提交。三仓只推已审提交，pmaports 显式 github/meizu20，工具箱 9cc9008 和本仓各自 master。内核 5d8c9f2b9a2f 已在远端。Mu 用验过的 1ad82a74，勿推 Mu 脏树。宿主用户单元中 gh 已登录。先用 ls-remote 复核，再按授权推送。
 5. 本地 `artifacts/r200-inputs.tar.gz` 已保存，整包 SHA-256 66111a2b484d4d9807f82102977183daa0041f060d9df204bb30ebc774fbe0cb。六件设备文件经用户授权可公开，随构建资产分发，原件不进 Git。另含 Mu 和两个固定源码归档。先创建指向已推提交的 r200 草稿并上传此包，工作流 inputs_tag=r200。固件种子从 r184 获取（97d7b489），本地 artifacts 旧同名文件不匹配，勿误取。云构建通过后检查 SHA256SUMS 与全部资产，写发布说明再公开。禁止删除已有公开版本。
 

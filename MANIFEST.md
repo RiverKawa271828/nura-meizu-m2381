@@ -2,7 +2,13 @@
 
 [下载与 SHA256SUMS](https://github.com/RiverKawa271828/nura-meizu-m2381/releases) · [构建管线](docs/PIPELINE.md) · [刷机与读回](docs/FLASHING.md)
 
-## 全新装机验收（2026-12-28）
+## 本地 Plasma 全新装机（2026-12-28）
+
+Linux 7.4-r200 #201、device r122、固件 r5、本地 ESP v140。pmaports `2b14c1ba` 保留 r121 向导修复，移除缺少机型配置的 MegaPixels，保留 Plasma Camera 26.08.3-r0。干净根镜像内向导页面 SHA-256 前缀 e9c3b9b0，锁屏指纹提示在位，Iris 与 NearDevil 插件包归属正确。主项与救援项静态验证通过。
+
+保留 boot_b，Mu 按镜像长度读回，recovery_a 全分区读回，完整 SHA-256 分别与 1ad82a74、435f7d51 开头的镜像相符。首启主项外置 DTB，命令行和挂载根 UUID 均与新镜像一致。候选审计 30/30，失败单元为零，语音模块来自正式内核目录，NearDevil 已加载，普通用户可枚举 Iris 四解两编。81voltd 自启，IMS 和蜂窝数据自动连接。交互复验见[接续卡](docs/handoff-nura-20261228.md)。
+
+## v139 全新装机验收（2026-12-28）
 
 Plasma r200 #201、device r120、固件 r5、ESP v139。保留原机 Mu，按镜像长度读回前缀 1ad82a74，recovery_a 全分区读回 2b920a7e，完整哈希均匹配。主项根 UUID 与新 ext4 一致。整机审计 30 项通过，失败单元为 0，CSPL 保护正常。两路语音模块来自内核正式目录。
 
@@ -14,7 +20,7 @@ Plasma r200 #201、device r120、固件 r5、ESP v139。保留原机 Mu，按镜
 
 r120 首启时 81voltd 已自启，IMS 连接在向导反复激活 APN 期间被取消，三次去电未接通。通话空闲时重启 81voltd 后 IMS 恢复，下一次去电接通，用户确认双向有声。尚未验证重启后自动建立 IMS。
 
-随后原地升级至 device r121，触发器与配方一致，向导页面保持修复版，候选审计 30 项通过，IMS、蜂窝数据与 Wi-Fi 均连接。v139 仍配原始 r120 根镜像。r121 全新根镜像与独立 ESP 待验，见[接续卡](docs/handoff-nura-20261228.md)。
+随后原地升级至 device r121，触发器与配方一致，向导页面保持修复版，候选审计 30 项通过，IMS、蜂窝数据与 Wi-Fi 均连接。v139 仍配原始 r120 根镜像。r121 全新根镜像的向导哈希已核对，最终刷写采用上方 r122 配对。
 
 ## 整包前的实机基线（2026-12-28）
 
