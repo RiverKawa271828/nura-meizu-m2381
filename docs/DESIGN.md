@@ -1,5 +1,7 @@
 # 设计：启动链原理与镜像解剖
 
+> **Linux 7.4 的两套设备树**　主项由 EFI stub 按 `dtb=\nura\sm8550-meizu-20.dtb` 加载 ESP 中的树，与根镜像和内核 APK 对拍。救援项保留 Mu 内置 FdtBlob，无外加命令行或 initrd。下文的单树布局用于回溯 r184。
+
 > 回答两个问题：**这台机器怎么跑起来的**（上电到桌面的完整链路，以及为什么长这样）、
 > **每件产物里面是什么**（组成 / 构建 / 怎么验证）。
 > 构建命令 → [PIPELINE.md](PIPELINE.md)；刷写操作 → [FLASHING.md](FLASHING.md)；

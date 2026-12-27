@@ -5,12 +5,16 @@
 > `48343888300` 六跑通关）补齐至五条。**r184 已发布上线（12-10）；后续发布轮开跑前
 > 先过一遍本清单。** 判 CI 类问题一律 pristine worktree + 索引 blob 模拟，勿信本地文件字节。
 
+## r200 冷仓检查
+
+校验和须与 source 顺序一致，callaudiod 的两个补丁曾因顺序颠倒导致源码包校验失败。按完整包名和版本预编，实际版本由 rootfs 内 apk 数据库确认。NearDevil 由 Plasma 和设备包共同选入，Iris 由 gst-plugins-good 与设备包共同选入。每份 rootfs 单独生成 ESP，校验 UUID、DTB、EFI 和 initramfs。
+
 ## ① 新增 arch="all" 依赖 = 必炸
 
 pmbootstrap 依赖排队不传 arch ⇒ arch=all 被 autodetect 成宿主原生 → native 求
 `gcc-<native arch>`（x86_64 仓无此包）→ `unable to select packages` rc=2。
 **新增 arch=all 本地依赖必须在 `script/build-device.sh` 显式 `--arch aarch64` 预编**
-（现役四处：hexagonrpcd / iio-sensor-proxy / libcamera / modemmanager；libcamera 是
+（r184 时的四处：hexagonrpcd / iio-sensor-proxy / libcamera / modemmanager；libcamera 是
 device r89 加依赖时漏的，modemmanager r2 是 12-07 AFW 轮加依赖时漏的，12-09 run
 `48305564348` 三连实锤 = 同族第 4 例）。
 

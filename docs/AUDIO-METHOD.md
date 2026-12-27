@@ -1,5 +1,11 @@
 # 音频方法论全集：SM8550 主线出声从零到日用（魅族 20 / m2381）
 
+> **通话链路更新**　双向通话经 81voltd、CallAudio 与设备路由服务联动。先核对两份 MZV 的首次 TX 为双声道、VCPM 两张校准表注册成功，再核对静音状态。挂断时释放功放时钟覆盖，恢复媒体播放。CSPL 保护须保持在役。详见[实拨与挂断记录](archive/handoff-nura-20261227.md)。
+
+### 通话与距离传感器
+
+Plasma Dialer 6.8.4 的 modem-daemon 在通话时申请 logind 睡眠抑制，未发现贴耳熄屏或移开亮屏逻辑。KWin 在[双击唤醒过滤器](https://github.com/KDE/kwin/blob/v6.8.4/src/dpmsinputeventfilter.cpp)读取距离，防止遮挡时误唤醒。SensorProxy 的 `HasProximity=true` 只能证明传感器可用。Nura 未另装通话熄屏服务，旧 prox-guard 已退役。Marathon 由其 Shell 响应已接听状态和距离变化，来电响铃保持亮屏。
+
 > **定位**：把 2026-10-01 → 10-07 音频战役（审计轮 + T 系列设备日 + 日用化 + 修复型
 > 收尾，全量叙事在私有工作区 experiment-log，未公开）蒸馏成一篇**自包含公开文档**。
 > 角度不是"我们修好了一台手机"，而是**高通 SM8550（kalama）主线 Linux 音频

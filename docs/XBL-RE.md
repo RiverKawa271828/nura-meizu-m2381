@@ -1,5 +1,7 @@
 # XBL 逆向全集：镜像解剖 + 会话语境定谳（魅族 20 / m2381）
 
+> 本篇为只读分析资料。Nura 使用原机 XBL，安装和恢复均不改写该分区。启动路径见[启动设计](DESIGN.md)。
+
 > 2026-10-29 轮（队列②，零设备纯宿主，REA/Ghidra lane）。
 > 上游卡 = docs/XBL-SESSION-RE-CARD-20261028.md；根治语境 =
 > docs/s5-rootcure-card-20261020.md + PANEL-CORRUPTION.md §6。

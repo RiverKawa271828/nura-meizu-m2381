@@ -1,11 +1,5 @@
-# status-led → 已拆出本仓（2026-12-06，方案 C）
+# 灯环与工具箱
 
-环形灯/工具箱全部源码现居独立仓 **meizu20-tools**（GPL-3.0-or-later）：
+源码已迁至 [meizu20-tools](https://github.com/RiverKawa271828/meizu20-tools)，本地位置由 [config.sh](../../config.sh) 的 `PIN_MEIZU20_TOOLS_DIR` 指定。
 
-- 本地树：`~/work/meizu20-tools`（布局 v3 钉子：`config.sh` PIN_MEIZU20_TOOLS_DIR）
-- 公共远端：https://github.com/RiverKawa271828/meizu20-tools
-- 打包：pmaports fork `device/downstream/meizu20-tools/APKBUILD`（source= 钉
-  GitHub Release tarball，URL 形态；发布仪式 = 该仓 `script/release.sh` 一条龙）
-- 历史叙事：nura 仓 git 历史（本目录 2026-12-06 前的提交）+ experiment-log
-
-勿在旧双拷位上继续开发。
+工具箱 r54 对应源码 9cc9008，包含灯效、定位、NFC、红外与 Plasma 指纹页面。pmaports 的 `device/downstream/meizu20-tools/APKBUILD` 负责安装页面、策略和锁屏触发器。构建时按[管线](../../docs/PIPELINE.md)准备固定源码包。旧目录仅作导航。

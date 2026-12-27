@@ -1,5 +1,7 @@
 # CS35L45 DSP 保护链逆向参考（活档，2026-12-05 深夜态）
 
+> 本文只作 DSP 取证参考。现行媒体和通话路径均须保留 CSPL 保护。历史旁路实验不得照做，当前操作见[音频手册](AUDIO-METHOD.md)。
+
 > 本文 = CS35L45 扬声器保护（CSPL）逆向的单一事实源：架构、stock 答案键、我方实现、
 > 开放悬案。执行叙事 = `docs/archive/audio-protection-revival-card-20261201.md`（§0.6–0.8 排面）；
 > 战役叙事 = pmos experiment-log（一百四十三）。方法论（出声必需清单/UCM/tplg）=

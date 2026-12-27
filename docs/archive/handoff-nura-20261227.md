@@ -1,10 +1,12 @@
+> 📚 2026-12-28 归档。仅保留当时的记录和测试方法。当前版本见[清单](../../MANIFEST.md)，操作以[项目指南](../../AGENTS.md)为准。
+
 # Nura 末版接续卡 · 2026-12-27
 
 ## 2026-12-28 · 视频编解码收官，第一完整版待整包
 
-实机 Plasma r200 #201、ESP v138、device r119 加现场更新。pmaports `bde7c814` 的 gst-iris-meizu20 1.28.10-r0 已安装，控制仓 `beab929` 已纳入预编和镜像检查。普通用户默认硬解 H.264、HEVC、VP9、AV1 各 60/60 帧，显式硬解时间戳及可见 NV12 数据通过对照，H.264、HEVC 硬编各 60 帧。以上为 720p30 基线。补测 1080p60、4K30、4K60 合成短片，四路硬解逐片 NV12 校验一致，两路硬编文件均完整。详见 [MANIFEST](../MANIFEST.md#iris-视频编解码)。屏上播放、录像、录屏和长时间实时性能未验，留后续维护。
+实机 Plasma r200 #201、ESP v138、device r119 加现场更新。pmaports `bde7c814` 的 gst-iris-meizu20 1.28.10-r0 已安装，控制仓 `beab929` 已纳入预编和镜像检查。普通用户默认硬解 H.264、HEVC、VP9、AV1 各 60/60 帧，显式硬解时间戳及可见 NV12 数据通过对照，H.264、HEVC 硬编各 60 帧。以上为 720p30 基线。补测 1080p60、4K30、4K60 合成短片，四路硬解逐片 NV12 校验一致，两路硬编文件均完整。详见 [MANIFEST](../../MANIFEST.md#iris-视频编解码)。屏上播放、录像、录屏和长时间实时性能未验，留后续维护。
 
-本轮结束。下轮由用户启动，汇总通话、NearDevil、红外、指纹、工具箱、相机 r26 和 Iris 等现场更新，构建第一完整版，干净装机后核验插件归属、整机审计及实机回归。睡中拔线复位仍按[技术债 §四 #8](TECH-DEBT.md)留存，当前版本未复测。公开基线仍为 r184，推送和发布另等用户窗口。
+本轮结束。下轮由用户启动，汇总通话、NearDevil、红外、指纹、工具箱、相机 r26 和 Iris 等现场更新，构建第一完整版，干净装机后核验插件归属、整机审计及实机回归。睡中拔线复位仍按[技术债 §四 #8](../TECH-DEBT.md)留存，当前版本未复测。公开基线仍为 r184，推送和发布另等用户窗口。
 
 ## 2026-12-28 · Plasma 指纹收官
 
@@ -21,6 +23,13 @@ Nura 在 r25 上现场覆盖 5E9 YAML，保留九个白点和原厂单位矩阵�
 ## 2026-12-28 · Nura 四摄实拍回执，5E9 GBRG 通过
 
 Nura 实机 libcamera 与 libcamera-ipa 从 r23 升到 r25，现场更新配置，普通用户加载 5E9 独立 YAML。按硬件路径选镜，每路取第 20 帧，间隔超过 10 秒。5E9 日志 Input 2592x1944-GBRG-10-CSI2P stride 3248。同场 GN5 和 5E9 上蓝下红一致，白纸近中性，景深偏紫消失，饱和度低于主摄。3P9 红蓝正常，GD2 前摄室内成像正常。Marathon 可沿用 GBRG 配方，彼端整包待验。下方待拍描述为历史。
+
+## 2026-12-28 · 5E9 景深颜色
+
+- 5E9 的两路绿在对角线上。白色笔记本的参考白点拟合偏向 GRBG，但同场 GN5 的蓝、红包装在 GRBG 下变成棕黄、蓝，明确排除 GRBG。以硬件路径选镜，枚举号会变。GN5 为 ac15000/bus1/3d，5E9 为 ac16000/bus0/10。
+- libcamera r25 的 0072 只在设备配置启用 `software_isp.s5k5e9yx04_gbrg` 且型号为 `s5k5e9yx04`、输入为 `SRGGB10_CSI2P` 时把 SoftISP 统计和去马赛克输入改成 GBRG。GD2 仍为 GRBG。未改 RAW 标记、内核或其他镜头的白平衡。5E9 独立 YAML 使用 Flyme 后置 lce 的九个 refPtV1 白点和 RAW10 黑电平 64。
+- Nura 配方为设备包 r120 加 libcamera 和 libcamera-ipa r25，Marathon 为设备包 r36 加 libcamera r25。两树的补丁序列不同，不要互装 APK。原始样片、原厂二进制和构建目录不入仓。
+- Nura aarch64 r25 已构建，尚未安装或实拍。手机保留 r23 和原配置，测试目录已清。r24 是已排除的 GRBG 试验版。接手后用本地 pmbootstrap 的 packages/edge/aarch64 下 r25 两包，配套 device/downstream/device-meizu-meizu20/libcamera-configuration.yaml。可先隔离验证，确保普通用户读到新配置和 s5k5e9yx04.yaml。不要用枚举号。5E9 完整路径为 `/base/soc@0/cci@ac16000/i2c-bus@0/camera-sensor@10`，主摄为 `/base/soc@0/cci@ac15000/i2c-bus@1/camera-sensor@3d`。实拍间隔至少 10 秒，确认场景就绪再拍。检查日志 Input 2592x1944-GBRG-10-CSI2P stride 3248，再比对红蓝及中性色。未校准增益换算，元数据 1024 不能当作实际 1024 倍。此前“等 Marathon”已交回 Nura。
 
 ## 12-28 红外发射已验收，等 Marathon 的 5E9 景深修复
 
@@ -43,7 +52,7 @@ Nura 实机 libcamera 与 libcamera-ipa 从 r23 升到 r25，现场更新配置�
 
 ## 12-27 灯效 · 已交接 Marathon
 
-工具仓本地 `ee323f2` 含 GNSS 和七项灯效，真机临时验证后已清理，未替换在机 r53。组内同亮已确认，7 档峰值偏亮、过渡有台阶，5 档已判负撤回。常亮电流换算更正见工具仓灯环指南 §3，保留原限幅。Marathon 接手卡在其仓 `devices/meizu/meizu20/NURA-RINGLIGHT-20261227.md`，整包待同步。详见 [技术债 §四 #15](TECH-DEBT.md)。
+工具仓本地 `ee323f2` 含 GNSS 和七项灯效，真机临时验证后已清理，未替换在机 r53。组内同亮已确认，7 档峰值偏亮、过渡有台阶，5 档已判负撤回。常亮电流换算更正见工具仓灯环指南 §3，保留原限幅。Marathon 接手卡在其仓 `devices/meizu/meizu20/NURA-RINGLIGHT-20261227.md`，整包待同步。详见 [技术债 §四 #15](../TECH-DEBT.md)。
 
 ## 12-27 GNSS · 分星座参与定位数
 

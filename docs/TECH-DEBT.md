@@ -17,12 +17,6 @@
 | TD-07 | ESP v71 同号异字节（CI gz `f08139e3` vs 本地 gz `6fe7811a`=#92 在机件） | Release r91 发布面 vs 在机（历史案） | CI ESP 推导撞号（v71 已被本地先建先钉占用，CI 又生成一份同号件） | 发布面 ESP 与在机 ESP 字节不同但同源同版本；读回验收口径已按"CI 件对 CI 件"记档 | 下次发布轮验证「max(release, pin)+1」推导防撞号后转记档 | 在册 |
 | TD-08 | 内核 fork tarball（270MB）gitignore + pmaports 提交 `--no-verify` | pmaports APKBUILD 提交流程 | pre-commit 钩子要求 source= 全件入 index，但 tarball 不进仓 | 校验被绕过（checksum 由构建实证兜底）；新人不知情会困惑 | 无干净解（上游化已终判弃用）；保留惯例，靠本文档知会 | 转永久 |
 | TD-13 | **充电阈值 `charge_control_limit` 写读恒 0**（firmware 域独立案，2026-11-25 改判候补） | 内核 qcom-battmgr 栈（`BATTMGR_CHG_CTRL_LIMIT_EN` opcode 路径） | set RC=0 但 get 缓存不更新 = firmware 对 opcode 无应答 + 上游 store 无条件 `return 0` 吞错（11-25 实测定谳，与 ×1000 单位修复连锁无关） | 充电保护上限功能缺失（不影响充电本体） | **破墙钥匙已到手（11-28）**：stock 同接口写读一致（写 3 收 3 / 还原 0 收 0 / max=4 档位制）→ 差异不在接口存在性，在写通道/固件域接受度；复燃 = 对拍 stock 内核 charge_control 下游驱动实现 vs 我方 qcom-battmgr store 路径 | 在册（候补池） |
-| TD-03 | ~~bloff=1 工程解~~ | — | — | — | **已还（2026-11-19）**：驱动 `bloff_default=false`（fork `2da7ac419574`），日用灭屏走真睡路径；module_param 保留 = 运行时逃生门 | **已还** |
-| TD-04 | ~~在机 rootfs = CI r86-phosh~~ | — | — | — | **已还（11-19）**：回位直刷发布面 rootfs | **已还** |
-| TD-06 | ~~NCM 网段漂移~~ | — | — | — | **关闭（2026-11-19 用户定谳：非 NM 漂移，是用户手动更改 USB 模式，设备行为正常）** | **关闭** |
-| TD-09 | ~~Mu 链无 initramfs~~ | — | — | — | **已还（2026-12-05 启动链升级）**：Mu 传 cmdline + initrd（EFI_LOAD_FILE2）+ root=UUID + 标准 BootManager；CONFIG_CMDLINE 清理随 r181 落地 | **已还** |
-| TD-10 | ~~meizu-wfi.service = 开机禁全部深 cpuidle~~ | — | — | — | **已还（2026-11-27，device r86）**：包内件退场 + mask 残链 tmpfiles 清扫；收益落袋（屏灭 0.58W 档 / s2idle ≈0.45W） | **已还** |
-| TD-11 | ~~数据面 IPA init 握手死窗~~ | — | — | — | **已还（2026-11-22，#133）**：真凶 = IPA IMEM 恒等映射缺口（fork `cf99fc7ad737` 主线化）；MM 拨号形态 = 正解 | **已还** |
 
 ## 二、交叉印证线索（非债，待排程；2026-10-23 skill 审计产出入册）
 
@@ -72,7 +66,7 @@
 2. ~~设备侧自检脚本~~ **✅ 已落地（11-06）** = `script/devselfcheck.sh`（真机首跑 11-19 --light：4 过/2 警/1 败）。
 6. **devselfcheck 判读器 iw 6.17 格式适配**（11-19 首跑发现）：新版 iw 频点行带小数点 + wowlan show
    输出格式变 ⇒ A7 假阴性 FAIL + A2 WARN（5G 实测频点全在位）。适配后 A2/A7 应双绿。
-3. **干净机首航**：= 候补安排表 #1（AGENTS.md 候补池，2026-12-14 起顺位头）。
+3. **干净机首航**：从空宿主、公开仓和发布资产完成构建与装机，记录每步结果。本机缓存重建不计入。
 7. **Gunyah VM 通道移植**（11-19 评估，用户拍板「以后再说」）：硬件/固件面全通（stock FDT 自带全套节点）；
    缺口 = 主线驱动已删需旧版树外移植 + DT 节点（主线 sm8550.dtsi 无 gunyah_hyp_mem 保留区）+ crosvm
    打包。中型战役，评估全文 = 记忆 meizu20-gunyah-vm-feasibility。
@@ -95,7 +89,7 @@
     用户反馈呼吸灯组内不均、单珠早灭。工具仓 `8dbcff7` 改为普通六灯同档、交替奇偶各组三灯同档，
     淡出至 1 档后统一关灯。宿主 252 个停止时点通过，真机各 6 秒正常退出，驱动恢复、两路归零。
     用户确认组内一致性可接受，但 7 档峰值刺眼、过渡不够平滑。5 档混合曲线试验台阶感更强，已撤回，
-    未打包。保留 7 档源码作为对照，亮度与平滑度待解决。设备仍为 r53，整包另验流光和交替节拍。
+    已纳入工具箱 r54。保留 7 档源码作为对照，亮度与平滑度待解决。设备仍为 r53，整包另验流光和交替节拍。
 16. **切换 initramfs 生成工具时核对模块黑名单**（12-27 复核）。Nura 本地 Plasma r199 镜像为
     `postmarketos-mkinitfs 2.12.2-r1`，根盘 /usr/lib 和 /etc 下均无 `modprobe.d/no-firmware.conf`。
     Marathon 的 `mkinitfs 3.12.9` 曾在根盘屏蔽 `qcom_q6v5_pas`，影响 ADSP、基带等。
@@ -103,7 +97,7 @@
     参考 Marathon 设备包 post-install 的同名覆盖与冷启动验证。当前 Nura 无需改动。
 17. **全新 rootfs 空闲挂睡「醒不来」一例（2026-12-12，用户确认 = 唤醒失败，原因未查明；r184 发布面未解）**：
     首次开机 ~16 分钟空闲进 s2idle 后电源键唤不醒，强制重启（pstore 空）。同晚 5 次开机未复现也未排除。
-    下轮首测（先于音频复测）：`rtcwake -m freeze -d /dev/rtc1 -s 30`（RTC 定时唤醒）+ 灭屏后电源键唤醒；
+    回归方法：`rtcwake -m freeze -d /dev/rtc1 -s 30`（RTC 定时唤醒）+ 灭屏后电源键唤醒；
     历史参照 = 唤醒链 10-09 收官 + `no_console_suspend` 在位（TD-01）。
     **12-12 用户处置**：Plasma 关自动挂睡（用户级、不随包走——**全新装机仍会自动挂睡**）。
-    去掉的条件 = 全新 rootfs 上 RTC 唤醒与电源键唤醒各实测通过一次（已入 AGENTS 候补安排当前轮）。
+    去掉的条件 = 全新 rootfs 上 RTC 唤醒与电源键唤醒各实测通过一次。

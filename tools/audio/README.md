@@ -1,5 +1,7 @@
 # tools/audio — 音频轮仪器与素材（2026-11-30 立）
 
+> 本目录为音频取证工具。当前通话、校准和挂断恢复见[音频手册](../../docs/AUDIO-METHOD.md)。不得绕过 CSPL，旧测试参数不能直接用于现机。
+
 | 文件 | 用途 |
 |---|---|
 | `mic-probe.sh` | **设备侧**探针（收官版）：钉生产单采集链（VA DEC0=VA_DMIC / DMIC MUX0=DMIC1 / vol 90 / AIF1_DEC0=on / MM3 mixer）+ `arecord hw:0,2` + 样本统计。判据只认样本非零（WAV 满长不算）。 |

@@ -1,13 +1,6 @@
-# 摄像头移植参考手册（活档，逐颗整合）
+# 魅族 20 四摄移植手册
 
-> 立档 2026-11-29（用户令：单独的摄像头移植文档——调用/寄存器/逆向全覆盖，
-> 以后**所有摄像头都整合进本文**）。现役收录：**广角 3P9 ✅ + 主摄 GN5 ✅ +
-> 前摄 GD2 ✅（11-29 首帧）**；下一颗：**后置景深 5E9（下会话）**。GD2 作战图另见
-> `docs/CAMERA-3P9-GD2.md`。
-> 硬律：**禁猜参数**（先逆向 stock 真值再写驱动）+ 上游标准形 + 改源先 commit 再 build。
-> 叙事与轮次战报一律在 pmos experiment-log，本文只放**可复用的技术真值**。
-
----
+按硬件路径选镜，枚举号会变化。单发间隔至少 10 秒。四摄均已实拍，首帧、颜色、曝光和对焦分开验收。设备参数以原厂记录和实测为准。
 
 ## 1 · 平台架构与全链调用
 
@@ -246,7 +239,7 @@ STREAMON -32 EPIPE  → 图链/fmt（全拆重搭；ent 发现对不对；DT×�
 | 残面 | AF（BU63169GWZ，camx 用户态直驱 → RE so 写内核 actuator）；AE/AWB/soft ISP 调参（yaml 轮，Flyme 参数源；以后做）；20MP/8K 档扩展；寄存器落硅确认（勿跑 regconf.sh——已证杀手） |
 | 陷阱 | init g15 含 FW patch（1213 条两 delay 分段）；0x0114=0x0301 流中可读 = CPHY 模式活体 |
 
-### 5.3 前摄 GD2（s5kgd2sp03）✅ 11-29 首帧（r159 构建中）
+### 5.3 前摄 GD2（s5kgd2sp03）✅ 11-29 首帧
 
 | 项 | 值 |
 |---|---|
@@ -256,7 +249,7 @@ STREAMON -32 EPIPE  → 图链/fmt（全拆重搭；ent 发现对不对；DT×�
 | 出帧 | cam-shot-gd2 rc=0 **9,987,840B**（bpl 4080）；3P9 回归 20,258,304；GUI 眼判待 r159 上机后用户 |
 | 修复 | `f0d9765b726d`（8-bit stream-on）+ `058bf000299d`（RGGB CFA）+ `cbe06e2c31f3`（binned 主档 + FRONT/90°） |
 | 模式策略（按 stock） | **binned 3264×2448@30 主档**（@60 高帧率驱动内保留）；**6528×4896@15 full-res quad-bayer/remosaic 暂不暴露**——stock 32MP 走 camx remosaic，主线 simple ISP 无此路径，另立项（remosaic/ISP） |
-| GUI 颜色（半收官，2026-11-29） | 方向/模式/驱动侧 CFA 已定；GUI **红→绿** = **libcamera 0.8.0 software ISP 的 RGGB/CSI2 路径**（kernel 侧 `SRGGB10`/`pRAA` 正确；`BayerFormat::RGGB + Packing::CSI2`；`DebayerCpu` RGGB 方法 / `SwStatsCpu` `statsGBRG10PLine0 + swapLines_=true` 为嫌疑；3P9/GN5 的 `pGAA`/GBRG 路径正常）。修 = pmaports `temp/libcamera` 补丁，**搭 5E9 轮一起做**（用户 11-29 拍板；AWB/AE 调参同轮/随后） |
+| 当前颜色 | GD2 使用 GRBG，室内实拍通过。5E9 的 GBRG 修正不作用于前摄。 |
 | 陷阱 | 外部 i2c 8-bit 写可零构建验证；0x0114=0x0300 流中在位；0x0116=0x3000（旧 0x1002 = standby 假象） |
 
 ### 5.4 后置景深 5E9（s5k5e9yx04）✅ 11-29 首帧（r161/v113/mu-r161/#162，一次通过零墙）
@@ -270,15 +263,19 @@ STREAMON -32 EPIPE  → 图链/fmt（全拆重搭；ent 发现对不对；DT×�
 | 轨/MCLK/reset | vio = pm8008i_l6 1.8V / vdig = pm8008j_l1 1.2V / vana = pm8008i_l4 2.8V（phandle 0x72a/0x72d/0x72e 节点级精解析）；MCLK3 = tlmm103（cam3_default 上游现成）/ RESET3 = tlmm119 |
 | stream-on | **全 bin 159 条记录 dataType=1（8-bit）**；stream-on = `CCI_REG8(0x0101)←0x03` **先** + `CCI_REG8(0x0100)←0x01`（顺序不可换、宽度不可合——16-bit 合并 = 0x03 落 0x0100 + 0x01 落 0x0101）；stop = 0x0100←0；组保持 0x0104 8-bit |
 | 结构差异 | **无 patch / 无 FIFO 窗 / 无 PLL kick**（vs GN5 g15/GD2 g7）；init 45 条 + mode 51 条 verbatim；bin 第二档（g226 = g42+3 条 0x3c02/3c05/3500）不暴露；0x0114←0x01（8-bit 老 die 编码，非 GN5/GD2 的 16-bit 0x030x 族）|
-| CFA | **SRGGB10 初始标签（公开驱动默认），未眼判定谳**——R/G/B 三色目标四变体挂用户窗（GD2 的 Gr 头教训）|
+| CFA | 保留 SRGGB10_CSI2P 原始标记。仅当型号匹配且启用 `software_isp.s5k5e9yx04_gbrg`，SoftISP 统计和去马赛克按 GBRG 处理。 |
 | 出帧 | cam-shot-5e9 rc=0 **6,314,112B**（bpl 3248=16 对齐×1944；帧内容 100% 非零无撕裂）；3P9 回归 30/30 满帧 rc=0 |
 | 修复史 | 无——probe 首发命中 + 首帧一次通过（8-bit 头号坑规避成功 = GD2 教训直接兑现）|
-| 残面 | CFA 四变体眼判（用户窗）；曝光/增益模型未定谳（bin 无 gain 记录，0x0204 code/1024 族假定，tuning 面）；AE/AWB yaml（与 GN5/3P9/GD2 同治，以后做）|
+| 调校 | r26 使用九个原厂白点、黑电平 64 和 18 点室内曲线。曝光和增益换算待校准。 |
 | 陷阱 | boot 早期 vdda deferred（14s 自愈常态）；bin 三供应商变体（shinetech 10 组/lce 11 组全 8-bit 同构），用 shinetech（与 stock 四件套自洽）|
 
-**拼车取证（GD2 GUI 红→绿，2026-11-29 晚定性）**：libcamera 0.8.0 RGGB/CSI2 静态路径**源码级 + 精确重放级双排除结构性 bug**（DebayerCpu 10P 四格式分支纯红图全正确 / statsGBRG10PLine0 swapLines_ 数学自洽 / 灰世界 AWB 正常；GD2 raw 四位置统计 R/G=0.75 B/G=0.61 无 IR 泄漏；pmOS 0001/0002/0003 patch 均不触）。**不打无实证补丁**；真凶 = 用户在场窗一次 GUI 日志（`LIBCAMERA_LOG_LEVELS=Debayer:DEBUG,SwStatsCpu:DEBUG,IPASoftIspAwb:DEBUG plasma-camera` 抓 input/output format + gains）。取证坑 = 外部 runuser/sudo 进程无法复刻 logind 会话（QtMultimedia「Failed to find any cameras」掩蔽一切——GUI 相机取证必须用户亲手跑）。
+**历史取证（2026-11-29，旧版 GD2 偏色）**：libcamera 0.8.0 RGGB/CSI2 静态路径**源码级 + 精确重放级双排除结构性 bug**（DebayerCpu 10P 四格式分支纯红图全正确 / statsGBRG10PLine0 swapLines_ 数学自洽 / 灰世界 AWB 正常；GD2 raw 四位置统计 R/G=0.75 B/G=0.61 无 IR 泄漏；pmOS 0001/0002/0003 patch 均不触）。**不打无实证补丁**；真凶 = 用户在场窗一次 GUI 日志（`LIBCAMERA_LOG_LEVELS=Debayer:DEBUG,SwStatsCpu:DEBUG,IPASoftIspAwb:DEBUG plasma-camera` 抓 input/output format + gains）。取证坑 = 外部 runuser/sudo 进程无法复刻 logind 会话（QtMultimedia「Failed to find any cameras」掩蔽一切——GUI 相机取证必须用户亲手跑）。
 
 ---
+
+### 5.5 颜色复核
+
+固定光源和同一红蓝目标，按 ac15000/bus1/3d 取 GN5 对照，按 ac16000/bus0/10 取 5E9。核对第 20 帧和日志 `2592x1944-GBRG-10-CSI2P stride 3248`。白纸不足以区分两种绿相位。r25 覆盖室内曲线后偏紫消失，景深饱和度仍低于主摄。详见[实拍记录](archive/handoff-nura-20261227.md)。
 
 ## 6 · 陷阱总册（三轮战役血换来的）
 

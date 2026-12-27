@@ -1,7 +1,9 @@
 # tools/cellular — 蜂窝用户态件（设备侧收编镜像）
 
+> 本目录保留早期蜂窝启动材料。当前由设备包、NetworkManager、ModemManager 和 81voltd 管理连接，通话音频见[音频手册](../../docs/AUDIO-METHOD.md)。不要把旧版脚本覆盖到新装系统。
+
 刷 userdata 前从设备 `/root` 与 `/etc` 回收的蜂窝件（2026-11-19 D1 轮收官，
-C1 重装配方 = 卡 docs/plasma-mobile-cellular-card-20261119.md §3）。目录结构
+C1 重装配方 = 卡 docs/archive/plasma-mobile-cellular-card-20261119.md §3）。目录结构
 = 设备侧原路径（`root/` → `/root`，`etc/` → `/etc`）。
 
 **2026-11-19 双卡轮（一百零四）新增（根目录平铺件）**：
