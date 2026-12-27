@@ -50,7 +50,7 @@ APK_DIR="${NURA_APK_DIR:-$PMB_WORK/packages/edge/aarch64}"   # 随 PMB_WORK 推�
 
 # ---- 本轮本地装机配对。云端每个桌面另有对应 ESP，勿混用。----
 REL_LINUX_PKGREL="200"
-REL_DEVICE_PKGREL="120"  # 在机与本地根镜像。r121 的向导修复已现场验证，整包待验。
+REL_DEVICE_PKGREL="121"  # 在机原地升级，v139 原始根镜像为 r120。
 REL_FW_PKGREL="5"
 REL_MU_IMG="$NURA_ROOT/artifacts/mu-r200-1ad82a74.img"
 REL_ESP_IMG="$NURA_ROOT/artifacts/esp-recovery-v139.img.gz"

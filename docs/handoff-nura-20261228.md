@@ -4,9 +4,9 @@
 
 ## 从这里继续
 
-1. 先读 [实机记录](../MANIFEST.md)。本机 Plasma r200 #201 / ESP v139 / device r120 加向导 QML 现场修复。用户确认桌面触控、信号稳定及向导恢复，其余交互项沿用前轮实测。Wi-Fi 与蜂窝最终均 connected。没有新增贴耳熄屏逻辑，按用户决定仅保留原生支持。
-2. pmaports `8ea51869` 已构建 device r121，APK 内 .trigger 与配方逐字节一致。未安装 r121，未重打含 r121 的根镜像。用 devpush 校验后在设备上以 `apk add --no-network /tmp/device-meizu-meizu20-1-r121.apk` 安装，核对版本、触发器、向导文件与审计。勿再用 apk policy 读取首启版本。新审计直接读安装数据库。升级前后确认通话空闲。
-3. 先保留 v139 对应的本地 r120 根镜像，再从干净 chroot 重打 r121 Plasma，按[管线](PIPELINE.md)用新编号配对验证。用 debugfs 核对向导页面 **SHA-256 e9c3b9b0f4ad7cbdf0912225dd213890f106333e026e3c5a75b01cae84073bf2**。未修版本前缀 7d1e939b。r121 只对已知页面哈希替换事件处理器，实机已有修复会跳过，故必须查新镜像。检查锁屏 meizuFingerprintRing、Iris 和 NearDevil 包归属。验收后同步 REL_DEVICE_PKGREL。RTC 和电源键唤醒本轮未复测，挂睡期间勿拔线。
+1. 先读 [实机记录](../MANIFEST.md)。实机 Plasma r200 #201 / ESP v139，已由 r120 原地升级 r121。桌面触控、信号和向导由用户确认恢复。贴耳熄屏仅保留原生支持。
+2. r120 重启 81voltd 后实拨双向有声。r121 升级前后无通话，触发器、向导哈希和候选审计均通过。后续重启验收须核对 IMS bearer 已连接，仅看服务 active 不够。首启版本直接读安装数据库。
+3. 已另存 v139 对应的 artifacts/meizu-meizu20-plasma-mobile-v139-r120.img。下一步从干净 chroot 重打 r121 Plasma，按[管线](PIPELINE.md)用新编号配对验证。用 debugfs 核对向导页面 **SHA-256 e9c3b9b0f4ad7cbdf0912225dd213890f106333e026e3c5a75b01cae84073bf2**。未修版本前缀 7d1e939b。r121 只对已知页面哈希替换事件处理器，实机已有修复会跳过，故必须查新镜像。检查锁屏 meizuFingerprintRing、Iris 和 NearDevil 包归属。验收后同步本地镜像配对。RTC 和电源键唤醒本轮未复测，挂睡期间勿拔线。
 4. 云工作流为本轮草稿，仅做过 YAML 和 shell 语法检查。核对源码可获取性、冷仓、每个 UI 独立 ESP、上传验收。pmaports 工作树仍有大量其他移植变动，禁止整树提交。三仓只推已审提交，pmaports 显式 github/meizu20，工具箱 9cc9008 和本仓各自 master。内核 5d8c9f2b9a2f 已在远端。Mu 用验过的 1ad82a74，勿推 Mu 脏树。宿主用户单元中 gh 已登录。先用 ls-remote 复核，再按授权推送。
 5. 本地 `artifacts/r200-inputs.tar.gz` 已保存，整包 SHA-256 66111a2b484d4d9807f82102977183daa0041f060d9df204bb30ebc774fbe0cb。六件设备文件经用户授权可公开，随构建资产分发，原件不进 Git。另含 Mu 和两个固定源码归档。先创建指向已推提交的 r200 草稿并上传此包，工作流 inputs_tag=r200。固件种子从 r184 获取（97d7b489），本地 artifacts 旧同名文件不匹配，勿误取。云构建通过后检查 SHA256SUMS 与全部资产，写发布说明再公开。禁止删除已有公开版本。
 
