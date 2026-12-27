@@ -1,4 +1,4 @@
-# Build each desktop with its own ESP. Publishing is a separate, explicit step.
+# Build Plasma Mobile with its matching ESP. Publishing is a separate, explicit step.
 name: build-release
 on:
   workflow_dispatch:
@@ -7,11 +7,6 @@ on:
         description: "Release or draft containing the pinned r200-inputs.tar.gz"
         required: true
         default: r203
-      ui_list:
-        description: "Desktops to build"
-        type: choice
-        options: ["plasma-mobile phosh", "plasma-mobile"]
-        default: "plasma-mobile phosh"
 
 permissions:
   contents: write
@@ -22,7 +17,7 @@ concurrency:
 
 env:
   NURA_INSIDE_UNIT: "1"          # 脚本语义 =「已在宿主环境」→ 跳过 systemd-run 重入（CI 无 systemd）
-  NURA_UI: plasma-mobile         # 默认 UI（2026-11-22 用户拍板「以后默认 plasma」；rootfs 段按 ui_list 逐个覆盖）
+  NURA_UI: plasma-mobile
   NURA_LINUX_DIR: /mnt/nura-work/kernel
   NURA_MU_DIR: /mnt/nura-work/mu/Mu-Silicium
   NURA_PMAPORTS_DIR: /mnt/nura-work/pmaports
@@ -190,9 +185,7 @@ jobs:
             /mnt/nura-work/.pmbootstrap/cache_ccache_x86_64
           key: ccache-aarch64-${{ github.run_id }}
 
-      - name: Build and verify each rootfs and ESP
-        env:
-          DESKTOPS: ${{ inputs.ui_list }}
+      - name: Build and verify Plasma Mobile and its ESP
         run: |
           set -euo pipefail
           source config.sh
@@ -200,20 +193,15 @@ jobs:
           cp artifacts/mu-r200-1ad82a74.img r200-inputs.tar.gz staging/
           cp "$PIN_PMAPORTS/device/downstream/$PKG_FIRMWARE/$PKG_FIRMWARE.tar.gz" staging/
           cp "$APK_DIR/$PKG_LINUX-$PKGVER-r$REL_LINUX_PKGREL.apk" staging/
-          for ui in $DESKTOPS; do
-            case "$ui" in
-              plasma-mobile) v=144 ;;
-              phosh) v=145 ;;
-              *) exit 2 ;;
-            esac
-            script/pmbootstrap-meizu.sh -y zap
-            NURA_UI="$ui" script/build-rootfs.sh
-            img="artifacts/meizu-meizu20-$ui-local.img"
-            script/pair-rootfs.sh "$img" artifacts/mu-r200-1ad82a74.img "$v"
-            mv "artifacts/esp-recovery-v$v.img.gz" "staging/esp-recovery-v$v-$ui.img.gz"
-            mv "artifacts/meizu-meizu20-r$REL_LINUX_PKGREL-$ui.img.gz" staging/
-            rm "$img"
-          done
+          ui="$NURA_UI"
+          v=144
+          script/pmbootstrap-meizu.sh -y zap
+          script/build-rootfs.sh
+          img="artifacts/meizu-meizu20-$ui-local.img"
+          script/pair-rootfs.sh "$img" artifacts/mu-r200-1ad82a74.img "$v"
+          mv "artifacts/esp-recovery-v$v.img.gz" "staging/esp-recovery-v$v-$ui.img.gz"
+          mv "artifacts/meizu-meizu20-r$REL_LINUX_PKGREL-$ui.img.gz" staging/
+          rm "$img"
           cd staging
           gzip -t ./*.gz
           sha256sum -- *.gz *.apk *.img > SHA256SUMS

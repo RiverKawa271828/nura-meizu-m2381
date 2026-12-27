@@ -4,13 +4,13 @@
 
 ## 0. 选择镜像
 
-从[发布页](https://github.com/RiverKawa271828/nura-meizu-m2381/releases)选择同一轮次的 Mu、一个桌面的根镜像、对应 ESP 和 SHA256SUMS。下表列出 r203 命名。旧版文件名以对应发布页为准。页面未列出 r203 时，请使用对应标签下的教程，勿直接执行下方示例。
+从[发布页](https://github.com/RiverKawa271828/nura-meizu-m2381/releases)选择同一轮次的 Mu、Plasma Mobile 根镜像、对应 ESP 和 SHA256SUMS。下表列出 r203 命名。旧版文件名以对应发布页为准。页面未列出 r203 时，请使用对应标签下的教程，勿直接执行下方示例。
 
-| 分区 | Plasma Mobile | Phosh |
-|---|---|---|
-| boot_b | `mu-r200-1ad82a74.img` | 同左 |
-| recovery_a | `esp-recovery-v144-plasma-mobile.img.gz` | `esp-recovery-v145-phosh.img.gz` |
-| userdata | `meizu-meizu20-r203-plasma-mobile.img.gz` | `meizu-meizu20-r203-phosh.img.gz` |
+| 分区 | Plasma Mobile |
+|---|---|
+| boot_b | `mu-r200-1ad82a74.img` |
+| recovery_a | `esp-recovery-v144-plasma-mobile.img.gz` |
+| userdata | `meizu-meizu20-r203-plasma-mobile.img.gz` |
 
 每个 ESP 绑定对应根镜像的 UUID。不同桌面、本地和云端的件不能互换。Mu 内置树仅供救援。根镜像已含内核模块、设备包和固件，无需另刷 APK 或输入包。
 
@@ -18,7 +18,7 @@
 
 - 确认 bootloader 已解锁，测试基线为 Flyme 12.6.0.0A、OTA 落 b 槽且 b 活动。其他布局和固件未验证。基线 OTA 的 MD5 为 `302128d514a2d30fadcdabc3c94e5b16`。
 - 使用可靠 USB 数据线，电量大于 20%，宿主已安装 Android platform-tools。只连接目标机，关闭其他 fastboot 作业。
-- 在空目录放入所选的三个文件和校验清单。以下用 Plasma 举例，Phosh 需要同时替换根镜像和 ESP 文件名。
+- 在空目录放入所选的三个文件和校验清单。本轮只发布 Plasma Mobile。
 
 ```bash
 set -e
