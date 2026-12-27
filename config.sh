@@ -40,7 +40,7 @@ PIN_MEIZU20_TOOLS_GIT="https://github.com/RiverKawa271828/meizu20-tools"     # �
 PIN_RELEASE_BASE="https://github.com/RiverKawa271828/nura-meizu-m2381/releases/download/r184"  # 固件种子来源，发布信息见 Releases
 
 # ---- 包身份 ----
-PIN_PMAPORTS_COMMIT="75fef600c03c43265d4c193e5c585236eba724ff"
+PIN_PMAPORTS_COMMIT="aa9375e9fb38f73634d5c451e7610435c6f6349c"
 PKGVER="7.4"
 PIN_LINUX_COMMIT="515d2a7d9feb5dd9a7fe54c2360e58fb1ebcb301"
 PKG_LINUX="linux-meizu-meizu20"

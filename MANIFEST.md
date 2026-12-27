@@ -2,7 +2,11 @@
 
 [下载与 SHA256SUMS](https://github.com/RiverKawa271828/nura-meizu-m2381/releases) · [构建管线](docs/PIPELINE.md) · [刷机与读回](docs/FLASHING.md)
 
-## 在机 r203 · 工具箱 r56（2026-12-28）
+## 在机 r203 · 工具箱 r60（2026-12-28）
+
+**r203 已撤回为草稿，原标签与附件保留。** 现机仍是 Plasma Mobile #204、device r124、固件 r5、ESP v144，仅单升工具箱。工具仓 `d48ed55`，pmaports `aa9375e9`。手机保留单一整机自检入口，开始时一次授权，不携带发布版本清单。实机只读助手 57/57、宿主候选审计 30/30。网络页改为可见时异步查询，慢查询期间退出验证通过。Wi-Fi PCIe 恢复失败和整机自发重启另案，未做内核改动。下一会话见[接续卡](docs/handoff-r203-retest.md)。
+
+## r203 · 工具箱 r56（2026-12-28）
 
 Plasma Mobile #204、device r124、固件 r5、ESP v144，原根单升工具箱。源码 `4945cf3`，pmaports `75fef600`。默认日常自检不读版本清单，装机验收对照 Nura r203 / tools r56。用户点按授权后日常自检 57/57，装机验收 55/56 尚待独立核验 IIO 文件。宿主候选审计 30/30。尚未重发镜像。
 
@@ -78,7 +82,7 @@ Nura Plasma 7.4-r200 #201（APK 752a9aef），ESP v138（裸 a971a3f5，gzip c1e
 |---|---|
 | 引导 | 保留现机 Mu，boot_b 全分区 SHA-256 前缀 e6fdf830。ESP 主项取新根 UUID、外置 DTB 和 initramfs |
 | 电话 | device r120、81voltd r2、callaudiod r2，核对语音图、TX 校准及正式内核模块路径 |
-| 工具箱 | 首启 r54，源码 9cc9008。在机已升 r56，新增中英文日常自检与装机验收。含指纹、红外、NFC、灯效和分星座定位统计 |
+| 工具箱 | 首启 r54，源码 9cc9008。在机已升 r60，提供中英文一键自检。含指纹、红外、NFC、灯效和分星座定位统计 |
 | 用户空间 | 固件 r5、ModemManager r6、libfprint r111、libcamera 与 IPA r26、NearDevil、gst-iris-meizu20 1.28.10-r0 |
 
 ### Iris 视频编解码
