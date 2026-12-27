@@ -48,12 +48,12 @@ PKG_DEVICE="device-meizu-meizu20"
 PKG_FIRMWARE="firmware-meizu-meizu20"
 APK_DIR="${NURA_APK_DIR:-$PMB_WORK/packages/edge/aarch64}"   # 随 PMB_WORK 推导（CI 重定向 /mnt 时自动跟随）
 
-# ---- 本轮本地装机配对。云端每个桌面另有对应 ESP，勿混用。----
+# ---- 本轮在机配对。v144 只配同一套 Plasma 根镜像。----
 REL_LINUX_PKGREL="203"
 REL_DEVICE_PKGREL="124"
 REL_FW_PKGREL="5"
 REL_MU_IMG="$NURA_ROOT/artifacts/mu-r200-1ad82a74.img"
-REL_ESP_IMG="$NURA_ROOT/artifacts/esp-recovery-v143.img.gz"
+REL_ESP_IMG="$NURA_ROOT/artifacts/esp-recovery-v144-plasma-mobile.img.gz"
 REL_KERNEL_VER="#204"
 
 # ---- 回滚锚 ----

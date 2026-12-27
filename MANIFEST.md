@@ -2,7 +2,13 @@
 
 [下载与 SHA256SUMS](https://github.com/RiverKawa271828/nura-meizu-m2381/releases) · [构建管线](docs/PIPELINE.md) · [刷机与读回](docs/FLASHING.md)
 
-## 在机内核 r203（2026-12-28）
+## 在机 r203 全新装机（2026-12-28）
+
+Plasma Mobile，Linux 7.4-r203 #204，device r124，固件 r5，ESP v144。三件套校验通过，保留同版 Mu，写入 recovery_a 与 userdata。Mu 按镜像长度和 ESP 按裸镜像长度读回均匹配。主项 nura.entry=0 加载外置 DTB，启动参数和已挂载根 UUID 均与新镜像一致，根分区已扩容。
+
+首启审计 30/30，失败单元 0。KWin、Plasma、81voltd 在役，IMS 与蜂窝数据已连接。向导和锁屏哈希符合预期，Iris 与 NearDevil 插件归属正确，挂睡服务使用正式配置。交互项目见[复验清单](docs/handoff-r203-retest.md)，下方历史结果单独保留。
+
+## r203 原地升级（2026-12-28）
 
 Linux 7.4-r203 #204，内核源 `515d2a7d9feb`，内核包 `e8bfde3f`，device r124（pmaports `42eda281`）。原根配本地 ESP v143，保留 Mu。boot_b 按镜像长度与 recovery_a 完整读回匹配，哈希前缀分别为 1ad82a74、bed92b05。桌面就绪后候选审计 30/30。
 
@@ -12,7 +18,7 @@ PCIe 根端口 GPIO96 改为低电平唤醒，两版成品 DTB 仅此一处差�
 
 同源临时脚本经 systemctl suspend 实测 18.67 秒，用户确认一次按键亮屏并指纹解锁，Wi-Fi 回连。睡前仍有释放忙日志，恢复后 VerifyStart 和验证交付均已确认。正式包安装后核对脚本、服务路径并撤掉临时覆盖，候选审计 30/30，未再手测。RTC 对照在加脚本之前完成。
 
-全新 Plasma 根镜像 r123 配 v146，r124 配 v147。两版仅做静态核验，主项、救援项、向导和锁屏均通过。v147 内两个脚本及服务配置与 r124 APK 一致。不得与在机 v143 互换。
+全新 Plasma 根镜像 r123 配 v146，r124 配 v147。两版仅做静态核验，主项、救援项、向导和锁屏均通过。v147 内两个脚本及服务配置与 r124 APK 一致。不得与原根 v143 或新装 v144 互换。
 
 ## 上一版内核 r202（2026-12-28）
 
@@ -38,7 +44,7 @@ Linux 7.4-r201 #202（内核 `0de406b26aa6`，pmaports `56599fea`），device r1
 
 Linux 7.4-r200 #201、device r122、固件 r5、本地 ESP v140。pmaports `2b14c1ba` 保留 r121 向导修复，移除缺少机型配置的 MegaPixels，保留 Plasma Camera 26.08.3-r0。干净根镜像内向导页面 SHA-256 前缀 e9c3b9b0，锁屏指纹提示在位，Iris 与 NearDevil 插件包归属正确。主项与救援项静态验证通过。
 
-保留 boot_b，Mu 按镜像长度读回，recovery_a 全分区读回，完整 SHA-256 分别与 1ad82a74、435f7d51 开头的镜像相符。首启主项外置 DTB，命令行和挂载根 UUID 均与新镜像一致。候选审计 30/30，失败单元为零，语音模块来自正式内核目录，NearDevil 已加载，普通用户可枚举 Iris 四解两编。81voltd 自启，IMS 和蜂窝数据自动连接。用户确认向导、信号、桌面触控和实拨正常。启动时出现色块，进入桌面后自行恢复，见[接续卡](docs/handoff-nura-20261228.md)。
+保留 boot_b，Mu 按镜像长度读回，recovery_a 全分区读回，完整 SHA-256 分别与 1ad82a74、435f7d51 开头的镜像相符。首启主项外置 DTB，命令行和挂载根 UUID 均与新镜像一致。候选审计 30/30，失败单元为零，语音模块来自正式内核目录，NearDevil 已加载，普通用户可枚举 Iris 四解两编。81voltd 自启，IMS 和蜂窝数据自动连接。用户确认向导、信号、桌面触控和实拨正常。启动时出现色块，进入桌面后自行恢复，见[接续卡](docs/archive/handoff-nura-20261228.md)。
 
 ## v139 全新装机验收（2026-12-28）
 
