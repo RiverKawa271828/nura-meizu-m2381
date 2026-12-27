@@ -2,7 +2,11 @@
 
 [下载与 SHA256SUMS](https://github.com/RiverKawa271828/nura-meizu-m2381/releases) · [构建管线](docs/PIPELINE.md) · [刷机与读回](docs/FLASHING.md)
 
-## 在机 r203 全新装机（2026-12-28）
+## 在机 r203 · 工具箱 r55（2026-12-28）
+
+在下述全新装机基础上只升级工具箱。Linux #204、device r124、固件 r5、ESP v144 不变。工具箱源码 `c2dae01`，pmaports `959c6cd2` 在原归档上应用本地补丁。手机离线自检 31 项，30 项通过，普通用户不可读 IIO 进程文件，1 项无法判定。同期宿主候选审计 30/30，已核对该进程与磁盘文件。两端项目划分不同，交互复验仍待进行。
+
+## r203 全新装机（2026-12-28）
 
 Plasma Mobile，Linux 7.4-r203 #204，device r124，固件 r5，ESP v144。三件套校验通过，保留同版 Mu，写入 recovery_a 与 userdata。Mu 按镜像长度和 ESP 按裸镜像长度读回均匹配。主项 nura.entry=0 加载外置 DTB，启动参数和已挂载根 UUID 均与新镜像一致，根分区已扩容。
 
@@ -70,7 +74,7 @@ Nura Plasma 7.4-r200 #201（APK 752a9aef），ESP v138（裸 a971a3f5，gzip c1e
 |---|---|
 | 引导 | 保留现机 Mu，boot_b 全分区 SHA-256 前缀 e6fdf830。ESP 主项取新根 UUID、外置 DTB 和 initramfs |
 | 电话 | device r120、81voltd r2、callaudiod r2，核对语音图、TX 校准及正式内核模块路径 |
-| 工具箱 | r54，源码 9cc9008。含指纹、红外、NFC、灯效和分星座定位统计 |
+| 工具箱 | 首启 r54，源码 9cc9008。在机已升 r55，新增离线自检。含指纹、红外、NFC、灯效和分星座定位统计 |
 | 用户空间 | 固件 r5、ModemManager r6、libfprint r111、libcamera 与 IPA r26、NearDevil、gst-iris-meizu20 1.28.10-r0 |
 
 ### Iris 视频编解码

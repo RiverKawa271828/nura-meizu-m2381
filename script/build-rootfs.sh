@@ -48,13 +48,13 @@ trap 'rm -f "$DB"' EXIT
 debugfs -R "cat /lib/apk/db/installed" "$OUT" 2>/dev/null > "$DB"
 REL_TAG=$(python3 - "$DB" "$PIN_PMAPORTS" <<'PYEOF'
 from pathlib import Path
-import re, sys
+import json, re, sys
 db = Path(sys.argv[1]).read_text()
 packages = dict(re.findall(r"^P:([^\n]+)\nV:([^\n]+)", db, re.M))
 expected = {
     "libcamera": "999990.8.0_git20261118-r26",
     "libcamera-ipa": "999990.8.0_git20261118-r26",
-    "meizu20-tools": "0.2.0-r54",
+    "meizu20-tools": "0.2.0-r55",
     "libfprint": "1.94.9-r111",
     "81voltd": "1.2.0-r2",
     "callaudiod": "0.1.99-r2",
@@ -68,6 +68,12 @@ for name in ("linux-meizu-meizu20", "device-meizu-meizu20", "firmware-meizu-meiz
 if "plasma-mobile" in packages:
     expected["neardevil"] = "0_git20261227-r0"
     expected["gst-iris-meizu20"] = "1.28.10-r0"
+    # Fail the build if the offline acceptance reference would flag the new image.
+    reference = Path(sys.argv[2]) / "device/downstream/meizu20-tools/self-check.json"
+    targets = json.loads(reference.read_text())["packages"]
+    for name, version in targets.items():
+        if packages.get(name) != version:
+            sys.exit(f"self-check: {name}: {packages.get(name)} != {version}")
 for name, version in expected.items():
     if packages.get(name) != version:
         sys.exit(f"{name}: {packages.get(name)} != {version}")
