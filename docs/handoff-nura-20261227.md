@@ -1,6 +1,8 @@
 # Nura 末版接续卡 · 2026-12-27
 
-## 2026-12-28 · Plasma 指纹
+## 2026-12-28 · Plasma 指纹收官
+
+现场工具箱 9cc9008。Fingerprint unlock 经 polkit 确认，按用户控制 kde-fingerprint PAM 认证。锁屏测试模式已验证关闭后停止指纹验证、开启后恢复等待按压，两枚模板保留，收官时开关开启。当前 Plasma 未提供专用指纹振动，按用户决定沿用系统默认反馈。Marathon 解锁动画交由上游处理。
 
 QFS4008 已用 Marathon 助手录入右拇指并通过 Plasma 原生锁屏认证。工具箱 8cefe97 现场安装，Fingerprints 页走 polkit auth_self、HAL --arm-enroll 和 fprintd，已录手指禁选。录入和锁屏共用 Marathon 圆圈，竖屏 1080×2400 面板中心 (540,1796)，直径 190。锁屏 Loader 已在 408×906 逻辑视口加载，随后 HAL 命中且 Plasma 解锁。用户确认通过工具箱录入左拇指并成功解锁。圆圈加粗与光晕增强已在 Nura 现场安装（工具箱 289cc0f），Marathon 2f3137b0c 待构建。备份在 /var/lib/nura-fp-tools。整包须更新工具箱源码钉并带上安装脚本和触发器。Marathon 保持原生设置和锁屏。
 

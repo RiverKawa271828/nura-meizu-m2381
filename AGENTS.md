@@ -1,5 +1,7 @@
 # nura-meizu-m2381 — 项目指南与状态（本仓单一事实源）
 
+> **2026-12-28 指纹收官**。QFS4008 双拇指录入和 Plasma 锁屏解锁通过。工具箱 9cc9008 已现场安装，含区域提示和解锁开关，待随整包纳入。见[接续卡](docs/handoff-nura-20261227.md)。
+
 > **2026-12-28 红外收官**。Nura Plasma r200 #201 / ESP v138 / device r119 加现场覆盖。用户确认工具箱 SOS 三短三长三短，红外与 NFC 已一并交接 Marathon。终版前等 Marathon 处理 5E9 景深。见[最新入口](docs/handoff-nura-20261227.md)。
 
 > **2026-12-27 NFC 收官**。Plasma 工具箱开关、卡型与 UID 已实测，独立入口已撤。普通 NDEF 实卡、同卡重贴与 Classic 授权读取留作后续增强。整包仍需纳入 NearDevil 和新版工具箱。

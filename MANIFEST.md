@@ -6,7 +6,7 @@
 
 ## 实机工作态（2026-12-28）
 
-Nura Plasma 7.4-r200 #201（APK 752a9aef），ESP v138（裸 a971a3f5，gzip c1e46ba9），device r119 加红外规则、工具箱 7ec2fe9 和此前用户态覆盖。主项外置 DTB，沿用 Mu，原地升级后 recovery_a 读回一致。实机 SOS 出光由用户确认。整包尚未重打，公开基线仍为 r184。
+Nura Plasma 7.4-r200 #201（APK 752a9aef），ESP v138（裸 a971a3f5，gzip c1e46ba9），device r119 加红外规则、工具箱 9cc9008 和此前用户态覆盖。主项外置 DTB，沿用 Mu，原地升级后 recovery_a 读回一致。实机 SOS 出光、QFS4008 双拇指录入和锁屏解锁均已确认。整包尚未重打，公开基线仍为 r184。
 
 ## 上轮工作态（2026-12-27）
 
