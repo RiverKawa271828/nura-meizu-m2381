@@ -151,7 +151,7 @@ route.sh CAL 哨兵假阳性修复；听筒/录音两症状未解决（定因与
 - **7.4 rebase 拼车件**（等正式版）：UFS lane-clk 引用泄漏修复随上游带入（判据 = 灭屏稳态该组计数停 0/0）；
   可归还项 = pcie `#iommu-cells` / q6apm 守卫 / fastrpc vmid 合成 / UFS lane-clk；上游仍未修勿删
   （ath12k 单 pdev 0012 / `no_console_suspend` / RPMH TCS 回收 / battmgr 单位）。
-- 灯效整包复验（`flow` 插值 / `alternate` 绝对休眠已提交工具仓 `2e0e306`）= `docs/TECH-DEBT.md` §四 #15；kHz EN 翻转 PWM 档不做。
+- 灯效整包复验（七项撤忙等，呼吸组内同档，工具仓 `8dbcff7`）= `docs/TECH-DEBT.md` §四 #15；kHz EN 翻转 PWM 档不做。
 
 ## 工作流卡
 
