@@ -10,7 +10,7 @@
 
 ## 下轮逐项验收
 
-1. 先核对通话空闲，安装 pmaports `5e62380f` 的 device r123（APK SHA-256 `fa3663849fc77595e94a854c6bda5c04d94b9c1ec5339aa7ae3f5be773b760b2`）。当前 r122 仅现场执行了同一触发器，LockScreen.qml 前缀 6e2c9589，超时后亮屏解锁已通过。安装后核对触发器、向导、锁屏、候选审计，再同步 REL_DEVICE_PKGREL。全新镜像另验。
+1. ✅ 已在通话空闲时原地安装 pmaports `5e62380f` 的 device r123（APK SHA-256 `fa3663849fc77595e94a854c6bda5c04d94b9c1ec5339aa7ae3f5be773b760b2`）。r122 现场修复后已验超时亮屏解锁。r123 安装后触发器、向导、锁屏及候选审计通过，已同步 REL_DEVICE_PKGREL。全新镜像另验。
 2. 提前唤醒定位到 PCIe 根端口 GPIO96。两次 s2idle 均为 IRQ 230，关 Wi-Fi 仍提前醒。内核每轮冻结前会清空旧 IRQ。保持 Wi-Fi 连接，仅临时关闭根端口 wakeup，RTC1 定时 30 秒实睡约 30.37 秒，IRQ 195，用户确认亮屏后指纹解锁。权限已恢复 enabled，未改自动挂睡，未改 DTS。
 3. 核查内核 `585f15f895d6` 将 wake-gpios 移至 pcie0_port0 后的极性。GPIO96 实测空闲高、上拉，现配 ACTIVE_HIGH，PCI 核按高电平触发，SM8550 HDK/QRD/MTP 同脚均 ACTIVE_LOW。优先验证只改 WAKE# 极性，保留 reset-gpios 与 WoWLAN。修后分别复测默认权限下 RTC、电源键、Wi-Fi 回连及指纹。挂睡期间勿拔线。另留意关闭 Wi-Fi 后 ath12k 恢复时的 Unbalanced enable 警告。
 
