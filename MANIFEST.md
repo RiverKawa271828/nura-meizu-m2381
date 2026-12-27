@@ -14,7 +14,9 @@ Nura Plasma 7.4-r200 #201（APK 752a9aef），ESP v138（裸 a971a3f5，gzip c1e
 
 - 编码用 GStreamer videotestsrc 的 ball，NV12、1280×720、30 fps、60 帧，分别经 v4l2h264enc 或 v4l2h265enc、对应 parser 和 mp4mux 写文件。两份 MP4 拉回宿主后 SHA-256 一致，ffprobe -count_frames 各解出 60 帧，时长均为 2 秒。无需另移植 EVA 即可完成这两种编码。
 - 解码用 filesrc → decodebin → fakesink sync=false。两份 MP4 各输出 60 帧。另用宿主 FFmpeg testsrc2 同规格生成 libvpx-vp9 和 libaom-av1 WebM（-cpu-used 8 -g 30 -crf 34 -b:v 0）。四路均自动选中 v4l2 解码器，输出 DMABuf NV12，收到 EOS。
-- 两份 WebM 宿主各解出 60 帧，手机硬解各交付 59 帧，首个 PTS 为 33 ms，缺 0 ms。显式指定 parser 和硬解器结果相同。手机 vp9dec 软解为 60 帧。AV1 硬解日志有 Decoder is producing too many buffers，原因未定。不能用 EOS 或 sink dropped=0 判定帧齐全。
+- 两份 WebM 宿主各解出 60 帧，手机硬解各交付 59 帧，首个 PTS 为 33 ms，缺 0 ms。显式指定 parser 和硬解器结果相同。手机 vp9dec 软解为 60 帧。AV1 硬解日志有 Decoder is producing too many buffers。不能用 EOS 或 sink dropped=0 判定帧齐全。
+- 首帧缺失已定位，系统未修。Iris 的 `iris_vb2_buffer_done()` 将错误缓冲的有效长度和时间戳清零。gst-plugins-good 1.28.10 的 V4L2 插件用时间戳秒字段传帧号，错误出队时按该值丢帧。VP9 在 CAPTURE、AV1 在 OUTPUT 分别观察到空错误缓冲先于有效首帧返回，导致第 0 帧记录被提前删除。错误缓冲本身的来源还需区分，不能一律忽略真实解码错误。
+- 同流对照仅在测试进程把空、带 ERROR 且时间戳为零的 DQBUF 返回值改为未使用的帧号，保留错误标志。两路均从 59 恢复到 60 帧，输入输出 PTS 序列相同。按顺序拼接 60 帧可见 Y 平面，SHA-256 与 FFmpeg 软解一致（VP9 0459edbe，AV1 c7cabda3）。临时对照已撤，未验证色度，不将占位帧号作为发布修法。
 - 仅验证合成流及无头管线。屏上播放、相机录像、录屏、音画同步与更高规格另验。
 
 ## 上轮工作态（2026-12-27）
