@@ -40,21 +40,21 @@ PIN_MEIZU20_TOOLS_GIT="https://github.com/RiverKawa271828/meizu20-tools"     # �
 PIN_RELEASE_BASE="https://github.com/RiverKawa271828/nura-meizu-m2381/releases/download/r184"  # 固件种子来源，发布信息见 Releases
 
 # ---- 包身份 ----
-PIN_PMAPORTS_COMMIT="56599fea34d3d2949c0ae28a2fac32bb9be16ba2"
+PIN_PMAPORTS_COMMIT="49028eac36deb0beaa2c5ca877ac5b95ceeda87a"
 PKGVER="7.4"
-PIN_LINUX_COMMIT="0de406b26aa64e9d3af4118bb166cbe743f27a63"
+PIN_LINUX_COMMIT="515d2a7d9feb5dd9a7fe54c2360e58fb1ebcb301"
 PKG_LINUX="linux-meizu-meizu20"
 PKG_DEVICE="device-meizu-meizu20"
 PKG_FIRMWARE="firmware-meizu-meizu20"
 APK_DIR="${NURA_APK_DIR:-$PMB_WORK/packages/edge/aarch64}"   # 随 PMB_WORK 推导（CI 重定向 /mnt 时自动跟随）
 
 # ---- 本轮本地装机配对。云端每个桌面另有对应 ESP，勿混用。----
-REL_LINUX_PKGREL="201"
+REL_LINUX_PKGREL="202"
 REL_DEVICE_PKGREL="122"  # 沿用 v140 的根分区，内核已原地更新。
 REL_FW_PKGREL="5"
 REL_MU_IMG="$NURA_ROOT/artifacts/mu-r200-1ad82a74.img"
-REL_ESP_IMG="$NURA_ROOT/artifacts/esp-recovery-v141.img.gz"
-REL_KERNEL_VER="#202"
+REL_ESP_IMG="$NURA_ROOT/artifacts/esp-recovery-v142.img.gz"
+REL_KERNEL_VER="#203"
 
 # ---- 回滚锚 ----
 # 已删（2026-10-13 用户拍板：T 时代旧版 bug 多，不再回滚）；rollback.sh 一并删除。
