@@ -2,6 +2,12 @@
 
 [下载与 SHA256SUMS](https://github.com/RiverKawa271828/nura-meizu-m2381/releases) · [构建管线](docs/PIPELINE.md) · [刷机与读回](docs/FLASHING.md)
 
+## 在机内核升级（2026-12-28）
+
+Linux 7.4-r201 #202（内核 `0de406b26aa6`，pmaports `56599fea`），device r122，本地 ESP v141。保留 v140 装机的根分区和 Mu。机上 EFI、DTB、initramfs 与配对输入一致，主项与救援项验证通过。Mu 按镜像长度、recovery_a 全分区读回匹配，SHA-256 前缀分别为 1ad82a74、a99a92e9。v141 仅供这次原地升级，不与旧版全新根镜像混用。
+
+面板自动恢复改用正常断电复位路径。一次启动从 0x0c 恢复到 0x9c，用户确认桌面前无色块。音频 DSP 首次就绪查询超时，随后就绪，功放保护重试后运行。复审 30/30。Marathon 只核对补丁适用性，尚未上机。
+
 ## 本地 Plasma 全新装机（2026-12-28）
 
 Linux 7.4-r200 #201、device r122、固件 r5、本地 ESP v140。pmaports `2b14c1ba` 保留 r121 向导修复，移除缺少机型配置的 MegaPixels，保留 Plasma Camera 26.08.3-r0。干净根镜像内向导页面 SHA-256 前缀 e9c3b9b0，锁屏指纹提示在位，Iris 与 NearDevil 插件包归属正确。主项与救援项静态验证通过。

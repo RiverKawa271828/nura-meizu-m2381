@@ -4,11 +4,11 @@
 
 ## 开工与现态 · 2026-12-28
 
-**先读[本轮接续卡](docs/handoff-nura-20261228.md)**。实机全新安装 Plasma r122 与本地 ESP v140，首启审计通过，交互项逐项复验。
+**先读[本轮接续卡](docs/handoff-nura-20261228.md)**。实机 Plasma device r122 原地更新内核 r201 与本地 ESP v141，启动色块修复通过一次目视复验。
 
 1. 先读私有 pmos_linux 仓 AGENTS.md 的交互、宿主和安全规则。记忆库已迁移，换环境时复核 MEMORY.md 至少 40 条，缺失时从旧库复制并保留底档，路径不入公开仓。
 2. 读 [MANIFEST](MANIFEST.md) 的镜像配对与实机记录、[技术债](docs/TECH-DEBT.md)。从本仓运行 `export NURA_WORK="$(dirname "$PWD")"` 和 `script/setup.sh`，检查各仓分支、工作树及 pmbootstrap 并发。保留已有改动，尤其不要整树提交 pmaports。
-3. 本轮 r200 为 Linux 7.4 #201，主项读 ESP 外置 DTB，救援项读现机 Mu 内置树。保留已核验的 boot_b。旧脚本默认件不可用于候选机。候选验收使用 `script/device-audit.sh --candidate`。
+3. 本轮 r201 为 Linux 7.4 #202，主项读 ESP 外置 DTB，救援项读现机 Mu 内置树。保留已核验的 boot_b。旧脚本默认件不可用于候选机。候选验收使用 `script/device-audit.sh --candidate`。
 4. 第一完整版功能范围已定。在机为 device r122、固件 r5、工具箱 r54、libcamera r26、MM r6、callaudiod r2、81voltd r2、libfprint r111、NearDevil 和 Iris。现场测试与整包验收分开记录。本轮已授权验收后发布，用户要求下会话继续。
 
 ## 构建与验收
