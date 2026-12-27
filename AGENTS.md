@@ -4,7 +4,7 @@
 
 ## 开工与现态 · 2026-12-28
 
-**先读[本轮接续卡](docs/handoff-nura-20261228.md)**。实机 Plasma device r122 原地更新内核 r202 与本地 ESP v142，APM 就绪重试实机通过。
+**先读[本轮接续卡](docs/handoff-nura-20261228.md)**。实机 Plasma r202 #203 / v142 / device r122 加锁屏现场修复，r123 已构建待安装。
 
 1. 先读私有 pmos_linux 仓 AGENTS.md 的交互、宿主和安全规则。记忆库已迁移，换环境时复核 MEMORY.md 至少 40 条，缺失时从旧库复制并保留底档，路径不入公开仓。
 2. 读 [MANIFEST](MANIFEST.md) 的镜像配对与实机记录、[技术债](docs/TECH-DEBT.md)。从本仓运行 `export NURA_WORK="$(dirname "$PWD")"` 和 `script/setup.sh`，检查各仓分支、工作树及 pmbootstrap 并发。保留已有改动，尤其不要整树提交 pmaports。
@@ -26,7 +26,7 @@
 
 ## 维护队列
 
-- 全新装机核验 RTC 和电源键唤醒，睡中拔线复位另案处理。干净宿主从公开输入复刻还需解决私有文件来源，不能用本机重装代替。
+- 临时关闭 PCIe 根端口唤醒后 RTC 对照通过。待修 GPIO96 提前唤醒并复测 RTC 和电源键，睡中拔线复位另案处理。干净宿主从公开输入复刻还需解决私有文件来源，不能用本机重装代替。
 - 后续按设备窗口做 NDEF 实卡与重贴、GNSS 开阔地对照、相机 AE/AWB 与 GN5 对焦、灯效及持续视频测试。其余条件与关闭标准见[技术债](docs/TECH-DEBT.md)。
 - Marathon 复制共用设备文件，修改后同步通知。两边补丁序列不同，禁止互装 APK。SteamOS 线自行对齐版本。跨仓交接不含发布授权。
 

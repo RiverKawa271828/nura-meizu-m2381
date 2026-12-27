@@ -6,7 +6,16 @@
 
 1. 先读 [实机记录](../MANIFEST.md)。本地 Plasma r200 #201 / ESP v140 / device r122 全新装机后，经 r201 #202 / v141 原地升级至 r202 #203 / v142，保留原机 Mu。v139 与 r120 备份仍在。不要重复刷写。
 2. r122 首启向导页面哈希正确，81voltd 自启并建立 IMS，候选审计 30 项通过。用户确认新装后向导、信号、桌面触控与通话正常。重启复现启动色块。KWin 接管时 DRM 从 120 切到 144 Hz，驱动档位从 1 变为 3，用户确认桌面或锁屏出现时色块消失。r201 首次自动恢复改走完整断电复位，一次目视无色块，详见 MANIFEST。贴耳熄屏仅保留原生支持。
-3. 用户决定去除 MegaPixels，保留 Plasma Camera。用户已确认四摄、对焦、指纹解锁、灯光秀、NFC 和红外通过。r202 APM 重试正常，QRTR 通告和触控超时暂观察。待验 RTC 和电源键唤醒，挂睡期间勿拔线。首启版本直接读安装数据库。
+3. 用户决定去除 MegaPixels，保留 Plasma Camera。用户已确认四摄、对焦、指纹解锁、灯光秀、NFC 和红外通过。r202 APM 重试正常，QRTR 通告和触控超时暂观察。蓝牙、自动亮度、旋转、短信收发、Waydroid 和定位已通过。双卡和工具箱刷新率调节暂缓。首启版本直接读安装数据库。
+
+## 下轮逐项验收
+
+1. 先核对通话空闲，安装 pmaports `5e62380f` 的 device r123（APK SHA-256 `fa3663849fc77595e94a854c6bda5c04d94b9c1ec5339aa7ae3f5be773b760b2`）。当前 r122 仅现场执行了同一触发器，LockScreen.qml 前缀 6e2c9589，超时后亮屏解锁已通过。安装后核对触发器、向导、锁屏、候选审计，再同步 REL_DEVICE_PKGREL。全新镜像另验。
+2. 提前唤醒定位到 PCIe 根端口 GPIO96。两次 s2idle 均为 IRQ 230，关 Wi-Fi 仍提前醒。内核每轮冻结前会清空旧 IRQ。保持 Wi-Fi 连接，仅临时关闭根端口 wakeup，RTC1 定时 30 秒实睡约 30.37 秒，IRQ 195，用户确认亮屏后指纹解锁。权限已恢复 enabled，未改自动挂睡，未改 DTS。
+3. 核查内核 `585f15f895d6` 将 wake-gpios 移至 pcie0_port0 后的极性。GPIO96 实测空闲高、上拉，现配 ACTIVE_HIGH，PCI 核按高电平触发，SM8550 HDK/QRD/MTP 同脚均 ACTIVE_LOW。优先验证只改 WAKE# 极性，保留 reset-gpios 与 WoWLAN。修后分别复测默认权限下 RTC、电源键、Wi-Fi 回连及指纹。挂睡期间勿拔线。另留意关闭 Wi-Fi 后 ath12k 恢复时的 Unbalanced enable 警告。
+
+## 发布前
+
 4. 云工作流为本轮草稿，仅做过 YAML 和 shell 语法检查。核对源码可获取性、冷仓、每个 UI 独立 ESP、上传验收。pmaports 工作树仍有大量其他移植变动，禁止整树提交。各仓只推已审提交，pmaports 显式 github/meizu20，工具箱 9cc9008 和本仓各自 master。内核 515d2a7d9feb 尚未推送。云构建草稿仍写死 r200 内核包、镜像名及发布标签，发布前须与 r202 对齐并重验。Mu 用验过的 1ad82a74，勿推 Mu 脏树。宿主用户单元中 gh 已登录。先用 ls-remote 复核，再按授权推送。
 5. 本地 `artifacts/r200-inputs.tar.gz` 已保存，整包 SHA-256 66111a2b484d4d9807f82102977183daa0041f060d9df204bb30ebc774fbe0cb。六件设备文件经用户授权可公开，随构建资产分发，原件不进 Git。另含 Mu 和两个固定源码归档。输入包沿用原文件名，发布草稿与 inputs_tag 须指向同一候选版本。固件种子从 r184 获取（97d7b489），本地 artifacts 旧同名文件不匹配，勿误取。云构建通过后检查 SHA256SUMS 与全部资产，写发布说明再公开。禁止删除已有公开版本。
 
