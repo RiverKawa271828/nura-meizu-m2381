@@ -1,5 +1,9 @@
 # Nura 末版接续卡 · 2026-12-27
 
+## 2026-12-28 · Nura 四摄实拍回执，5E9 GBRG 通过
+
+Nura 实机 libcamera 与 libcamera-ipa 从 r23 升到 r25，现场更新配置，普通用户加载 5E9 独立 YAML。按硬件路径选镜，每路取第 20 帧，间隔超过 10 秒。5E9 日志 Input 2592x1944-GBRG-10-CSI2P stride 3248。同场 GN5 和 5E9 上蓝下红一致，白纸近中性，景深偏紫消失，饱和度低于主摄。3P9 红蓝正常，GD2 前摄室内成像正常。Marathon 可沿用 GBRG 配方，彼端整包待验。下方待拍描述为历史。
+
 ## 12-28 红外发射已验收，等 Marathon 的 5E9 景深修复
 
 - 原厂 ir_pwm 用 GPIO87、GCC_GP2_CLK（20），2 mA，发射选 gcc_gp2，空闲 GPIO 下拉，无独立供电属性。原厂另有 TE1 备选，Nura 上机前该脚未被占用。pmaports 39d2b42a 的 7.4-r200 在 0015 后加 0016，GP2 从 19.2 MHz 分出 36/38 kHz，独立 meizu-ir 发射驱动接 LIRC。单个载波脉冲上限 9 ms。活动会话由 60-meizu20-ir.rules 获得 /dev/meizu-ir。
