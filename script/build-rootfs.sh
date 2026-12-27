@@ -54,7 +54,7 @@ packages = dict(re.findall(r"^P:([^\n]+)\nV:([^\n]+)", db, re.M))
 expected = {
     "libcamera": "999990.8.0_git20261118-r26",
     "libcamera-ipa": "999990.8.0_git20261118-r26",
-    "meizu20-tools": "0.2.0-r55",
+    "meizu20-tools": "0.2.0-r56",
     "libfprint": "1.94.9-r111",
     "81voltd": "1.2.0-r2",
     "callaudiod": "0.1.99-r2",

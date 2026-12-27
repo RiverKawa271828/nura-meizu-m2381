@@ -113,7 +113,7 @@ jobs:
           source config.sh
           test "$(git -C "$PIN_LINUX_DIR" rev-parse HEAD)" = "$PIN_LINUX_COMMIT"
           test "$(git -C "$PIN_PMAPORTS" rev-parse HEAD)" = "$PIN_PMAPORTS_COMMIT"
-          test "$(git -C "$PIN_MEIZU20_TOOLS_DIR" rev-parse HEAD)" = c2dae011894228f3833c16463402fb9b471a7a28
+          test "$(git -C "$PIN_MEIZU20_TOOLS_DIR" rev-parse HEAD)" = 4945cf3b512bce65187e07eff76a191a326d71f2
 
       - name: pmbootstrap work dir seed（跳过交互 init）
         timeout-minutes: 5
