@@ -107,7 +107,8 @@ XBL → ABL → boot_b: Mu-UEFI (m2381Pkg, 标准 UEFI BootManager)
 | 听筒（Earpiece） | 顶部听筒单元已并入 Speaker 对箱（RCV digital 375 / analog 3 boot pin 持久化）；⚠现行路径经保护 DSP 被限幅封顶，用户仍报小声——原厂通话形态（RCV 模式直通）属直驱禁令范围，改法待用户逐案点头（AGENTS / handoff P0-1） |
 | 双击亮屏 | plasma 原生开关（设置 → Shell → Double Tap to Wakeup），灭屏双击点亮 |
 | 录音/麦克风 | 板载双麦 DMIC0/1：VA 宏 + TX3 端口 + 2.4MHz PDM 时钟；UCM 暴露 Mic1/Mic2 两个单声道输入；HPF 150Hz 上游原样 |
-| 视频硬解 | H.264/HEVC/VP9 |
+| 视频硬解 | r200 实测 GStreamer 自动选择 Iris，H.264/HEVC 各 60/60 帧，VP9/AV1 各 59/60 帧，见[实测条件](MANIFEST.md#iris-视频编解码) |
+| 视频硬编 | r200 实测 Iris H.264/HEVC 均可生成 720p30 MP4，尚未验证相机录像和录屏 |
 | 传感器 + 转屏 | 传感器四类；转屏幅值门/投票门，动中不乱翻 |
 | GNSS 定位 + 指南针 | ModemManager AFW 补丁 + XTRA 助手，geoclue 直接可用；罗盘/水平仪页在 Meizu20-Tools |
 | 震动 | AW8697 |
@@ -148,7 +149,6 @@ XBL → ABL → boot_b: Mu-UEFI (m2381Pkg, 标准 UEFI BootManager)
 | 指纹 | QFS4008 屏下超声，qbt 栈，主线无驱动 |
 | 距离感应（屏下 ToF） | VL53L1 + Adaps dToF 驱动素材在档待平移；近距感应本体已可用（stk_stk3a7x@SSC，prox-guard 口袋守护在役） |
 | DP 视频外接 | 板上未焊 fsa4480，判负终审 |
-| 视频硬编码（EVA） | 主线未驱动（硬解 H.264/HEVC/VP9 已通见 ✅）；stock EVA 硬编实锤，eva-kernel 全源素材在档，候补池点名制 |
 | 深睡 MPM/AOSS | 大后期；普通 s2idle 已可用（见 ✅） |
 | IR/UWB | 身份已定：IR = pwm_ir 路径素材在档待移植；UWB = NXP SR100，stock 模块名单坐实 |
 

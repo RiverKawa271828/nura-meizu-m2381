@@ -8,6 +8,15 @@
 
 Nura Plasma 7.4-r200 #201（APK 752a9aef），ESP v138（裸 a971a3f5，gzip c1e46ba9），device r119 加红外规则、工具箱 9cc9008 和此前用户态覆盖。主项外置 DTB，沿用 Mu，原地升级后 recovery_a 读回一致。实机 SOS 出光、QFS4008 双拇指录入和锁屏解锁均已确认。整包尚未重打，公开基线仍为 r184。
 
+### Iris 视频编解码
+
+2026-12-28，r200 #201，普通桌面用户，无临时插件优先级设置。按 sysfs 名称确认 qcom-iris-decoder 和 qcom-iris-encoder，本次分别为 video0 和 video1。
+
+- 编码用 GStreamer videotestsrc 的 ball，NV12、1280×720、30 fps、60 帧，分别经 v4l2h264enc 或 v4l2h265enc、对应 parser 和 mp4mux 写文件。两份 MP4 拉回宿主后 SHA-256 一致，ffprobe -count_frames 各解出 60 帧，时长均为 2 秒。无需另移植 EVA 即可完成这两种编码。
+- 解码用 filesrc → decodebin → fakesink sync=false。两份 MP4 各输出 60 帧。另用宿主 FFmpeg testsrc2 同规格生成 libvpx-vp9 和 libaom-av1 WebM（-cpu-used 8 -g 30 -crf 34 -b:v 0）。四路均自动选中 v4l2 解码器，输出 DMABuf NV12，收到 EOS。
+- 两份 WebM 宿主各解出 60 帧，手机硬解各交付 59 帧，首个 PTS 为 33 ms，缺 0 ms。显式指定 parser 和硬解器结果相同。手机 vp9dec 软解为 60 帧。AV1 硬解日志有 Decoder is producing too many buffers，原因未定。不能用 EOS 或 sink dropped=0 判定帧齐全。
+- 仅验证合成流及无头管线。屏上播放、相机录像、录屏、音画同步与更高规格另验。
+
 ## 上轮工作态（2026-12-27）
 
 Nura Plasma 7.4-r199 #200、ESP v137、device r119。通话上行、下行和挂断播放通过实测。现场覆盖两个音频内核模块、语音图、上行校准表和 callaudiod，详见[接续卡](docs/handoff-nura-20261227.md)。内核 r200、设备包 r120 和 callaudiod 0.1.99-r2 是源码候选。公开发布基线仍按 config.sh 的 r184。
