@@ -172,7 +172,8 @@ jobs:
             echo "=== oom-kill? ==="; sudo dmesg 2>/dev/null | grep -iE "killed process|out of memory" | tail -5
             exit "$rc"
           }
-          bash script/build-kernel.sh || die
+          bash script/prepare-ci-kernel.sh || die
+          bash script/build-kernel.sh --no-tarball || die
           bash script/build-device.sh || die
 
       - name: Save ccache（失败也落袋；#11 教训：败轮丢 2.5h 冷编）
