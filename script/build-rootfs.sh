@@ -19,7 +19,7 @@ if [ -z "${NURA_INSIDE_UNIT:-}" ]; then
 	export NURA_INSIDE_UNIT=1
 	exec systemd-run --user --collect --quiet \
 		--unit="pmx-nura-$(basename "$0" .sh)-$(date +%H%M%S)" \
-		--setenv=NURA_INSIDE_UNIT=1 \
+		--setenv=NURA_INSIDE_UNIT=1 --setenv=NURA_WORK="$NURA_WORK" \
 		--setenv=NURA_NO_RELEASE="${NURA_NO_RELEASE:-}" \
 		--setenv=NURA_UI="$NURA_UI" \
 		--working-directory="$NURA_ROOT" bash "$0" "$@"
@@ -42,6 +42,42 @@ echo "[i] pmbootstrap install（ui=$NURA_UI / 密码 1234；~10-20 分钟）"
 
 OUT="$PMB_WORK/chroot_native/home/pmos/rootfs/meizu-meizu20.img"
 [ -e "$OUT" ] || nura_die "找不到 rootfs 产物: $OUT"
+# Use installed versions from this image, independent of stale APKs in the cache.
+DB=$(mktemp)
+trap 'rm -f "$DB"' EXIT
+debugfs -R "cat /lib/apk/db/installed" "$OUT" 2>/dev/null > "$DB"
+REL_TAG=$(python3 - "$DB" "$PIN_PMAPORTS" <<'PYEOF'
+from pathlib import Path
+import re, sys
+db = Path(sys.argv[1]).read_text()
+packages = dict(re.findall(r"^P:([^\n]+)\nV:([^\n]+)", db, re.M))
+expected = {
+    "libcamera": "999990.8.0_git20261118-r26",
+    "libcamera-ipa": "999990.8.0_git20261118-r26",
+    "meizu20-tools": "0.2.0-r54",
+    "libfprint": "1.94.9-r111",
+    "81voltd": "1.2.0-r2",
+    "callaudiod": "0.1.99-r2",
+    "modemmanager": "1.25.95_git20261130-r6",
+}
+for name in ("linux-meizu-meizu20", "device-meizu-meizu20", "firmware-meizu-meizu20"):
+    recipe = (Path(sys.argv[2]) / "device/downstream" / name / "APKBUILD").read_text()
+    version = re.search(r"^pkgver=([0-9.]+)$", recipe, re.M)[1]
+    revision = re.search(r"^pkgrel=([0-9]+)$", recipe, re.M)[1]
+    expected[name] = f"{version}-r{revision}"
+if "plasma-mobile" in packages:
+    expected["neardevil"] = "0_git20261227-r0"
+    expected["gst-iris-meizu20"] = "1.28.10-r0"
+for name, version in expected.items():
+    if packages.get(name) != version:
+        sys.exit(f"{name}: {packages.get(name)} != {version}")
+for name in ("fprintd", "fprintd-systemd", "81voltd-systemd"):
+    if name not in packages:
+        sys.exit(f"Missing {name}")
+print(expected["linux-meizu-meizu20"].split("-")[-1])
+PYEOF
+)
+echo "[✓] 镜像内包版本通过 $REL_TAG"
 # An image with gst-plugins-good must also include the Iris replacement.
 debugfs -R "cat /lib/apk/db/installed" "$OUT" 2>/dev/null | awk '
 	/^P:gst-plugins-good$/ { good=1 }
@@ -64,9 +100,6 @@ if [ -n "${NURA_NO_RELEASE:-}" ]; then
 	echo "[i] NURA_NO_RELEASE=1：跳过 Release 件固化（仅本地产物 $OUT）"
 	exit 0
 fi
-# rN 后缀从本地内核 apk 包名推导（linux-meizu-meizu20-7.3.0_rc3-r66.apk → r66）
-KN="$(basename "$(ls "$APK_DIR/$PKG_LINUX-"*.apk | sort -V | tail -1)")"
-REL_TAG="r${KN##*-r}"; REL_TAG="${REL_TAG%.apk}"
 REL_DIR="$NURA_ROOT/artifacts"
 OUT_GZ="$REL_DIR/meizu-meizu20-$REL_TAG-$NURA_UI.img.gz"   # r86 起件名带 UI 后缀（r84 及以前无后缀）
 gzip -c "$OUT" > "$OUT_GZ"

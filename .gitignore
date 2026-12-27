@@ -8,6 +8,7 @@ artifacts/esp-recovery-v*.img
 
 # initramfs 管线产物（build-initramfs.sh，~14MiB；可随时按配方重出）
 artifacts/initramfs.img
+artifacts/initramfs-r*.img
 
 # 退役镜像留本地盘归档，不入 git；mu 裸镜像全族按政策不入（100MiB 临界，
 # AGENTS 目录图「mu 裸镜像不入 git」；真值 = config.sh REL_MU_IMG 路径 + 台账）
@@ -39,3 +40,4 @@ tools/flyme-forensics/out/
 *.rej
 *.log
 .DS_Store
+artifacts/r200-inputs.tar.gz

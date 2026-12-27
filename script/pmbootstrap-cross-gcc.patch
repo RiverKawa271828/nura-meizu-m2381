@@ -1,0 +1,19 @@
+diff --git a/pmb/build/init.py b/pmb/build/init.py
+index 5316e1e..c1d0c93 100644
+--- a/pmb/build/init.py
++++ b/pmb/build/init.py
+@@ -115,6 +115,14 @@ def init_compiler(context: Context, depends: list[str], cross: CrossCompile, arc
+         cross_pkgs += ["gcc6-" + arch_str]
+     elif "clang" in depends or "clang-dev" in depends:
+         cross_pkgs += ["clang"]
++        # Local addition (Marathon meizu20 cross queue, 2026-12-07): also
++        # install the cross GCC. APKBUILDs can need clang libs (mesa 26's
++        # clang-cpp/clangBasic) while still compiling through the gcc/cc
++        # crossdirect shims, whose ccache layer resolves the triplet-named
++        # compiler — which only exists when gcc-<arch> is present. Without
++        # this, clang-branch packages fail with "Could not find compiler
++        # aarch64-alpine-linux-musl-gcc in PATH".
++        cross_pkgs += ["gcc-" + arch_str, "g++-" + arch_str]
+     else:
+         cross_pkgs += ["gcc-" + arch_str, "g++-" + arch_str]
+     if cross == CrossCompile.CROSSDIRECT:

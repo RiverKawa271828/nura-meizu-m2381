@@ -29,7 +29,7 @@ if [ "$PKGVER" = 7.4 ]; then
 	: "${NURA_MU_READBACK:?请指定 boot_b 读回镜像}"
 	: "${NURA_CANDIDATE_ESP:?请指定候选 ESP}"
 	[ -s "$NURA_CANDIDATE_ESP" ] && [ -s "$APK" ] || nura_die "候选 ESP 或 APK 缺失"
-	python3 "$NURA_WORK/Marathon-Shell/scripts/ci/check-meizu20-mu-dtb.py" "$NURA_MU_READBACK" "$NURA_WORK/Marathon-Shell/devices/meizu/meizu20/mu-fdtblob.sha256"
+	python3 "$NURA_ROOT/script/check-meizu20-mu-dtb.py" "$NURA_MU_READBACK" "$NURA_ROOT/script/mu-fdtblob.sha256"
 fi
 if [ -e "$APK" ]; then
 	tar -xzf "$APK" -C "$WORK" boot/dtbs/qcom/sm8550-meizu-20.dtb 2>/dev/null

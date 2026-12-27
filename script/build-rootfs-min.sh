@@ -29,6 +29,13 @@
 #   NURA_MIN_SIZE=2G   镜像定长（pmbootstrap --image-size 口径；≤4G 硬上限）
 set -euo pipefail
 . "$(dirname "$0")/../config.sh"
+# Read the candidate revisions without moving release pins.
+candidate_rel() {
+	sed -n 's/^pkgrel=\([0-9]*\)$/\1/p' "$PIN_PMAPORTS/device/downstream/$1/APKBUILD"
+}
+KERNEL_REL=$(candidate_rel "$PKG_LINUX")
+DEVICE_REL=$(candidate_rel "$PKG_DEVICE")
+[[ "$KERNEL_REL" =~ ^[0-9]+$ && "$DEVICE_REL" =~ ^[0-9]+$ ]] || nura_die "候选版本无效"
 nura_precheck
 
 NURA_MIN_SIZE="${NURA_MIN_SIZE:-2G}"
@@ -45,19 +52,16 @@ if [ -z "${NURA_INSIDE_UNIT:-}" ]; then
 	export NURA_INSIDE_UNIT=1
 	exec systemd-run --user --collect --quiet \
 		--unit="pmx-nura-rootfs-min-$(date +%H%M%S)" \
-		--setenv=NURA_INSIDE_UNIT=1 \
+		--setenv=NURA_INSIDE_UNIT=1 --setenv=NURA_WORK="$NURA_WORK" \
 		--setenv=NURA_MIN_SIZE="$NURA_MIN_SIZE" \
 		--working-directory="$NURA_ROOT" bash "$0" "$@"
 fi
 
 CHROOT="$PMB_WORK/chroot_rootfs_meizu-meizu20"
 
-# rootfs chroot 残留旧 UI world → 只清 rootfs chroot（包缓存/native chroot 不动）。
-# ⚠ 必须 sudo：chroot 内含 pmbootstrap 经 sudo 写入的 root 属主文件，用户态 rm 必
-#   Permission denied（2026-10-21 首跑实锤）；pmbootstrap 同款 passwordless sudo。
-if [ -e "$CHROOT/etc/apk/world" ] && grep -q '^postmarketos-ui-' "$CHROOT/etc/apk/world" 2>/dev/null; then
-	echo "[i] rootfs chroot 残留旧 UI world（r87 时代 plasma）→ sudo 清除，pmbootstrap 自动重建"
-	sudo rm -rf "$CHROOT"
+# Never remove a chroot by hand. It may still have bind mounts.
+if [ -e "$CHROOT/etc/apk/world" ] && grep '^postmarketos-ui-' "$CHROOT/etc/apk/world" >/dev/null; then
+	nura_die "请先运行 script/pmbootstrap-meizu.sh -y zap 清理旧 UI"
 fi
 
 echo "[i] pmbootstrap install（ui=none / 密码 1234；~10-20 分钟）"
@@ -103,8 +107,8 @@ MARKER="$(mktemp)"
 {
 	echo "nura-min rootfs (special-purpose, FIXED-SIZE — never grows into userdata tail)"
 	echo "built: $(date +%F)"
-	echo "kernel: linux-meizu-meizu20 r${REL_LINUX_PKGREL} (modules 7.3.0, expect uname: #92-meizu-meizu20)"
-	echo "device: device-meizu-meizu20 1-r${REL_DEVICE_PKGREL}   firmware: 1-r${REL_FW_PKGREL}"
+	echo "kernel: linux-meizu-meizu20 r${KERNEL_REL} (modules 7.4.0, expect uname: #$(($KERNEL_REL + 1))-meizu-meizu20)"
+	echo "device: device-meizu-meizu20 1-r${DEVICE_REL}   firmware: 1-r${REL_FW_PKGREL}"
 	echo "image: ${NURA_MIN_SIZE} raw ext4, root=/dev/sda22, meizu-grow-rootfs MASKED"
 	echo "purpose: iOS userdata tail log ring co-existence (SWEETLOG @ partition tail, last 4MiB+4KiB)"
 } > "$MARKER"
@@ -139,7 +143,7 @@ fsck.ext4 -fn "$OUT" >/dev/null || nura_die "fsck 报错（见上）"
 # 4) 包版本钉 + 内容清单（installed db）
 DB="$(mktemp)"
 debugfs -R "cat /lib/apk/db/installed" "$OUT" 2>/dev/null > "$DB"
-python3 - "$DB" "$REL_LINUX_PKGREL" "$REL_DEVICE_PKGREL" "$REL_FW_PKGREL" <<'PYEOF' || nura_die "包版本/内容断言失败（详见上）"
+python3 - "$DB" "$KERNEL_REL" "$DEVICE_REL" "$REL_FW_PKGREL" <<'PYEOF' || nura_die "包版本/内容断言失败（详见上）"
 import re, sys
 db = open(sys.argv[1]).read()
 rl, rd, rf = sys.argv[2:5]
@@ -153,7 +157,7 @@ def ver(p):
         if l.startswith('V:'): return l[2:]
     return None
 fails = []
-if ver('linux-meizu-meizu20') != f'7.3.0_rc6-r{rl}': fails.append(f"linux={ver('linux-meizu-meizu20')}")
+if ver('linux-meizu-meizu20') != f'7.4-r{rl}': fails.append(f"linux={ver('linux-meizu-meizu20')}")
 if ver('device-meizu-meizu20') != f'1-r{rd}': fails.append(f"device={ver('device-meizu-meizu20')}")
 if ver('firmware-meizu-meizu20') != f'1-r{rf}': fails.append(f"firmware={ver('firmware-meizu-meizu20')}")
 for need in ('python3','openssh-server','openssh-client-default','networkmanager','networkmanager-cli',
@@ -167,8 +171,8 @@ PYEOF
 rm -f "$DB"
 
 # 5) 关键文件在位：模块目录 / devshell(:23) / USB 栈 / 登录壳（ls -l 输出行尾=名字）
-debugfs -R "ls -l /usr/lib/modules" "$OUT" 2>/dev/null | grep -q ' 7\.3\.0$' \
-	|| nura_die "缺 /usr/lib/modules/7.3.0（与在跑内核 release 不符）"
+debugfs -R "ls -l /usr/lib/modules" "$OUT" 2>/dev/null | grep -q ' 7\.4\.0$' \
+	|| nura_die "缺 /usr/lib/modules/7.4.0（与在跑内核 release 不符）"
 debugfs -R "ls -l /usr/lib/systemd/system" "$OUT" 2>/dev/null | grep -q ' devshell\.service$' \
 	|| nura_die "缺 devshell.service（:23 通道）"
 debugfs -R "ls -l /etc/systemd/system/multi-user.target.wants" "$OUT" 2>/dev/null | grep -q ' devshell\.service$' \
@@ -184,10 +188,10 @@ debugfs -R "ls -l /usr/bin" "$OUT" 2>/dev/null | grep -qE ' nmcli($| ->)' \
 debugfs -R "ls -l /etc/systemd/system/multi-user.target.wants" "$OUT" 2>/dev/null | grep -q ' NetworkManager\.service$' \
 	|| nura_die "NetworkManager 未自启（developer-mode 需 NM 在跑才能配 172.16.42.1）"
 
-echo "[✓] 断言全绿：定长 $NURA_MIN_SIZE / fstab 净 / grow 已 mask / 模块 7.3.0 / devshell:23 / USB 栈 developer / python3"
+echo "[✓] 断言全绿：定长 $NURA_MIN_SIZE / fstab 净 / grow 已 mask / 模块 7.4.0 / devshell:23 / USB 栈 developer / python3"
 
 # ---------- 出件 ----------
-REL_TAG="r${REL_LINUX_PKGREL}"
+REL_TAG="r${KERNEL_REL}"
 DEST="$NURA_ROOT/artifacts/meizu-meizu20-nura-min-${REL_TAG}-${NURA_MIN_SIZE}.img"
 cp "$OUT" "$DEST"
 ( cd "$NURA_ROOT/artifacts" && sha256sum "$(basename "$DEST")" ) | tee "$DEST.sha256"

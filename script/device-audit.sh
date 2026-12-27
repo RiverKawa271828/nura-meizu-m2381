@@ -16,7 +16,7 @@
 #   8. 关键服务 active + failed==0 + modem-gnss 已禁
 #   9. 音频 CSPL protection RUNNING 本 boot 在案
 #
-# 用法: script/device-audit.sh            # 人类可读表
+# 用法: script/device-audit.sh [--candidate]            # 人类可读表
 #       退出码 0 = 全绿；1 = 有 FAIL（刷写/补装后复跑至全绿）
 set -u
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -30,7 +30,24 @@ bad()  { printf '%-44s %s\n' "$1" "FAIL ($2)"; FAIL=1; }
 ok()   { printf '%-44s %s\n' "$1" "PASS ($2)"; }
 dq()   { $DEVSH --wait "${2:-15}" "$1" 2>/dev/null | grep -v '^\[iface='; }  # 滤 devsh 头行
 
-echo "== 在机验收（对照 config.sh + 本地仓）=="
+case "${1:-}" in
+	--candidate)
+		# Candidate revisions come from the recipes. Keep release pins intact.
+		recipe_rel() {
+			local rev
+			rev=$(sed -n 's/^pkgrel=\([0-9]*\)$/\1/p' "$PIN_PMAPORTS/device/downstream/$1/APKBUILD")
+			[[ "$rev" =~ ^[0-9]+$ ]] || nura_die "无有效 pkgrel: $1"
+			echo "$rev"
+		}
+		REL_LINUX_PKGREL=$(recipe_rel "$PKG_LINUX") || exit 1
+		REL_DEVICE_PKGREL=$(recipe_rel "$PKG_DEVICE") || exit 1
+		REL_FW_PKGREL=$(recipe_rel "$PKG_FIRMWARE") || exit 1
+		REL_KERNEL_VER="#$((REL_LINUX_PKGREL + 1))"
+		echo "== 在机验收（候选 APKBUILD + 本地仓）=="
+		;;
+	"") echo "== 在机验收（对照 config.sh + 本地仓）==" ;;
+	*) echo "用法: $0 [--candidate]" >&2; exit 2 ;;
+esac
 
 # ---- 1. 内核代际 ------------------------------------------------------
 u=$(dq 'uname -v' | grep -o '#[0-9]*' | head -1)
@@ -45,15 +62,26 @@ rel_of() {	# $1 = 包名 → 期望 rN
 		linux-meizu-meizu20)   echo "r$REL_LINUX_PKGREL" ;;
 		device-meizu-meizu20)  echo "r$REL_DEVICE_PKGREL" ;;
 		firmware-meizu-meizu20) echo "r$REL_FW_PKGREL" ;;
-		*) ls "$APK_DIR/$1"-*.apk 2>/dev/null | sed 's/.*-\(r[0-9]*\)\.apk/\1/' | sort -V | tail -1 ;;
+		*) ls "$APK_DIR/$1"-[0-9]*.apk 2>/dev/null | sed 's/.*-\(r[0-9]*\)\.apk/\1/' | sort -V | tail -1 ;;
 	esac
+}
+# apk policy refreshes remote indexes on a fresh boot. Read only the
+# installed database, once, and never mistake repository versions for installed ones.
+installed=$(dq "awk '/^P:/{p=substr(\$0,3)} /^V:/{print p,substr(\$0,3)}' /lib/apk/db/installed" 15)
+installed_version() {
+	awk -v name="$1" '$1==name {print $2}' <<<"$installed"
 }
 PKGS="linux-meizu-meizu20 device-meizu-meizu20 firmware-meizu-meizu20
       meizu20-tools iio-sensor-proxy libcamera libcamera-ipa hexagonrpcd
       modemmanager"
+if [ "$REL_LINUX_PKGREL" -ge 200 ]; then
+	PKGS="$PKGS 81voltd callaudiod libfprint"
+	[ -z "$(installed_version plasma-mobile)" ] || PKGS="$PKGS neardevil"
+	[ -z "$(installed_version gst-plugins-good)" ] || PKGS="$PKGS gst-iris-meizu20"
+fi
 for p in $PKGS; do
 	want=$(rel_of "$p")
-	got=$(dq "apk policy $p" | grep -B1 'lib/apk/db/installed' | head -1 | grep -o 'r[0-9]*' | tail -1)
+	got=$(installed_version "$p"); got=${got##*-}
 	if [ -z "$want" ]; then bad "包 $p" "本地仓无 apk（先 build）"
 	elif [ "$got" = "$want" ]; then ok "包 $p" "$got"
 	else bad "包 $p" "installed '${got:-none}', want $want（apk add 本地仓补装）"; fi
@@ -63,7 +91,7 @@ done
 # temp/modemmanager 的 AFW 补丁与 tools GUI 的 SV-info 直连都调
 # set_client_string_id / set_client_type——20261005 快照没有这两个符号
 # （MM 起不来 / GUI 动态链接死）。floor = 首个带符号的 20261115。
-lq=$(dq 'apk policy libqmi' | grep -oE '[0-9]+\.[0-9.]+(_git[0-9]+)?-r[0-9]+' | head -1)
+lq=$(installed_version libqmi)
 if [ "$(printf '1.38.0_git20261115-r0\n%s\n' "$lq" | sort -V | tail -1)" = "$lq" ]; then
 	ok "libqmi 版本地板（AFW 符号）" "$lq"
 else
@@ -74,7 +102,7 @@ fi
 for pair in "device-meizu-meizu20:$REL_DEVICE_PKGREL" "linux-meizu-meizu20:$REL_LINUX_PKGREL" "firmware-meizu-meizu20:$REL_FW_PKGREL"; do
 	p=${pair%%:*}; want="r${pair##*:}"
 	repo=$(ls "$APK_DIR/$p"-*.apk 2>/dev/null | sed 's/.*-\(r[0-9]*\)\.apk/\1/' | sort -V | tail -1)
-	[ "$repo" = "$want" ] && ok "config↔仓钉 $p" "$repo" || bad "config↔仓钉 $p" "repo=$repo, config=$want（定版漂移，三写未同步）"
+	[ "$repo" = "$want" ] && ok "期望版本↔本地仓 $p" "$repo" || bad "期望版本↔本地仓 $p" "repo=$repo, want=$want（定版漂移，三写未同步）"
 done
 
 # ---- 6. iio 子包 + 核验律 --------------------------------------------
@@ -87,7 +115,7 @@ case "$init" in
 esac
 if [ -n "$init_pkg" ]; then
 	for s in "$init_pkg" udev; do
-		dq "apk policy iio-sensor-proxy-$s" | grep -q 'lib/apk/db/installed' || miss="$miss $s"
+		[ -n "$(installed_version "iio-sensor-proxy-$s")" ] || miss="$miss $s"
 	done
 	[ -z "$miss" ] && ok "iio 子包齐装" "$init_pkg/udev" || bad "iio 子包齐装" "缺:$miss"
 else
@@ -112,6 +140,7 @@ done
 nf=$(dq 'systemctl --failed --no-legend | wc -l' | tail -1)
 [ "$nf" = "0" ] && ok "failed 单元" "0" || bad "failed 单元" "count=$nf"
 pg=$(dq 'busctl get-property net.hadess.SensorProxy /net/hadess/SensorProxy net.hadess.SensorProxy HasProximity' 8 | tail -1)
+pg=${pg#b }
 [ "$pg" = "true" ] && ok "距离传感器在役（SensorProxy HasProximity）" "true" || bad "距离传感器在役（SensorProxy HasProximity）" "'$pg'（r52 起口袋熄屏归 shell/桌面栈，工具侧只要求传感器驱动在役）"
 gn=$(dq 'systemctl is-enabled modem-gnss' 8 | tail -1)
 [ "$gn" != "enabled" ] && ok "modem-gnss 已禁" "$gn" || bad "modem-gnss 已禁" "enabled（r96 判词要求禁；preset 升级路径不重放，手工 disable+mask）"
@@ -122,6 +151,14 @@ if dq 'journalctl -b --no-pager -u meizu-audio-route' | grep -q 'CSPL protection
 else
 	bad "音频 CSPL protection RUNNING" "本 boot 未见（route 失败或未跑完，看 journalctl -u meizu-audio-route）"
 fi
+
+# BusyBox test -w can miss ACLs. Open the actual nodes as the active user.
+camera_access=$(dq 'session=$(loginctl show-seat seat0 -p ActiveSession --value)
+[ -n "$session" ] || exit 1
+name=$(loginctl show-session "$session" -p Name --value)
+[ -n "$name" ] && [ "$(id -u "$name")" != 0 ] || exit 1
+runuser -u "$name" -- sh -c "exec 3<>/dev/dma_heap/system 4<>/dev/media0 5<>/dev/video0; echo OK"' 8 | tail -1)
+[ "$camera_access" = OK ] && ok "相机节点访问" "活动用户可打开 media/video/system heap" || bad "相机节点访问" "检查活动会话与 DMA heap 权限"
 
 echo "== 结论 =="
 if [ "$FAIL" = 0 ]; then

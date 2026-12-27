@@ -12,7 +12,7 @@ if [ -z "${NURA_INSIDE_UNIT:-}" ]; then
 	export NURA_INSIDE_UNIT=1
 	exec systemd-run --user --collect --quiet \
 		--unit="pmx-nura-$(basename "$0" .sh)-$(date +%H%M%S)" \
-		--setenv=NURA_INSIDE_UNIT=1 \
+		--setenv=NURA_INSIDE_UNIT=1 --setenv=NURA_WORK="$NURA_WORK" \
 		--working-directory="$NURA_ROOT" bash "$0" "$@"
 fi
 
@@ -78,38 +78,25 @@ else
 	"$PIN_PMB_WRAPPER" build --arch aarch64 iio-sensor-proxy
 fi
 
-echo "[2c/4] libcamera fork 预编（同 #11 坑：arch=\"all\" + 首次进 CI 队列）"
-# 2026-11-29 实锤（Release r156 轮 run 46184930696）：device r89 起见 libcamera
-# 为显式依赖，temp/libcamera（99990.8.0-r2，arch="all" + 0003 堆序补丁）首次
-# 进入 CI 构建队列 → pmbootstrap 依赖队列不传 arch → native 求 gcc-x86_64 ⇒
-# 「unable to select packages」退出码 2（与 #11 hexagonrpcd 同族）。显式
-# --arch aarch64 预编即绕；本地包仓已有 apk 时跳过。此包不可省：官方 edge 仓
-# 的裸 0.8.0 无 0003 system-heap-first 补丁 = GUI 相机「configuration not valid」。
-if compgen -G "$APK_DIR/libcamera-*.apk" > /dev/null; then
-	echo "    已有 apk，跳过"
-else
-	"$PIN_PMB_WRAPPER" build --arch aarch64 libcamera
-fi
-
-# install_if is resolved by apk at image creation, outside the device build queue.
-iris_apk="$APK_DIR/gst-iris-meizu20-1.28.10-r0.apk"
-if [ ! -s "$iris_apk" ]; then
-	"$PIN_PMB_WRAPPER" build --arch aarch64 gst-iris-meizu20
-	[ -s "$iris_apk" ] || nura_die "缺少 Iris 视频插件包"
-fi
-
-echo "[2d/4] modemmanager fork 预编（同 #11 坑：arch=\"all\" 第四件）"
-# 2026-12-09 实锤（r184 云构建 run 48305564348）：temp/modemmanager r2
-# （AFW 补丁，1.25.95_git20261130，arch="all"）12-07 起进 device 依赖闭包，
-# CI 冷包仓必须现编 → 队列把它 autodetect 成宿主原生 → native 求
-# gcc-x86_64 →「unable to select packages」退出码 2（本地能过 = 本地包仓
-# 已有 12-07 显式编好的 r2 apk，队列免编——同族坑第 4 例）。显式
-# --arch aarch64 预编即绕。
-if compgen -G "$APK_DIR/modemmanager-*" > /dev/null; then
-	echo "    已有 apk，跳过"
-else
-	"$PIN_PMB_WRAPPER" build --arch aarch64 modemmanager
-fi
+# Explicit target arch avoids the native queue for arch=all recipes.
+# Match the complete version so a stale local APK cannot skip the new build.
+targets=(
+	modemmanager-1.25.95_git20261130-r6
+	libcamera-999990.8.0_git20261118-r26
+	libfprint-1.94.9-r111
+	81voltd-1.2.0-r2
+	meizu20-tools-0.2.0-r54
+	callaudiod-0.1.99-r2
+	neardevil-0_git20261227-r0
+	gst-iris-meizu20-1.28.10-r0
+)
+for apk in "${targets[@]}"; do
+	[ -s "$APK_DIR/$apk.apk" ] && continue
+	pkg=${apk%-*-r*}
+	echo "[2c/4] 预编 $pkg"
+	"$PIN_PMB_WRAPPER" build --arch aarch64 "$pkg"
+	[ -s "$APK_DIR/$apk.apk" ] || nura_die "缺候选包 $apk.apk"
+done
 
 echo "[3/4] build device"
 "$PIN_PMB_WRAPPER" build "$PKG_DEVICE" --force
