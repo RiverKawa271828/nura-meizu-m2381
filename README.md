@@ -107,8 +107,8 @@ XBL → ABL → boot_b: Mu-UEFI (m2381Pkg, 标准 UEFI BootManager)
 | 听筒（Earpiece） | 顶部听筒单元已并入 Speaker 对箱（RCV digital 375 / analog 3 boot pin 持久化）；⚠现行路径经保护 DSP 被限幅封顶，用户仍报小声——原厂通话形态（RCV 模式直通）属直驱禁令范围，改法待用户逐案点头（AGENTS / handoff P0-1） |
 | 双击亮屏 | plasma 原生开关（设置 → Shell → Double Tap to Wakeup），灭屏双击点亮 |
 | 录音/麦克风 | 板载双麦 DMIC0/1：VA 宏 + TX3 端口 + 2.4MHz PDM 时钟；UCM 暴露 Mic1/Mic2 两个单声道输入；HPF 150Hz 上游原样 |
-| 视频硬解 | r200 加 gst-iris-meizu20，GStreamer 自动选择 Iris，H.264/HEVC/VP9/AV1 各 60/60 帧，见[实测条件](MANIFEST.md#iris-视频编解码) |
-| 视频硬编 | r200 实测 Iris H.264/HEVC 均可生成 720p30 MP4，尚未验证相机录像和录屏 |
+| 视频硬解 | r200 加 gst-iris-meizu20，GStreamer 自动选择 Iris，H.264/HEVC/VP9/AV1 最高实测 4K60 短片，见[实测条件](MANIFEST.md#iris-视频编解码) |
+| 视频硬编 | r200 实测 Iris H.264/HEVC 均可生成 4K60 MP4 短片，尚未验证相机录像和录屏 |
 | 传感器 + 转屏 | 传感器四类；转屏幅值门/投票门，动中不乱翻 |
 | GNSS 定位 + 指南针 | ModemManager AFW 补丁 + XTRA 助手，geoclue 直接可用；罗盘/水平仪页在 Meizu20-Tools |
 | 震动 | AW8697 |
