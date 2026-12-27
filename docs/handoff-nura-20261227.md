@@ -1,5 +1,9 @@
 # Nura 末版接续卡 · 2026-12-27
 
+## 2026-12-28 · Plasma 指纹
+
+QFS4008 已用 Marathon 助手录入右拇指并通过 Plasma 原生锁屏认证。工具箱 8cefe97 现场安装，Fingerprints 页走 polkit auth_self、HAL --arm-enroll 和 fprintd，已录手指禁选。录入和锁屏共用 Marathon 圆圈，竖屏 1080×2400 面板中心 (540,1796)，直径 190。锁屏 Loader 已在 408×906 逻辑视口加载，随后 HAL 命中且 Plasma 解锁。用户确认通过工具箱录入左拇指并成功解锁。圆圈加粗与光晕增强已在 Nura 现场安装（工具箱 289cc0f），Marathon 2f3137b0c 待构建。备份在 /var/lib/nura-fp-tools。整包须更新工具箱源码钉并带上安装脚本和触发器。Marathon 保持原生设置和锁屏。
+
 ## 2026-12-28 · 5E9 调色收尾
 
 Nura 在 r25 上现场覆盖 5E9 YAML，保留九个白点和原厂单位矩阵，取 Flyme sm8550_lce_S5K5E9YX04_rear_main 的 gamma15_ipe_v2（0x47，无闪光、DRC 1、lux index 220–340、5350 K），三通道相同，257 点压到 18 点，归一化最大插值误差 0.00685 以内。实际 Flyme 场景选档未确认。Marathon 可参考 Nura 的 s5k5e9yx04.yaml，SHA256 前缀 6820743190bf。Nura r26 配方待构建，手机仍为 r25 加覆盖。
