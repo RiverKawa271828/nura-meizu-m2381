@@ -14,9 +14,9 @@ Nura Plasma 7.4-r200 #201（APK 752a9aef），ESP v138（裸 a971a3f5，gzip c1e
 
 - 编码用 GStreamer videotestsrc 的 ball，NV12、1280×720、30 fps、60 帧，分别经 v4l2h264enc 或 v4l2h265enc、对应 parser 和 mp4mux 写文件。两份 MP4 拉回宿主后 SHA-256 一致，ffprobe -count_frames 各解出 60 帧，时长均为 2 秒。无需另移植 EVA 即可完成这两种编码。
 - 解码用 filesrc → decodebin → fakesink sync=false。两份 MP4 各输出 60 帧。另用宿主 FFmpeg testsrc2 同规格生成 libvpx-vp9 和 libaom-av1 WebM（-cpu-used 8 -g 30 -crf 34 -b:v 0）。四路均自动选中 v4l2 解码器，输出 DMABuf NV12，收到 EOS。
-- 两份 WebM 宿主各解出 60 帧，手机硬解各交付 59 帧，首个 PTS 为 33 ms，缺 0 ms。显式指定 parser 和硬解器结果相同。手机 vp9dec 软解为 60 帧。AV1 硬解日志有 Decoder is producing too many buffers。不能用 EOS 或 sink dropped=0 判定帧齐全。
-- 首帧缺失已定位，系统未修。Iris 的 `iris_vb2_buffer_done()` 将错误缓冲的有效长度和时间戳清零。gst-plugins-good 1.28.10 的 V4L2 插件用时间戳秒字段传帧号，错误出队时按该值丢帧。VP9 在 CAPTURE、AV1 在 OUTPUT 分别观察到空错误缓冲先于有效首帧返回，导致第 0 帧记录被提前删除。错误缓冲本身的来源还需区分，不能一律忽略真实解码错误。
-- 同流对照仅在测试进程把空、带 ERROR 且时间戳为零的 DQBUF 返回值改为未使用的帧号，保留错误标志。两路均从 59 恢复到 60 帧，输入输出 PTS 序列相同。按顺序拼接 60 帧可见 Y 平面，SHA-256 与 FFmpeg 软解一致（VP9 0459edbe，AV1 c7cabda3）。临时对照已撤，未验证色度，不将占位帧号作为发布修法。
+- 首帧修复已安装。pmaports `bde7c814` 的 `gst-iris-meizu20-1.28.10-r0` 只替换 GStreamer 的 video4linux2 插件。机上 APK SHA-256 前缀 128d44d8，插件 e9c4fd54。原插件备份在 /var/lib/nura-iris。未改内核和固件。整包由 build-device 预编，apk 在设备包与 gst-plugins-good 同时在场时自动选入，完整镜像待验。升级 GStreamer 大版本前须重新检查补丁和依赖。
+- 修复前 VP9/AV1 都是 59/60。Iris 固件给 VP9 先返回无数据、无错误指示的空输出，随后才返回有效关键帧。驱动将空输出标为 ERROR 并清零时间戳，GStreamer 按秒字段误删第 0 帧。插件对 Iris 解码器的空、零时间戳、非 LAST 错误输出先回收再取帧，避免扩成全黑首帧。AV1 则是单独提交 av1C 时固件报告 NO_OUTPUT 和 DATA_CORRUPT。仅当首个时间单元已完整包含相同配置字节时跳过重复提交。保留输入错误处理。
+- 安装后普通用户默认 decodebin 四路均 60/60，显式硬解管线逐帧 PTS 与输入一致。各片按帧拼接可见 NV12 数据，SHA-256 与宿主 FFmpeg 软解一致（VP9 ed31e143，AV1 62210ea7，H.264 3f62dc8b，HEVC 15627323）。两种硬编复验各 60 帧。临时探针与机上测试文件已清理。
 - 仅验证合成流及无头管线。屏上播放、相机录像、录屏、音画同步与更高规格另验。
 
 ## 上轮工作态（2026-12-27）

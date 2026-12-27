@@ -42,6 +42,12 @@ echo "[i] pmbootstrap install（ui=$NURA_UI / 密码 1234；~10-20 分钟）"
 
 OUT="$PMB_WORK/chroot_native/home/pmos/rootfs/meizu-meizu20.img"
 [ -e "$OUT" ] || nura_die "找不到 rootfs 产物: $OUT"
+# An image with gst-plugins-good must also include the Iris replacement.
+debugfs -R "cat /lib/apk/db/installed" "$OUT" 2>/dev/null | awk '
+	/^P:gst-plugins-good$/ { good=1 }
+	/^P:gst-iris-meizu20$/ { getline; iris=($0 == "V:1.28.10-r0") }
+	END { exit (!NR || (good && !iris)) }
+' || nura_die "无法核验镜像内 Iris 视频插件或版本不符"
 echo "[✓] 产物: $OUT"
 echo "    刷写: fastboot flash userdata $OUT（⚠ 全量重刷 = 机上手工补装件清零，"
 echo "          四件套/rmtfs drop-in/uim 补丁/discover-backend 重装清单见指纹表）"

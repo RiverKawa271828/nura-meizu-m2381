@@ -91,6 +91,13 @@ else
 	"$PIN_PMB_WRAPPER" build --arch aarch64 libcamera
 fi
 
+# install_if is resolved by apk at image creation, outside the device build queue.
+iris_apk="$APK_DIR/gst-iris-meizu20-1.28.10-r0.apk"
+if [ ! -s "$iris_apk" ]; then
+	"$PIN_PMB_WRAPPER" build --arch aarch64 gst-iris-meizu20
+	[ -s "$iris_apk" ] || nura_die "缺少 Iris 视频插件包"
+fi
+
 echo "[2d/4] modemmanager fork 预编（同 #11 坑：arch=\"all\" 第四件）"
 # 2026-12-09 实锤（r184 云构建 run 48305564348）：temp/modemmanager r2
 # （AFW 补丁，1.25.95_git20261130，arch="all"）12-07 起进 device 依赖闭包，
