@@ -96,10 +96,11 @@
     淡出至 1 档后统一关灯。宿主 252 个停止时点通过，真机各 6 秒正常退出，驱动恢复、两路归零。
     用户确认组内一致性可接受，但 7 档峰值刺眼、过渡不够平滑。5 档混合曲线试验台阶感更强，已撤回，
     未打包。保留 7 档源码作为对照，亮度与平滑度待解决。设备仍为 r53，整包另验流光和交替节拍。
-16. **mkinitfs 3.x 的 PAS 黑名单会打到我们**（2026-12-12，Marathon 线先踩）：mkinitfs 3.12.9 起 rootfs 带
-    `no-firmware.conf` 拉黑 `qcom_q6v5_pas` ⇒ ADSP/modem 不起。我们现 = postmarketos-mkinitfs 2.12.2
-    （r184 rootfs 无此文件）。**升级 mkinitfs 到 3.x 的那个轮次必须同轮处理**：设备包放空的
-    `/etc/modprobe.d/no-firmware.conf` 盖住，或 modules-load.d 按名加载。
+16. **切换 initramfs 生成工具时核对模块黑名单**（12-27 复核）。Nura 本地 Plasma r199 镜像为
+    `postmarketos-mkinitfs 2.12.2-r1`，根盘 /usr/lib 和 /etc 下均无 `modprobe.d/no-firmware.conf`。
+    Marathon 的 `mkinitfs 3.12.9` 曾在根盘屏蔽 `qcom_q6v5_pas`，影响 ADSP、基带等。
+    仅加 modules-load.d 在该环境实测无效。仅在切换工具或引入对应配置时核对有效黑名单，
+    参考 Marathon 设备包 post-install 的同名覆盖与冷启动验证。当前 Nura 无需改动。
 17. **全新 rootfs 空闲挂睡「醒不来」一例（2026-12-12，用户确认 = 唤醒失败，原因未查明；r184 发布面未解）**：
     首次开机 ~16 分钟空闲进 s2idle 后电源键唤不醒，强制重启（pstore 空）。同晚 5 次开机未复现也未排除。
     下轮首测（先于音频复测）：`rtcwake -m freeze -d /dev/rtc1 -s 30`（RTC 定时唤醒）+ 灭屏后电源键唤醒；

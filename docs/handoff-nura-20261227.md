@@ -1,5 +1,11 @@
 # Nura 末版接续卡 · 2026-12-27
 
+## 下会话只做 NFC · 先核对已有验收
+
+用户提示 NFC 应已完成。Marathon-Shell 的 `devices/meizu/meizu20/HANDOFF.md` 12-26 NFC 节已记录 CUID 卡第 4 块读写、重新贴卡读回及恢复原值通过。当时 r198 镜像临时加载 r199 的四个配套模块。Marathon 提交 `dc1df3ddb`，Nura 与 Marathon 的内核 APKBUILD 均列入 `0014-nxp-nci-mifare-and-remove.patch`，本地文件 SHA-256 一致。
+
+先查是否已有后续整包冷启动、普通 Type 2 标签、连续贴卡和关停恢复记录，再核对 Nura 实际加载版本与 neard。已有证据则直接收口。Nura 前次审计仅确认枚举，Classic 诊断通过与系统应用接入分开记录。无需重复写卡。旧版带卡下电曾触发死锁，勿带电解绑或混装模块。
+
 ## 12-27 灯效 · 已交接 Marathon
 
 工具仓本地 `ee323f2` 含 GNSS 和七项灯效，真机临时验证后已清理，未替换在机 r53。组内同亮已确认，7 档峰值偏亮、过渡有台阶，5 档已判负撤回。常亮电流换算更正见工具仓灯环指南 §3，保留原限幅。Marathon 接手卡在其仓 `devices/meizu/meizu20/NURA-RINGLIGHT-20261227.md`，整包待同步。详见 [技术债 §四 #15](TECH-DEBT.md)。
