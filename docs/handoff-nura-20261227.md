@@ -1,11 +1,12 @@
 # Nura 末版接续卡 · 2026-12-27
 
-## 12-27 NFC · 首次发现通过，重贴未复现
+## 12-27 NFC · 换卡后重新发现通过，首卡重贴未复现
 
 - Nura r199 #200 / device r119 本次启动已枚举 nfc0。nfc、nci、nxp_nci、nxp_nci_i2c 均加载，磁盘四件 SHA-256 与 r199 APK 逐件一致。两边 0014 补丁同哈希。未混装、解绑或刷机。
 - 原机未装 neard。补 neard、neard-systemd 0.20-r0，普通桌面用户可经系统 D-Bus 控制 org.neard.Adapter。无卡时 Powered 和 Polling 开关读回通过。r120 工作树同步依赖、udev 启动与默认关闭配置。udevadm verify 通过，模拟 add 命中 neard.service，尚未整包冷启动验证。
 - 首次扫描见 tag0，内核 MIFARE 掩码 0x04、ATQA 0004、SAK 08、UID 长 4，符合 Classic 1K 兼容卡特征。neard 报 Error while reading NFC bytes，未读出内容，未写卡。移卡后下电再开，短贴与持续贴卡均未见新事件。Polling=true，nfctool 列表空，GET_TARGET 仍返回旧参数，不能据此判重贴成功。测试窗内未见内核 NFC 超时或挂死。结束确认 Powered=false、Polling=false、RF Mode=None。
-- 下次优先对照首次与重新上电后的发现事件及 IRQ，配合已知普通 Type 2 标签区分卡型和扫描恢复问题。熄屏唤醒、带卡关闭、系统应用 Classic 读写未验。旧版带卡下电有死锁记录，勿带电解绑。
+- 再次上电扫描后换第二张卡，目标列表从空变为 tag1，IRQ 从 45 增至 50。ATQA 0004、SAK 08、UID 长 4，同样符合 Classic 1K 兼容卡特征。neard 再报读取错误，未写卡。已证实下电后能重新发现目标，首卡重贴失败原因未定。
+- 下次优先对照同卡重贴时的发现事件及 IRQ，配合已知普通 Type 2 标签区分卡型和扫描恢复问题。熄屏唤醒、带卡关闭、系统应用 Classic 读写未验。旧版带卡下电有死锁记录，勿带电解绑。
 - Marathon-Shell 的 devices/meizu/meizu20/HANDOFF.md 12-26 节及 dc1df3ddb 记录 r198 临时配套加载 r199 四件，AF_NFC 诊断完成 CUID 第 4 块写入、重贴读回和恢复。无需重复写卡。
 
 ## 12-27 灯效 · 已交接 Marathon
