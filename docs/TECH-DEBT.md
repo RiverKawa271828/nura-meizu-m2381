@@ -85,9 +85,11 @@
     复燃 = DEBUG 级冷启复现 + `media_pad_remote_pad_first` 前态残留取证。
 14. **r163 首刷后 ~30min「全通道黑」自愈事件**（2026-11-30，未定谳）：归类「慢 boot 或硬重启」二选一未定；
     后续 r164-r174 多次升级未再复现，非阻塞。复现则最小 DTS 二分（tx/va 节点候选）。
-15. **meizu20-tools 其余灯效丝滑化**（2026-12-09）：`breath` v14 / `breath2` v2 已上机（`f870fba`）；
-    留存待办：①`flow` 相邻灯位间加 2~3 帧亮度插值（连续滑行彗星）；②`eff_alternate.c` 撤 `sleep_spin()`
-    （100% 单核空转 ~7%）改 `clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME)` 可压至 <1%。
+15. **灯效待整包复验**（2026-12-27，meizu20-tools `2e0e306`）。`alternate` 和 `flow` 改用单调时钟绝对休眠。
+    在机 #200 临时程序对照，`alternate` 约 2 秒内用户态 CPU 时间从 2.00 s 降至 0.00 s（显示精度 0.01 s），
+    5 个休眠目标相隔 400 ms。`flow` 每格加两帧，100 个休眠目标相隔 20 ms，每格仍为 60 ms，
+    各帧亮度档位总和为 6，单灯最高 3。两项均干净退出，驱动恢复，两路亮度归零。
+    设备仍为 r53。下次工具箱升级后确认流水过渡和交替节拍的观感。
 16. **mkinitfs 3.x 的 PAS 黑名单会打到我们**（2026-12-12，Marathon 线先踩）：mkinitfs 3.12.9 起 rootfs 带
     `no-firmware.conf` 拉黑 `qcom_q6v5_pas` ⇒ ADSP/modem 不起。我们现 = postmarketos-mkinitfs 2.12.2
     （r184 rootfs 无此文件）。**升级 mkinitfs 到 3.x 的那个轮次必须同轮处理**：设备包放空的
