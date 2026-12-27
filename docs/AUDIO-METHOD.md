@@ -16,6 +16,12 @@
 
 ---
 
+## 通话验收补记（2026-12-27）
+
+- 上行使用原厂双麦 TX 子图的两张 VCPM 常驻校准表。VSID 设置后注册，映射需保持到注销。首次配置和端点覆写统一为 48 kHz、16 bit、双声道。VA 两路音量保持 90。多项修复合并通过实拨，未逐项隔离对端听感。
+- 静音分三层核对。Plasma Dialer 的 `mute=false`、CallAudio 的 `MicState=1` 和通话中 VA 双路 `PATH_CTL=0x24` 对应开启。静音为 `true / 0 / 0x34`。空闲时 callaudiod 跟随输入源，状态变化后通知拨号器重新读取。通话结束以 `voice_route=off` 为准。
+- CS35L45 退出通话时释放时隙和显式 sysclk，让媒体 hw_params 重设 PLL。媒体播放期间两颗功放 REFCLK_INPUT 均应回到 `0x370`。真实挂断后用麦克风检测 930、1470 Hz 顺序测试音，确认出声。功放保持 CSPL 和 DSP_TX1。
+
 ## 0. 一页看懂
 
 ```

@@ -1,0 +1,52 @@
+# Nura 末版接续卡 · 2026-12-27
+
+## 12-27 晚 · 用户已确认真实上行有声，拨号器静音同步已修
+
+实拨接通约 39 ms 后自动解除静音，切免提后双路仍为 0x24。挂断后测得 930/1470 Hz 测试音。用户确认对端有声。随后发现 Plasma Dialer 缓存 mute=true，CallAudio MicState=1，硬件已开。temp/callaudiod 已升 0.1.99-r2，设备包依赖同步。实机已替换守护进程并重启服务。状态变化后合并刷新 DialerUtils.fetchMute。实机离线验证了系统输入切换、拨号器静音/解除、静音中退出通话模式和快速切换，三方状态一致。用户确认通话修复，通话项收官。静音同步通过实机接口验证，未另做屏幕目检。
+
+实机 APK 仍登记内核 r199、设备包 r119。已在 7.4.0 的 updates/nura-voice 加载 snd-q6apm 与 snd-soc-sc8280xp，另装 voice-tx.cal、两份双声道 TX 起始配置的 MZV 和修过的 callaudiod。原模块仍在 kernel 目录，原语音图与守护进程备份在设备 /var/lib/nura-voice-199。pmaports 候选为内核 r200（0015）、设备包 r120、temp/callaudiod 0.1.99-r2。模块覆盖仅供当前内核验证，正式升级需撤覆盖，重新 depmod 并核对 modinfo -n。原厂校准文件只在本地，禁止加入公开仓。尚未整包构建或推送。
+
+- 原版真通话接通后 MicState=0，两路 VA PATH_CTL=0x34。手动解除后 0x24，对端仍无声。重启后复现 PipeWire 输入未静音、CallAudio 缓存仍为 OFF。修复空闲状态同步后，离线 SelectMode、MuteMic、取消静音实测双路 0x24 → 0x34 → 0x24。通话、媒体增益均为 90。
+- 原厂 kalama_mtp 双麦 TX 图的 ACDB PERSIST 查询返回 32264 字节，含 0xb000003f 和 0xb00000b1 两张 VCPM 0x08001163 表。原驱动仅发普通配置。补丁在 VSID 后注册，单独保留 DMA 区，在关图前注销。DSP 确认两张表注册成功。首次 TX 格式从单声道修到与后续端点一致的双声道。用户已确认对端有声，未单独测量编码器前电平。
+- 原通话退出后两功放 REFCLK_INPUT 均残留 0x430，媒体测试音丢失。释放 sysclk 覆盖后，媒体播放读回均为 0x370。离线听筒 → 免提 → off 后，麦克风实测 930/1470 Hz 幅度约 828/1608，接近切换前 839/1637。CSPL 保护在役，路由最终 off。录音列表已从现存两条文件重建，用户确认第二条回放清晰。
+
+## 后续整包工作
+
+当前在机版本为 Plasma 7.4-r199 #200、ESP v137、设备包 r119 加上述覆盖。旧 rootfs 仍为 r117。下一次整包构建需备齐本地语音图、校准表及指纹依赖。5E9 由 Marathon 单独跟进。以下为本次修复前的审计和构建记录，历史待办以本节为准。
+
+## 12-27 整机审计与 Marathon 差异
+
+运行 `NURA_WORK="$(dirname "$PWD")" bash script/device-audit.sh --candidate`，对照候选配方和本地仓，25 项通过、系统失败单元 0。默认模式仍对照旧发布钉。距离属性由 busctl 返回 `b true`，已兼容布尔类型前缀。Wi-Fi 与蜂窝均显示 connected，蓝牙、NFC 和 GN5 对焦执行器已枚举，fprintd 能返回一个设备，HAL 在运行。这些检查只覆盖枚举与服务状态。
+
+- **相机已修复**。故障时 Plasma 用户可用 V4L2，但无 system DMA heap 使用权，SoftISP 初始化失败，预览仅得 RAW。设备包 r118 在 73-seat-late 前为 system heap 添加 uaccess，仍限制 DSP/CMA。临时规则验证时 GN5、3P9、5E9、GD2 各有 30 帧预览；安装 r118、撤临时规则、重载 udev 后默认 5E9 再过 30 帧。尚待冷启、拍照保存、切镜及对焦实测。
+- **通话音频移植前记录（已由上方 r119 更新）**。Marathon 12-26 备份 r27 的 meizu-call-audio 在役。Nura 有 81voltd、ModemManager、callaudiod，缺路由服务和两份语音图。候选 r34 依赖 org.marathonos.Audio，需改接 Plasma CallAudio，适配实际用户会话、静音和媒体恢复。保留功放保护，勿照搬试验增益。
+- **启动与功耗**。Marathon 按控制器查 PM8008 子设备，Nura 仍写死 .1/.2，本次两者都绑定成功。传感器屏障超时 300s 与 Marathon 35s、功耗服务顺序和会话栈各有差异。hexagonrpcd、iio-sensor-proxy 与 ModemManager 的本地补丁哈希相同，发行修订号不同。
+- 待实测双指和重启、通话对端、无线重连、NFC 读卡、挂睡唤醒。发布钉、提交、推送等真机验收完成后处理。
+
+
+用户要求本轮暂停，下会话再继续。目标是尽量对齐 Marathon 后收尾 Nura，此后主力转 Marathon。已授权构建、刷写和覆盖 userdata，用户确认数据已处理。**新镜像实机测试通过后才提交、推送**。本轮没有提交、推送或写手机。刷机前复核目标、槽位、设备窗口互斥和刷机红线。
+
+## 历史记录 · Marathon 基线
+
+上轮参考本地 Marathon-Shell `157f76d73`（7.4 r199、设备包 r30）。暂停时 HEAD 仍在该处，工作树已有新交接、APKBUILD、HiFi.conf、通话脚本、两份语音图和 voice-meter 目录。先读彼仓 devices/meizu/meizu20/HANDOFF.md 末尾、VOICE-AUDIO.md 和工作树差异，核对最新真机与打包文件。工具链和包名以当前本地文件为准。
+
+- 12 月 26 日手机运行内核包 r199，apk 登记 r198、设备包 r27。运行态与包登记分开核对。指纹双指登记和重启解锁在 Marathon 已通过，命中率有波动。
+- Marathon-Shell 的 temp/nura-handoff-20261226 保存了运行记录、包清单、音频日志、差异和分区备份，仅供本地使用。冷启动校准六连败，优先用彼仓最新音频路由和通话服务，保留功放保护。Plasma 需接 CallAudio、PulseAudio 和实际用户会话，失联静音，双机测试需用户配合。
+- 现机修正版 Mu 的 boot_b 备份已通过 Marathon 救援树哈希校验。保留该 Mu，先读回复核。主项外置 DTB，救援项内置树、空 cmdline、无 initrd。Nura 主项须取新根镜像 UUID。禁止照搬 Marathon 的 recovery_a 或直接用本仓旧 Mu。
+
+## 历史记录 · 构建前工作树
+
+1. pmbootstrap 已快进至 3.13.1，保留 pmb/build/init.py 原有本地补丁。pmaports 从本地 3848257f 起，在工作树应用 Nura main 011f6d54 相对共同快照 6185bfab 的部分差异，尚未完成合并。复核 systemd 基础包及 treescan 修复、libcamera、本地其他设备覆盖和未跟踪文件。不要整树盲加。pmbootstrap 工作目录单实例。
+2. pmaports 内核候选 7.4-r199，基于 config.sh 的 PIN_LINUX_COMMIT，移入 14 个补丁和配置。已核对本地 git archive 的 commit 和 SHA-512。上轮停在 native chroot 安装 LLVM 依赖，已停止进程并卸载挂载。尚无 r199 APK。先确认源归档和工作区，再以 NURA_WORK 指向工作区根，运行 script/build-kernel.sh --no-tarball。核对 Rust Binder、交叉编译、模块和配置。旧版 r184 发布钉保留，config.sh 候选 PKGVER 已改，勿混刷。
+3. Mu 树只改了 NuraBootLib.c 的 FileDevicePath 参数，增量编译产物 mu-r184-0c5248a8.img 仅供比较。主仓 build-kernel.sh、build-rootfs-min.sh 和 config.sh 有草稿。**ESP 外置 DTB 组装、FAT 读回、rootfs 与 APK 对拍、救援树独立校验尚未改完**。旧 verify.sh 仍要求 Mu 与主树一致。新旧镜像不要混用。
+4. 设备包 r117 草稿已移入传感器就绪、WoWLAN、NFC 绑定和相机配置。仅复制了 81voltd 和 libfprint 配方。仍需处理指纹 HAL/TA 完整性与 fprintd、通话服务和图、相机库及三路调校、工具版本及依赖。逐项核对源码、校验和、包版本和镜像实际文件。
+5. 新镜像通过主项与救援项、读回、桌面与无线、音频通话、双指重启、相机、NFC、传感器与挂睡回归后，更新版本表、清理文档，按用户授权提交推送。保留原有未推工作，逐仓核对远端。发布窗口另计。
+
+## 12-27 续构建 · Plasma 宿主候选
+
+手机仍在 Marathon，实机为 7.4.0-tx3。对齐参照为 Marathon r199 的主设备树和 r30 的在机设备包，工具取 r53，暂留 Nura 的 PulseAudio 路由。此次未刷机，未提交推送。上文旧的内核构建暂停点已过。
+
+- pmbootstrap 已生成 linux 7.4-r199、device 1-r117、firmware 1-r5。内核 16 项输入按 source 顺序重排校验值，保留原校验。主 DTB 与 Marathon 备份同哈希，Rust Binder、EFI DTB loader、指纹试验模块在包。内核包装脚本运行中改过脚本，返回时读偏移错位，pmbootstrap DONE，后续真实 APK 及镜像校验通过。
+- 相机 libcamera r23、三路调校、libfprint r111、HAL 与签名固件、81voltd r2、工具 r53 均已进候选。保留旧 chroot 备份，重新构建 Plasma。发布前须处理本地 HAL、探针和签名固件的可复刻来源，不要把二进制盲加入公开仓。
+- 本地 artifacts/meizu-meizu20-plasma-mobile-local.img、initramfs-r199.img（直接抽自该镜像）、esp-recovery-v137.img.gz。主项用新 UUID 和外置 DTB，救援项内置树。verify.sh 7.4 传 NURA_WORK、NURA_MU_READBACK（交接备份 boot_b.img）、NURA_ROOTFS_IMG、NURA_CANDIDATE_ESP。已对拍内核、DTB、initramfs、UUID 与救援树。未改变 r184 发布基线。旧版刷写脚本仍指向发布件，禁止直接混用。
+- 下一步在切机窗口复核当前 Mu、槽位和镜像，保留现机 Mu。待测 Plasma 首启、无线、传感器、挂睡、相机、双指及重启、NFC 和音频。通话用户态对接另留，Marathon r34 仍是试验工作树。
