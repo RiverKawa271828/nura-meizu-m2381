@@ -7,7 +7,7 @@
 - 首次扫描见 tag0，内核 MIFARE 掩码 0x04、ATQA 0004、SAK 08、UID 长 4，符合 Classic 1K 兼容卡特征。neard 报 Error while reading NFC bytes，未读出内容，未写卡。移卡后下电再开，短贴与持续贴卡均未见新事件。Polling=true，nfctool 列表空，GET_TARGET 仍返回旧参数，不能据此判重贴成功。测试窗内未见内核 NFC 超时或挂死。结束确认 Powered=false、Polling=false、RF Mode=None。
 - 再次上电扫描后换第二张卡，目标列表从空变为 tag1，IRQ 从 45 增至 50。ATQA 0004、SAK 08、UID 长 4，同样符合 Classic 1K 兼容卡特征。neard 再报读取错误，未写卡。已证实下电后能重新发现目标，首卡重贴失败原因未定。
 - Plasma 6.8.4 现场试装 [KDE nfc-integration](https://invent.kde.org/vkrause/nfc-integration) master（源码包 SHA-256 前缀 5cc65fcd1c23）。安装 qt6-qtconnectivity-nfc 6.12.1-r0，隔离编译的 KDED 模块、QML 插件、通知配置、Plasma 小部件为散装件。kded_neardevil 已加载且自启动配置开启。独立入口运行 `plasmawindowed org.kde.plasma.nfc`。
-- 工具箱 r53 现场覆盖 Main.qml、NfcSwitch.qml，原首页备份在 /var/lib/nura-neardevil。首页开关实机点击测试与外部切换同步均通过，结束 Powered/Polling 均为 false。仅控制系统 NFC，不处理 Classic 扇区。待整包提供 NearDevil 和新版工具箱源码，未验证重启及 NDEF 通知。
+- 工具箱 r53 现场覆盖 Main.qml、NfcPage.qml、NfcSwitch.qml，原首页备份在 /var/lib/nura-neardevil。首页 NFC 入口进入二级页。开关实机点击、返回重进保留扫描状态及外部切换同步均通过，结束 Powered/Polling 均为 false。仅控制系统 NFC，不处理 Classic 扇区。待整包提供 NearDevil 和新版工具箱源码，未验证重启及 NDEF 通知。
 - 下次优先对照同卡重贴时的发现事件及 IRQ，配合已知普通 Type 2 标签区分卡型和扫描恢复问题。熄屏唤醒、带卡关闭、系统应用 Classic 读写未验。旧版带卡下电有死锁记录，勿带电解绑。
 - Marathon-Shell 的 devices/meizu/meizu20/HANDOFF.md 12-26 节及 dc1df3ddb 记录 r198 临时配套加载 r199 四件，AF_NFC 诊断完成 CUID 第 4 块写入、重贴读回和恢复。无需重复写卡。
 
