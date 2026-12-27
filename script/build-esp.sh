@@ -56,7 +56,7 @@ APK="$APK_DIR/${PKG_LINUX}-${PKGVER}-r${PKGREL}.apk"
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 echo "[1/2] 从 apk 抽 boot/vmlinuz-efi + boot/config"
-tar -xzf "$APK" -C "$WORK" boot/vmlinuz-efi boot/config 2>/dev/null
+tar -xzf "$APK" -C "$WORK" boot/vmlinuz-efi boot/config boot/dtbs/qcom/sm8550-meizu-20.dtb 2>/dev/null
 
 # nura 启动配置：cmdline 默认与内核 CONFIG_CMDLINE 逐字对齐（防漂移）；
 # 追加标记 nura.boot=1 作为「Mu 确实传了 cmdline」的上机判据。
@@ -79,6 +79,12 @@ if [ -n "$INITRAMFS" ] && [ -z "$ROOTSPEC" ] \
 fi
 INITRD_LINE=""
 mkdir -p "$WORK/esp/nura"
+DTB=sm8550-meizu-20.dtb
+cp "$WORK/boot/dtbs/qcom/$DTB" "$WORK/esp/nura/$DTB"
+if [ "$PKGVER" = 7.4 ]; then
+	[[ "$ROOTSPEC" =~ ^UUID=[[:xdigit:]]{8}(-[[:xdigit:]]{4}){3}-[[:xdigit:]]{12}$ ]] || nura_die "7.4 主项需要 --root UUID=<新根分区 UUID>"
+	[ -n "$INITRAMFS" ] || nura_die "7.4 主项需要 initramfs"
+fi
 if [ -n "$INITRAMFS" ]; then
 	[ -e "$INITRAMFS" ] || nura_die "initramfs 不存在: $INITRAMFS"
 	cp "$INITRAMFS" "$WORK/esp/nura/initramfs.img"
@@ -95,7 +101,7 @@ else
 	echo "title=pmOS mainline (nura cmdline)"
 	echo "kernel=\\EFI\\BOOT\\BOOTAA64.EFI"
 	if [ -n "$INITRD_LINE" ]; then echo "$INITRD_LINE"; fi
-	echo "cmdline=$CMDLINE nura.boot=1 nura.entry=0"
+	echo "cmdline=$CMDLINE nura.boot=1 nura.entry=0 dtb=\\nura\\$DTB"
 	if [ -n "$INITRD_LINE" ]; then
 		# 救援条目：不带 initrd / 不带 cmdline ⇒ 内核 built-in（root=/dev/sda22）。
 		# 多条目 + BDS 顺序回退：主条目失败时自动落这条（P4 实测）。
@@ -113,7 +119,12 @@ RAW="$WORK/esp-recovery-v${REL}.img"
 mkdir -p "$NURA_ROOT/artifacts"
 echo "[2/2] 造 ESP v${REL}（裸镜像 100MiB，gz 入库——GitHub 单文件上限规避）"
 "$PIN_TOOLS/make-esp-recovery.sh" "$WORK/boot/vmlinuz-efi" "$RAW" "$WORK/esp"
-gzip -9 -c "$RAW" > "$OUT"
+mcopy -i "$RAW" "::/nura/$DTB" "$WORK/readback.dtb"
+cmp "$WORK/boot/dtbs/qcom/$DTB" "$WORK/readback.dtb"
+mcopy -i "$RAW" ::/nura/boot.conf "$WORK/readback.conf"
+cmp "$WORK/esp/nura/boot.conf" "$WORK/readback.conf"
+gzip -9 -c "$RAW" > "$WORK/esp.img.gz"
+mv "$WORK/esp.img.gz" "$OUT"
 
 echo "[✓] 产物: $OUT"
 echo "    裸镜像 sha256: $(gunzip -c "$OUT" | sha256sum | cut -c1-8)…（=出货 gz 解压反推真值，readback/MANIFEST 用这个）"

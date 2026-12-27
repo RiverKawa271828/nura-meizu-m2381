@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # verify.sh — 交付链对拍全家桶（只读，零风险，随时可跑）
 #
-# 用法: verify.sh
+# 7.4 用法: NURA_MU_READBACK=... NURA_CANDIDATE_ESP=... NURA_ROOTFS_IMG=... script/verify.sh
 # 检查项:
-#   1. apk 内 DTB ↔ Mu FdtBlob sha256 同源（（四十九）头号坑）
+#   1. 主项 DTB 与 APK 对拍，救援树独立校验（（四十九）头号坑）
 #   2. tarball 内 DTS 零 -inf 残留 + 关键新串在位
 #   3. apk 内 zram.ko/zsmalloc.ko 在列（zram 销账）
 #   4. ESP 内 BOOTAA64.EFI ↔ apk vmlinuz-efi sha 一致
@@ -24,12 +24,25 @@ chk() { # chk <名> <ok与否 0/1> <详情>
 
 echo "== verify @ $(date '+%F %T')  pkgrel=$PKGREL =="
 
-echo "[1] apk ↔ Mu FdtBlob 同源"
+echo "[1] 主项 DTB 与救援树"
+if [ "$PKGVER" = 7.4 ]; then
+	: "${NURA_MU_READBACK:?请指定 boot_b 读回镜像}"
+	: "${NURA_CANDIDATE_ESP:?请指定候选 ESP}"
+	[ -s "$NURA_CANDIDATE_ESP" ] && [ -s "$APK" ] || nura_die "候选 ESP 或 APK 缺失"
+	python3 "$NURA_WORK/Marathon-Shell/scripts/ci/check-meizu20-mu-dtb.py" "$NURA_MU_READBACK" "$NURA_WORK/Marathon-Shell/devices/meizu/meizu20/mu-fdtblob.sha256"
+fi
 if [ -e "$APK" ]; then
 	tar -xzf "$APK" -C "$WORK" boot/dtbs/qcom/sm8550-meizu-20.dtb 2>/dev/null
 	A=$(sha256sum "$WORK/boot/dtbs/qcom/sm8550-meizu-20.dtb" | cut -d' ' -f1)
-	B=$(sha256sum "$FDTBLOB" | cut -d' ' -f1)
-	[ "$A" = "$B" ] && echo "  ✓ dtb 同源 ${A:0:8}" || { echo "  ✗ dtb 不同源 apk=${A:0:8} mu=${B:0:8} —— 跑 build-mu.sh 同步"; FAIL=1; }
+	if [ "$PKGVER" = 7.4 ]; then
+		tar -xzf "$APK" -C "$WORK" boot/config 2>/dev/null
+		for option in EFI_ARMSTUB_DTB_LOADER ANDROID_BINDER_IPC_RUST BLK_DEV_INITRD; do
+			grep -Fx "CONFIG_$option=y" "$WORK/boot/config" >/dev/null || nura_die "缺 CONFIG_$option"
+		done
+	else
+		B=$(sha256sum "$FDTBLOB" | cut -d' ' -f1)
+		[ "$A" = "$B" ] && echo "  ✓ dtb 同源 ${A:0:8}" || { echo "  ✗ dtb 不同源 apk=${A:0:8} mu=${B:0:8} —— 跑 build-mu.sh 同步"; FAIL=1; }
+	fi
 else
 	echo "  ⚠ apk r${PKGREL} 不存在（跳过 1/2/3）"
 fi
@@ -41,7 +54,7 @@ if [ -e "$TB" ]; then
 	chk "DTS 零 -inf 残留" $([ "$INF" = 0 ]; echo $?)
 	NEW=$(tar -xzOf "$TB" "${PKG_LINUX}-fork-v${PKGVER}/arch/arm64/boot/dts/qcom/sm8550-meizu-20.dts" | grep -c 'model = "MEIZU20"' || true)
 	chk "model=MEIZU20 在位" $([ "$NEW" -ge 1 ]; echo $?)
-	tar -xzOf "$TB" "${PKG_LINUX}-fork-v${PKGVER}/Documentation/devicetree/bindings/sound/qcom,sm8250.yaml" | grep -q "meizu,meizu-20-sndcard" \
+	tar -xzOf "$TB" "${PKG_LINUX}-fork-v${PKGVER}/Documentation/devicetree/bindings/sound/qcom,sm8250.yaml" | grep "meizu,meizu-20-sndcard" >/dev/null \
 		&& echo "  ✓ binding yaml 新名" || { echo "  ✗ binding yaml 未同步"; FAIL=1; }
 else
 	echo "  ⚠ tarball 不存在（跳过）"
@@ -58,7 +71,7 @@ if [ -e "$APK" ]; then
 fi
 
 echo "[4] ESP ↔ apk vmlinuz 同源（如 ESP 存在）"
-ESP="$REL_ESP_IMG"
+ESP="${NURA_CANDIDATE_ESP:-$REL_ESP_IMG}"
 # 钉子件缺席时回落 artifacts 最新 ESP（CI 新 clone 无历史 gz / 钉子定版滞后一版时，
 # 刚构建的当轮 ESP 就在 artifacts 里——勿静默跳过这条对拍）
 if [ ! -e "$ESP" ]; then
@@ -70,6 +83,31 @@ case "$ESP" in
 esac
 if [ -e "$ESP" ] && [ -e "$APK" ]; then
 	tar -xzf "$APK" -C "$WORK" boot/vmlinuz-efi 2>/dev/null || true
+	if [ "$PKGVER" = 7.4 ]; then
+		mcopy -i "$ESP" ::/nura/sm8550-meizu-20.dtb "$WORK/main.dtb"
+		cmp "$WORK/main.dtb" "$WORK/boot/dtbs/qcom/sm8550-meizu-20.dtb"
+		mcopy -i "$ESP" ::/nura/boot.conf "$WORK/boot.conf"
+		: "${NURA_ROOTFS_IMG:?请指定候选根镜像}"
+		UUID=$(blkid -p -s UUID -o value "$NURA_ROOTFS_IMG")
+		[ -n "$UUID" ] || nura_die "根镜像 UUID 为空"
+		python3 - "$WORK/boot.conf" "$UUID" <<'PYEOF'
+from configparser import ConfigParser
+from pathlib import Path
+import sys
+conf = ConfigParser(interpolation=None)
+conf.read_string("[DEFAULT]\n" + Path(sys.argv[1]).read_text())
+main, rescue = conf["0"], conf["1"]
+args = main["cmdline"].split()
+for key, value in (("root=", "UUID=" + sys.argv[2]), ("dtb=", r"\nura\sm8550-meizu-20.dtb")):
+    if [a for a in args if a.startswith(key)] != [key + value]:
+        sys.exit(f"Invalid {key} in main entry")
+if main["initrd"] != r"\nura\initramfs.img" or rescue.get("initrd") or rescue["cmdline"]:
+    sys.exit("Invalid initrd or rescue configuration")
+if any(conf[i]["kernel"] != r"\EFI\BOOT\BOOTAA64.EFI" for i in ("0", "1")):
+    sys.exit("Invalid kernel path")
+PYEOF
+		echo "  ✓ 主项 DTB 与 APK 一致"
+	fi
 	if [ -e "$WORK/boot/vmlinuz-efi" ]; then
 		mcopy -i "$ESP" ::/EFI/BOOT/BOOTAA64.EFI "$WORK/BOOTAA64.EFI" 2>/dev/null
 		K=$(sha256sum "$WORK/boot/vmlinuz-efi" | cut -d' ' -f1)
@@ -85,6 +123,16 @@ echo "    （上机后 uname -v 应含 -meizu-meizu20 且 #N = pkgrel+1）"
 
 echo "[6] ESP 内 initramfs ↔ 管线产物同源（P5 起；两边都在才比）"
 INITRAMFS_SRC="$NURA_ROOT/artifacts/initramfs.img"
+if [ "$PKGVER" = 7.4 ]; then
+	INITRAMFS_SRC="$WORK/root-initramfs.img"
+	debugfs -R "dump /boot/initramfs $INITRAMFS_SRC" "$NURA_ROOTFS_IMG" 2>/dev/null
+	[ -s "$INITRAMFS_SRC" ] || nura_die "根镜像缺 initramfs"
+	debugfs -R "dump /boot/vmlinuz-efi $WORK/root-efi" "$NURA_ROOTFS_IMG" 2>/dev/null
+	cmp "$WORK/root-efi" "$WORK/boot/vmlinuz-efi"
+	debugfs -R "dump /boot/dtbs/qcom/sm8550-meizu-20.dtb $WORK/root.dtb" "$NURA_ROOTFS_IMG" 2>/dev/null
+	cmp "$WORK/root.dtb" "$WORK/main.dtb"
+	echo "  ✓ 根镜像内核和设备树与 ESP 一致"
+fi
 if [ -e "$ESP" ] && [ -e "$INITRAMFS_SRC" ]; then
 	if mcopy -i "$ESP" ::/nura/initramfs.img "$WORK/esp-initramfs.img" 2>/dev/null; then
 		A=$(sha256sum "$WORK/esp-initramfs.img" | cut -d' ' -f1)

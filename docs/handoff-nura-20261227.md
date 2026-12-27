@@ -1,12 +1,11 @@
 # Nura 末版接续卡 · 2026-12-27
 
-## 下会话 · 红外发射，完成后再交接 Marathon
+## 12-28 红外发射已验收，等 Marathon 的 5E9 景深修复
 
-用户指定先做红外，完成后统一交接红外和 NFC。本轮未向 Marathon 留下新交接文件。手机在 Nura Plasma r199 #200 加下述覆盖，不要用旧发布件覆盖现机。
-
-1. 实机已有 v4l-utils 的 `ir-ctl`，无 `/dev/lirc*` 和 `/sys/class/rc`，运行设备树未见 `pwm-ir-tx`。在机内核及 Nura、Marathon 两份候选配置均为 `# CONFIG_RC_CORE is not set`。本轮只读核对，未发射。
-2. 先看本地素材 `meizu20/meizu20-m1/m2381-gki-modules-src/meizu/pwm-ir/pwm_ir.c`。它用 `gpio-pwm-clk`、`ir_active`、`ir_sleep` 和 `RC_DRIVER_IR_RAW_TX`。先从原厂设备树核对时钟、引脚、供电和复用关系，勿凭同名 compatible 假定主线驱动可直接套用。
-3. 接入后先核验发射能力、载波和真实接收端响应，再接遥控界面。Marathon 交接时说明共享内核与设备树改动，并带上工具仓 `0321cfe` 的只读 NFC 后端。Marathon 自有 `crates/marathon-shell-native/src/nfc.rs` 负责扫描、屏幕和 Deckard 交接，保留原控制链，QtQuick 页面另接。
+- 原厂 ir_pwm 用 GPIO87、GCC_GP2_CLK（20），2 mA，发射选 gcc_gp2，空闲 GPIO 下拉，无独立供电属性。原厂另有 TE1 备选，Nura 上机前该脚未被占用。pmaports 39d2b42a 的 7.4-r200 在 0015 后加 0016，GP2 从 19.2 MHz 分出 36/38 kHz，独立 meizu-ir 发射驱动接 LIRC。单个载波脉冲上限 9 ms。活动会话由 60-meizu20-ir.rules 获得 /dev/meizu-ir。
+- 实机原地升级，先安装内核包，再取回本机 /boot 下的 EFI、DTB 和新生成的 initramfs，逐件验哈希。verify.sh 用相同根 UUID 的 /boot 读回快照验证通过。只刷 recovery_a，主项启动 #201，读回 a971a3f5，Mu 未动。未重刷根分区，旧 Plasma 本地根镜像仍为 r199。整包时重新生成对应 ESP。
+- 工具箱 7ec2fe9 在 Plasma 现场覆盖，备份在 /var/lib/nura-ir。Infrared 支持编辑英文、数字或直接输入点划。默认 SOS，点长 100 ms，划长 300 ms，每 20 ms 发 4 ms 的 38 kHz 脉冲。普通用户 ir-ctl 及页面发送通过，编辑 A B、停止通过，结束 GP2 enable_count=0、GPIO87 空闲。用户用相机确认三短三长三短。载波频率为时钟读回，未用仪器测量。已交接 Marathon 的 NURA-IR-NFC-20261228.md。
+- 设备仍用 r119 加现场覆盖。终版整包需纳入红外规则、NFC、NearDevil 和新版工具箱源码，沿用通话修复，等 Marathon 解决 5E9。下文 r199 为历史记录。
 
 ## 12-27 NFC · 本轮收官
 

@@ -28,7 +28,7 @@ if [ -z "${NURA_INSIDE_UNIT:-}" ]; then
 	export NURA_INSIDE_UNIT=1
 	exec systemd-run --user --collect --quiet \
 		--unit="pmx-nura-$(basename "$0" .sh)-$(date +%H%M%S)" \
-		--setenv=NURA_INSIDE_UNIT=1 \
+		--setenv=NURA_INSIDE_UNIT=1 --setenv=NURA_WORK="$NURA_WORK" \
 		--working-directory="$NURA_ROOT" bash "$0" "$@"
 fi
 
@@ -36,9 +36,9 @@ PKGDIR="$PIN_PMAPORTS/device/downstream/$PKG_LINUX"
 TARBALL_NAME="${PKG_LINUX}-fork-v${PKGVER}.tar.gz"
 
 if [ "$TARBALL" = 1 ]; then
-	echo "[1/4] 重打 tarball（fork $PIN_LINUX_BRANCH @ $(git -C "$PIN_LINUX_DIR" rev-parse --short HEAD)）"
+	echo "[1/4] 重打 tarball（fork $PIN_LINUX_BRANCH @ $(git -C "$PIN_LINUX_DIR" rev-parse --short "$PIN_LINUX_COMMIT")）"
 	git -C "$PIN_LINUX_DIR" archive --format=tar.gz \
-		--prefix="${PKG_LINUX}-fork-v${PKGVER}/" "$PIN_LINUX_BRANCH" \
+		--prefix="${PKG_LINUX}-fork-v${PKGVER}/" "$PIN_LINUX_COMMIT" \
 		> "$PKGDIR/$TARBALL_NAME"
 else
 	echo "[1/4] 跳过 tarball 重打"
@@ -59,7 +59,7 @@ else
 fi
 
 echo "[3/4] checksum（pmbootstrap）"
-"$PIN_PMB_WRAPPER" checksum "$PKG_LINUX"
+(cd "$PKGDIR" && sed -n '/^sha512sums="/,/^"$/p' APKBUILD | sed '1d;$d' | sha512sum -c -)
 
 echo "[4/4] build --force（长构建 ~25min；实时日志: tail .pmbootstrap/log.txt）"
 "$PIN_PMB_WRAPPER" build "$PKG_LINUX" --force

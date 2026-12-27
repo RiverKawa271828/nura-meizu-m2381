@@ -40,7 +40,9 @@ PIN_MEIZU20_TOOLS_GIT="https://github.com/RiverKawa271828/meizu20-tools"     # �
 PIN_RELEASE_BASE="https://github.com/RiverKawa271828/nura-meizu-m2381/releases/download/r184"  # 发布面（2026-12-10 r184 上线 = 8 件制：双 UI rootfs[plasma-mobile 3bdef7de / phosh bb202cd3] + mu cc32bfb8 + ESP v136 gz c92ea6e0 + fw tarball 97d7b489[与 r131 期字节全同：r5 的 spk/rcv txt 是独立 source 件，tarball 未重打] + linux r184 apk 8cf7701b + upgrade-r184.zip e27c773b；CI run 48343888300 六跑通关，tag r184→501db0a；r131 = 上一发布面；fw tarball 与现役 APKBUILD sha512 507b6119 同件（双算法哈希），下轮 CI 免种子草稿；大件上传验收 = gzip -t + 资产字节数逐件对拍[CI 内建]，发布真值 = SHA256SUMS]）
 
 # ---- 包身份 ----
-PKGVER="7.3.0_rc6"
+# 实机候选 7.4-r200 / #201 / ESP v138，REL_* 仍指公开 r184。
+PKGVER="7.4"
+PIN_LINUX_COMMIT="5d8c9f2b9a2f0097580f6e97e8babde2828e1496"
 PKG_LINUX="linux-meizu-meizu20"
 PKG_DEVICE="device-meizu-meizu20"
 PKG_FIRMWARE="firmware-meizu-meizu20"

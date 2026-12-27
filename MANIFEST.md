@@ -4,7 +4,11 @@
 > 工作态历史、旧发布面（r131）、历史实验件判词（r88–r95 / r91 rebase / r81 / r84 回执）、
 > 回滚锚段 = `docs/AGENTS-ARCHIVE-20261214.md` §A/§B（只读）；逐轮明细 = git log + experiment-log。
 
-## 实机工作态（2026-12-27）
+## 实机工作态（2026-12-28）
+
+Nura Plasma 7.4-r200 #201（APK 752a9aef），ESP v138（裸 a971a3f5，gzip c1e46ba9），device r119 加红外规则、工具箱 7ec2fe9 和此前用户态覆盖。主项外置 DTB，沿用 Mu，原地升级后 recovery_a 读回一致。实机 SOS 出光由用户确认。整包尚未重打，公开基线仍为 r184。
+
+## 上轮工作态（2026-12-27）
 
 Nura Plasma 7.4-r199 #200、ESP v137、device r119。通话上行、下行和挂断播放通过实测。现场覆盖两个音频内核模块、语音图、上行校准表和 callaudiod，详见[接续卡](docs/handoff-nura-20261227.md)。内核 r200、设备包 r120 和 callaudiod 0.1.99-r2 是源码候选。公开发布基线仍按 config.sh 的 r184。
 
