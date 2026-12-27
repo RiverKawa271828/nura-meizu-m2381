@@ -1,6 +1,8 @@
 # nura-meizu-m2381 — 项目指南与状态（本仓单一事实源）
 
-> **2026-12-27 NFC 核验**。Nura r199 先后发现两张 Classic 兼容卡，首卡重贴未见新事件。neard 已补，工具箱 NFC 二级页已接 NearDevil，卡型和 UID 实测通过。独立入口已撤，NDEF 内容待普通标签实测，射频已关。后续先查重复发现，见[接续卡](docs/handoff-nura-20261227.md)。
+> **下会话先做红外发射，完成后再把红外和 NFC 一并交接 Marathon**。先读[最新入口](docs/handoff-nura-20261227.md)。现机有 ir-ctl，两边内核均未启用 RC_CORE，尚需核对原厂时钟和引脚。
+
+> **2026-12-27 NFC 收官**。Plasma 工具箱开关、卡型与 UID 已实测，独立入口已撤。普通 NDEF 实卡、同卡重贴与 Classic 授权读取留作后续增强。整包仍需纳入 NearDevil 和新版工具箱。
 
 > **2026-12-27 通话收官**：[末版接续卡](docs/handoff-nura-20261227.md) 优先。Nura Plasma r199 / device r119 加通话修复覆盖，用户确认双向通话可用，挂断播放实测通过。拨号器静音同步已修。r200 / r120 为待整包构建的配方，发布基线仍为 r184。5E9 留 Marathon。
 

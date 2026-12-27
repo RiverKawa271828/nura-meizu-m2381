@@ -1,15 +1,23 @@
 # Nura 末版接续卡 · 2026-12-27
 
-## 12-27 NFC · 换卡后重新发现通过，首卡重贴未复现
+## 下会话 · 红外发射，完成后再交接 Marathon
+
+用户指定先做红外，完成后统一交接红外和 NFC。本轮未向 Marathon 留下新交接文件。手机在 Nura Plasma r199 #200 加下述覆盖，不要用旧发布件覆盖现机。
+
+1. 实机已有 v4l-utils 的 `ir-ctl`，无 `/dev/lirc*` 和 `/sys/class/rc`，运行设备树未见 `pwm-ir-tx`。在机内核及 Nura、Marathon 两份候选配置均为 `# CONFIG_RC_CORE is not set`。本轮只读核对，未发射。
+2. 先看本地素材 `meizu20/meizu20-m1/m2381-gki-modules-src/meizu/pwm-ir/pwm_ir.c`。它用 `gpio-pwm-clk`、`ir_active`、`ir_sleep` 和 `RC_DRIVER_IR_RAW_TX`。先从原厂设备树核对时钟、引脚、供电和复用关系，勿凭同名 compatible 假定主线驱动可直接套用。
+3. 接入后先核验发射能力、载波和真实接收端响应，再接遥控界面。Marathon 交接时说明共享内核与设备树改动，并带上工具仓 `0321cfe` 的只读 NFC 后端。Marathon 自有 `crates/marathon-shell-native/src/nfc.rs` 负责扫描、屏幕和 Deckard 交接，保留原控制链，QtQuick 页面另接。
+
+## 12-27 NFC · 本轮收官
 
 - Nura r199 #200 / device r119 本次启动已枚举 nfc0。nfc、nci、nxp_nci、nxp_nci_i2c 均加载，磁盘四件 SHA-256 与 r199 APK 逐件一致。两边 0014 补丁同哈希。未混装、解绑或刷机。
 - 原机未装 neard。补 neard、neard-systemd 0.20-r0，普通桌面用户可经系统 D-Bus 控制 org.neard.Adapter。无卡时 Powered 和 Polling 开关读回通过。r120 工作树同步依赖、udev 启动与默认关闭配置。udevadm verify 通过，模拟 add 命中 neard.service，尚未整包冷启动验证。
 - 首次扫描见 tag0，内核 MIFARE 掩码 0x04、ATQA 0004、SAK 08、UID 长 4，符合 Classic 1K 兼容卡特征。neard 报 Error while reading NFC bytes，未读出内容，未写卡。移卡后下电再开，短贴与持续贴卡均未见新事件。Polling=true，nfctool 列表空，GET_TARGET 仍返回旧参数，不能据此判重贴成功。测试窗内未见内核 NFC 超时或挂死。结束确认 Powered=false、Polling=false、RF Mode=None。
 - 再次上电扫描后换第二张卡，目标列表从空变为 tag1，IRQ 从 45 增至 50。ATQA 0004、SAK 08、UID 长 4，同样符合 Classic 1K 兼容卡特征。neard 再报读取错误，未写卡。已证实下电后能重新发现目标，首卡重贴失败原因未定。
 - Plasma 6.8.4 现场试装 [KDE nfc-integration](https://invent.kde.org/vkrause/nfc-integration) master（源码包 SHA-256 前缀 5cc65fcd1c23）。安装 qt6-qtconnectivity-nfc 6.12.1-r0，隔离编译的 KDED 模块、QML 插件、通知配置、Plasma 小部件为散装件。kded_neardevil 已加载且自启动配置开启。已按用户要求移除 NearDevil 独立桌面入口，保留 KDED 和 QML 插件。
-- 工具箱 r53 现场覆盖 Main.qml、NfcPage.qml、NfcSwitch.qml，原首页备份在 /var/lib/nura-neardevil。首页 NFC 入口进入二级页。开关实机点击、返回重进保留扫描状态及外部切换同步均通过，结束 Powered/Polling 均为 false。仅控制系统 NFC，不处理 Classic 扇区。待整包提供 NearDevil 和新版工具箱源码，未验证重启及 NDEF 通知。
+- 工具箱 r53 现场覆盖 Main.qml、NfcPage.qml、NfcSwitch.qml，原首页备份在 /var/lib/nura-neardevil。首页 NFC 入口进入二级页。开关实机点击、返回重进保留扫描状态及外部切换同步均通过，结束 Powered/Polling 均为 false。开关交给 NearDevil，读卡见下条。待整包提供 NearDevil 和新版工具箱源码，未验证重启及 NDEF 通知。
 - 工具仓 `0321cfe` 已覆盖实机 ringlight-gui 和 NfcPage.qml，原件备份在 /var/lib/nura-neardevil。二级页只读监听内核 nfc0 目标，按目标编号匹配 neard 记录。实卡新事件 tag3、tag4 均识别 Classic 1K 兼容卡，UID 长 4、ATQA 0004、SAK 08。两次 neard 均读失败，不据此判空卡。未认证、未写卡。移卡后已关闭射频，关态重开页面无旧卡。测试数据覆盖卡型、文本、网址、名片和跨卡隔离。普通 NDEF 标签待读卡实测，工具源码尚未发布或更新整包版本钉。
-- 下次优先对照同卡重贴时的发现事件及 IRQ，配合已知普通 Type 2 标签区分卡型和扫描恢复问题。熄屏唤醒、带卡关闭、系统应用 Classic 读写未验。旧版带卡下电有死锁记录，勿带电解绑。
+- 留存项：普通 Type 2 标签、同卡重贴及扫描恢复，有合适实卡再对照发现事件和 IRQ。熄屏唤醒、带卡关闭、系统应用 Classic 读写未验。旧版带卡下电有死锁记录，勿带电解绑。
 - Marathon-Shell 的 devices/meizu/meizu20/HANDOFF.md 12-26 节及 dc1df3ddb 记录 r198 临时配套加载 r199 四件，AF_NFC 诊断完成 CUID 第 4 块写入、重贴读回和恢复。无需重复写卡。
 
 ## 12-27 灯效 · 已交接 Marathon
@@ -32,7 +40,7 @@
 
 ## 后续整包工作
 
-当前在机版本为 Plasma 7.4-r199 #200、ESP v137、设备包 r119 加上述覆盖。旧 rootfs 仍为 r117。下一次整包构建需备齐本地语音图、校准表及指纹依赖。5E9 由 Marathon 单独跟进。以下为本次修复前的审计和构建记录，历史待办以本节为准。
+当前在机版本为 Plasma 7.4-r199 #200、ESP v137、设备包 r119 加上述覆盖。旧 rootfs 仍为 r117。本地语音图、校准表、指纹 HAL、探针和固件校验通过。后续需构建 r200、r120、callaudiod r2，补 NearDevil 配方并更新工具箱 r53 的旧源码钉。原厂文件保留私有。5E9 由 Marathon 单独跟进。以下为本次修复前的审计和构建记录，历史待办以本节为准。
 
 ## 12-27 整机审计与 Marathon 差异
 
@@ -41,7 +49,7 @@
 - **相机已修复**。故障时 Plasma 用户可用 V4L2，但无 system DMA heap 使用权，SoftISP 初始化失败，预览仅得 RAW。设备包 r118 在 73-seat-late 前为 system heap 添加 uaccess，仍限制 DSP/CMA。临时规则验证时 GN5、3P9、5E9、GD2 各有 30 帧预览；安装 r118、撤临时规则、重载 udev 后默认 5E9 再过 30 帧。尚待冷启、拍照保存、切镜及对焦实测。
 - **通话音频移植前记录（已由上方 r119 更新）**。Marathon 12-26 备份 r27 的 meizu-call-audio 在役。Nura 有 81voltd、ModemManager、callaudiod，缺路由服务和两份语音图。候选 r34 依赖 org.marathonos.Audio，需改接 Plasma CallAudio，适配实际用户会话、静音和媒体恢复。保留功放保护，勿照搬试验增益。
 - **启动与功耗**。Marathon 按控制器查 PM8008 子设备，Nura 仍写死 .1/.2，本次两者都绑定成功。传感器屏障超时 300s 与 Marathon 35s、功耗服务顺序和会话栈各有差异。hexagonrpcd、iio-sensor-proxy 与 ModemManager 的本地补丁哈希相同，发行修订号不同。
-- 待实测双指和重启、通话对端、无线重连、NFC 读卡、挂睡唤醒。发布钉、提交、推送等真机验收完成后处理。
+- 整包后复验双指与重启解锁、无线重连、挂睡唤醒、相机拍照切镜对焦、通话和 NFC。发布窗口由用户决定。
 
 
 用户要求本轮暂停，下会话再继续。目标是尽量对齐 Marathon 后收尾 Nura，此后主力转 Marathon。已授权构建、刷写和覆盖 userdata，用户确认数据已处理。**新镜像实机测试通过后才提交、推送**。本轮没有提交、推送或写手机。刷机前复核目标、槽位、设备窗口互斥和刷机红线。
