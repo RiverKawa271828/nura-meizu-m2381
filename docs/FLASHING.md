@@ -4,29 +4,29 @@
 
 ## 0. 选择镜像
 
-从[发布页](https://github.com/RiverKawa271828/nura-meizu-m2381/releases)选择同一轮次的 Mu、Plasma Mobile 根镜像、对应 ESP 和 SHA256SUMS。下表列出 r203 命名。旧版文件名以对应发布页为准。页面未列出 r203 时，请使用对应标签下的教程，勿直接执行下方示例。
+从[发布页](https://github.com/RiverKawa271828/nura-meizu-m2381/releases)选择同一轮次的 Mu、共用 ESP、任选一份根镜像和 SHA256SUMS。下表列出 r206 命名。旧版文件名以对应发布页为准。页面未列出 r206 时，请使用对应标签下的教程，勿直接执行下方示例。
 
-| 分区 | Plasma Mobile |
+| 分区 | r206 文件 |
 |---|---|
 | boot_b | `mu-r200-1ad82a74.img` |
-| recovery_a | `esp-recovery-v144-plasma-mobile.img.gz` |
-| userdata | `meizu-meizu20-r203-plasma-mobile.img.gz` |
+| recovery_a | `esp-recovery-v152.img.gz` |
+| userdata | `meizu-meizu20-r206-plasma-mobile.img.gz` 或 `meizu-meizu20-r206-phosh.img.gz` |
 
-每个 ESP 绑定对应根镜像的 UUID。不同桌面、本地和云端的件不能互换。Mu 内置树仅供救援。根镜像已含内核模块、设备包和固件，无需另刷 APK 或输入包。
+两份根镜像共用同一 UUID 和 ESP，二选一写入 userdata。不要同时挂载两份同 UUID 的镜像。不同构建之间不可混用。Mu 内置树仅供救援。根镜像已含内核模块、设备包和固件，无需另刷 APK 或输入包。
 
 ## 1. 刷写前
 
 - 确认 bootloader 已解锁，测试基线为 Flyme 12.6.0.0A、OTA 落 b 槽且 b 活动。其他布局和固件未验证。基线 OTA 的 MD5 为 `302128d514a2d30fadcdabc3c94e5b16`。
 - 使用可靠 USB 数据线，电量大于 20%，宿主已安装 Android platform-tools。只连接目标机，关闭其他 fastboot 作业。
-- 在空目录放入所选的三个文件和校验清单。本轮只发布 Plasma Mobile。
+- 在空目录放入所选的三个文件和校验清单。下方以 Plasma Mobile 为例，选择 Phosh 时把所有文件名中的 `plasma-mobile` 换成 `phosh`。
 
 ```bash
 set -e
 sha256sum -c --ignore-missing SHA256SUMS
 # 确认所选三件各有一条 OK，不能只有部分通过
-gzip -t esp-recovery-v144-plasma-mobile.img.gz meizu-meizu20-r203-plasma-mobile.img.gz
-gunzip -k esp-recovery-v144-plasma-mobile.img.gz meizu-meizu20-r203-plasma-mobile.img.gz
-sha256sum mu-r200-1ad82a74.img esp-recovery-v144-plasma-mobile.img
+gzip -t esp-recovery-v152.img.gz meizu-meizu20-r206-plasma-mobile.img.gz
+gunzip -k esp-recovery-v152.img.gz meizu-meizu20-r206-plasma-mobile.img.gz
+sha256sum mu-r200-1ad82a74.img esp-recovery-v152.img
 ```
 
 ## 2. 进入 fastboot
@@ -39,8 +39,8 @@ sha256sum mu-r200-1ad82a74.img esp-recovery-v144-plasma-mobile.img
 
 ```bash
 fastboot flash boot_b mu-r200-1ad82a74.img
-fastboot flash recovery_a esp-recovery-v144-plasma-mobile.img
-fastboot flash userdata meizu-meizu20-r203-plasma-mobile.img
+fastboot flash recovery_a esp-recovery-v152.img
+fastboot flash userdata meizu-meizu20-r206-plasma-mobile.img
 fastboot reboot
 ```
 
@@ -52,7 +52,7 @@ fastboot reboot
 
 ```bash
 mu=mu-r200-1ad82a74.img
-esp=esp-recovery-v144-plasma-mobile.img
+esp=esp-recovery-v152.img
 script/readback.sh "$(sha256sum "$mu" | cut -d' ' -f1)" \
   "$(sha256sum "$esp" | cut -d' ' -f1)" "$(stat -c%s "$mu")"
 ```
@@ -64,7 +64,7 @@ script/readback.sh "$(sha256sum "$mu" | cut -d' ' -f1)" \
 默认账号 `user`，密码 `1234`，登录后及时改密。检查桌面、触控、音量和无线。机上执行以下命令。
 
 ```bash
-uname -v                         # r203 应为 #204
+uname -v                         # r206 应为 #207
 cat /proc/cmdline                # nura.boot=1、nura.entry=0、root=UUID 和外置 dtb
 cat /proc/asound/cards
 systemctl --failed

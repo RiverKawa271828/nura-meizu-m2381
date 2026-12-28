@@ -1,4 +1,4 @@
-# Build Plasma Mobile with its matching ESP. Publishing is a separate, explicit step.
+# Build two alternative root filesystems for one ESP. Publishing is a separate, explicit step.
 name: build-release
 on:
   workflow_dispatch:
@@ -6,7 +6,7 @@ on:
       inputs_tag:
         description: "Release or draft containing the pinned r200-inputs.tar.gz"
         required: true
-        default: r203
+        default: r206
 
 permissions:
   contents: write
@@ -76,6 +76,7 @@ jobs:
           git -C "$NURA_PMB_CHECKOUT" fetch --depth 1 origin 1766d7e3661764f159cc9d9dc01f9ea8747582e0
           git -C "$NURA_PMB_CHECKOUT" checkout --detach FETCH_HEAD
           git -C "$NURA_PMB_CHECKOUT" apply "$GITHUB_WORKSPACE/script/pmbootstrap-cross-gcc.patch"
+          git -C "$NURA_PMB_CHECKOUT" apply "$GITHUB_WORKSPACE/script/pmbootstrap-root-uuid.patch"
           python3 "$NURA_PMB_CHECKOUT/pmbootstrap.py" --version
 
       - name: Clone source trees (shallow + bounded)
@@ -186,7 +187,7 @@ jobs:
             /mnt/nura-work/.pmbootstrap/cache_ccache_x86_64
           key: ccache-aarch64-${{ github.run_id }}
 
-      - name: Build and verify Plasma Mobile and its ESP
+      - name: Build Plasma Mobile and Phosh and verify both against one ESP
         run: |
           set -euo pipefail
           source config.sh
@@ -194,15 +195,28 @@ jobs:
           cp artifacts/mu-r200-1ad82a74.img r200-inputs.tar.gz staging/
           cp "$PIN_PMAPORTS/device/downstream/$PKG_FIRMWARE/$PKG_FIRMWARE.tar.gz" staging/
           cp "$APK_DIR/$PKG_LINUX-$PKGVER-r$REL_LINUX_PKGREL.apk" staging/
-          ui="$NURA_UI"
-          v=144
-          script/pmbootstrap-meizu.sh -y zap
-          script/build-rootfs.sh
-          img="artifacts/meizu-meizu20-$ui-local.img"
-          script/pair-rootfs.sh "$img" artifacts/mu-r200-1ad82a74.img "$v"
-          mv "artifacts/esp-recovery-v$v.img.gz" "staging/esp-recovery-v$v-$ui.img.gz"
-          mv "artifacts/meizu-meizu20-r$REL_LINUX_PKGREL-$ui.img.gz" staging/
-          rm "$img"
+          v=152
+          export NURA_ROOT_UUID
+          NURA_ROOT_UUID=$(cat /proc/sys/kernel/random/uuid)
+          test -n "$NURA_ROOT_UUID"
+          export NURA_MU_READBACK="$PWD/artifacts/mu-r200-1ad82a74.img"
+          export NURA_CANDIDATE_ESP="$PWD/artifacts/esp-recovery-v$v.img.gz"
+          for ui in plasma-mobile phosh; do
+            export NURA_UI="$ui"
+            script/pmbootstrap-meizu.sh -y zap
+            script/build-rootfs.sh
+            export NURA_ROOTFS_IMG="$PWD/artifacts/meizu-meizu20-$ui-local.img"
+            test "$(blkid -p -s UUID -o value "$NURA_ROOTFS_IMG")" = "$NURA_ROOT_UUID"
+            debugfs -R 'cat /etc/fstab' "$NURA_ROOTFS_IMG" | grep -E "^UUID=$NURA_ROOT_UUID[[:space:]]+/[[:space:]]+ext4[[:space:]]"
+            if [ "$ui" = plasma-mobile ]; then
+              script/pair-rootfs.sh "$NURA_ROOTFS_IMG" "$NURA_MU_READBACK" "$v"
+            else
+              script/verify.sh
+            fi
+            mv "artifacts/meizu-meizu20-r$REL_LINUX_PKGREL-$ui.img.gz" staging/
+            rm "$NURA_ROOTFS_IMG"
+          done
+          mv "$NURA_CANDIDATE_ESP" staging/
           cd staging
           gzip -t ./*.gz
           sha256sum -- *.gz *.apk *.img > SHA256SUMS

@@ -46,11 +46,16 @@ OUT="$PMB_WORK/chroot_native/home/pmos/rootfs/meizu-meizu20.img"
 DB=$(mktemp)
 trap 'rm -f "$DB"' EXIT
 debugfs -R "cat /lib/apk/db/installed" "$OUT" 2>/dev/null > "$DB"
-REL_TAG=$(python3 - "$DB" "$PIN_PMAPORTS" <<'PYEOF'
+REL_TAG=$(python3 - "$DB" "$PIN_PMAPORTS" "$NURA_UI" <<'PYEOF'
 from pathlib import Path
 import re, sys
 db = Path(sys.argv[1]).read_text()
 packages = dict(re.findall(r"^P:([^\n]+)\nV:([^\n]+)", db, re.M))
+ui = sys.argv[3]
+if ui in ("plasma-mobile", "phosh"):
+    installed = {"plasma-mobile", "phosh"}.intersection(packages)
+    if installed != {ui} or f"postmarketos-ui-{ui}" not in packages:
+        sys.exit(f"Expected only {ui}, found {sorted(installed)}. Check UI packages and zap.")
 expected = {
     "iio-sensor-proxy": "3.9-r8",
     "hexagonrpcd": "0.4.0-r8",

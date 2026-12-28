@@ -2,6 +2,10 @@
 
 [下载与 SHA256SUMS](https://github.com/RiverKawa271828/nura-meizu-m2381/releases) · [构建管线](docs/PIPELINE.md) · [刷机与读回](docs/FLASHING.md)
 
+## r206 云构建候选 · Plasma Mobile / Phosh
+
+Linux 7.4-r206 #207、device r124、固件 r5、工具箱 r60。共用 `mu-r200-1ad82a74.img` 和 `esp-recovery-v152.img.gz`，userdata 从 `meizu-meizu20-r206-plasma-mobile.img.gz` 和 `meizu-meizu20-r206-phosh.img.gz` 中选一份。两份根使用同一轮 UUID。以草稿验收通过后发布的 SHA256SUMS 为准。下方现机原根升级与实验 Mu 不代表云端整包验收。
+
 ## 在机 r206 · Gunyah RM 往返与 VM 对象（2026-12-28）
 
 虚拟机路线已放弃，[验证记录归档](docs/archive/gunyah-vm-r206.md)。保留在机组合及回退件。

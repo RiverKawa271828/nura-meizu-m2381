@@ -1,6 +1,6 @@
 # 构建与验收
 
-Linux 7.4 起，先生成根镜像，再制作与它配套的 ESP。每份根镜像都有自己的 UUID。本轮只构建 Plasma Mobile，本地与云端的根镜像仍须分别配对。
+Linux 7.4 起，先生成根镜像，再制作与它配套的 ESP。r206 云构建按 r184 的交付方式提供一个 ESP 和两个可选桌面。每次构建生成一个新 UUID，临时 pmbootstrap 补丁只在格式化 pmOS_root 镜像时传入该 UUID。Plasma Mobile 和 Phosh 在两次 zap 后分别构建，核对各自的 fstab 和桌面包。由 Plasma 根制作 v152，Phosh 根也必须通过同一 ESP 的完整校验。两份镜像只能择一安装。本地独立构建仍须单独配对。
 
 ## 依赖与输入
 
@@ -51,4 +51,4 @@ script/pair-rootfs.sh artifacts/meizu-meizu20-plasma-mobile-local.img \
 
 按[刷机教程](FLASHING.md)核对活动槽、授权和分区。重装后检查启动参数、桌面、模块来源、包版本、系统服务和插件归属，运行 `script/device-audit.sh --candidate`。用户可见的功能按[清单](../MANIFEST.md)另验。
 
-云端通过手动工作流构建，先生成草稿。每个桌面只用对应的 ESP。逐件核对文件名、字节数、SHA-256 和 gzip 完整性后再发布。云端构建产生的哈希不能由本地值代替。历史 r184 升级包仅适用于当时的启动布局。
+云端通过手动工作流构建，先生成草稿。两个桌面共用该轮 ESP。逐件核对文件名、字节数、SHA-256 和 gzip 完整性后再发布。云端构建产生的哈希不能由本地值代替。历史 r184 升级包仅适用于当时的启动布局。

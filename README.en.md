@@ -4,7 +4,7 @@
 
 This Linux port targets the Meizu 20 (m2381, Snapdragon 8 Gen 2). Mu-UEFI boots a mainline Linux fork with Nura (postmarketOS edge) and Plasma Mobile by default. This repository contains the build, flashing and verification scripts.
 
-**r203 · Linux 7.4 · Plasma Mobile** — This page describes the current source tree. Check [Releases](https://github.com/RiverKawa271828/nura-meizu-m2381/releases) for available images and matching files.
+**r206 · Linux 7.4 · Plasma Mobile / Phosh** — This page describes the current source tree. Check [Releases](https://github.com/RiverKawa271828/nura-meizu-m2381/releases) for available images and matching files.
 
 ## Risks and recovery
 

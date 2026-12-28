@@ -4,7 +4,7 @@
 
 魅族 20（m2381，骁龙 8 Gen 2）的 Linux 移植。Mu-UEFI 引导主线 Linux 分支，用户空间采用 Nura（postmarketOS edge），默认桌面为 Plasma Mobile。本仓维护构建、刷写和验收脚本。
 
-**r203 · Linux 7.4 · Plasma Mobile**　以下介绍当前源码。可下载的版本与配套文件以 [Releases](https://github.com/RiverKawa271828/nura-meizu-m2381/releases) 为准。
+**r206 · Linux 7.4 · Plasma Mobile / Phosh**　以下介绍当前源码。可下载的版本与配套文件以 [Releases](https://github.com/RiverKawa271828/nura-meizu-m2381/releases) 为准。
 
 ## 免责与救砖
 

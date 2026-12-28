@@ -1,0 +1,12 @@
+--- a/pmb/install/format.py
++++ b/pmb/install/format.py
+@@ -43,6 +43,9 @@
+         else:
+             category_opts = []
+         mkfs_args = ["mkfs.ext4", *category_opts, "-F", "-q", "-L", label]
++        # Alternative images for one userdata partition share one ESP.
++        if not is_disk and label == "pmOS_root" and os.getenv("NURA_ROOT_UUID"):
++            mkfs_args += ["-U", os.environ["NURA_ROOT_UUID"]]
+         if not is_disk:
+             # pmb#2568: tell mkfs.ext4 to make a filesystem with enough
+             # indoes that we don't run into "out of space" errors
