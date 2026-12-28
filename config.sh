@@ -52,8 +52,8 @@ APK_DIR="${NURA_APK_DIR:-$PMB_WORK/packages/edge/aarch64}"   # 随 PMB_WORK 推�
 REL_LINUX_PKGREL="206"
 REL_DEVICE_PKGREL="124"
 REL_FW_PKGREL="5"
-# 本地实验 Mu 验证 ABL 的 Gunyah 资源，直接回退件 fffc760b，保留 1ad82a74。
-REL_MU_IMG="$NURA_ROOT/artifacts/mu-r206-e168d065.img"
+# 本地实验 Mu 向 Linux 传递 Gunyah 资源，直接回退件 e168d065，保留 fffc760b 和 1ad82a74。
+REL_MU_IMG="$NURA_ROOT/artifacts/mu-r206-bb74ea24.img"
 REL_ESP_IMG="$NURA_ROOT/artifacts/esp-recovery-v151.img.gz"
 REL_KERNEL_VER="#207"
 

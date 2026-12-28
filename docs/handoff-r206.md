@@ -1,14 +1,15 @@
 # 魅族 20 · r206 · pstore 与 Gunyah 交接 · 2026-12-28
 
-现机 Plasma Mobile r206 #207 / v151 / device r124 / 工具箱 r60。原 r203 根，boot_b 为实验 Mu e168d065，直接回退件 fffc760b。见[配对与验收](../MANIFEST.md)。r203 仍是草稿，云构建、推送和发布暂停。未获新授权不重启、挂睡或刷写。
+现机 Plasma Mobile r206 #207 / v151 / device r124 / 工具箱 r60。原 r203 根，boot_b 为实验 Mu bb74ea24，直接回退件 e168d065。见[配对与验收](../MANIFEST.md)。r203 仍是草稿，云构建、推送和发布暂停。未获新授权不重启、挂睡或刷写。
 
 ## Gunyah VM 实机进度
 
-Mu 分支 `codex/m2381-gunyah` 的 `935dbe6a` 已在机，旧分支及原工作树保留。用户授权本轮只刷 boot_b。启动诊断为 `app:id=0 idx=0|gh:dt=0|boot:loading|boot:loaded|boot:initrd`，分区读回和审计见 [MANIFEST](../MANIFEST.md)。无须重复本次验证，下一次设备操作另等授权。
+Mu 分支 `codex/m2381-gunyah` 的 `d59639a2` 已上机。只刷 boot_b，未换内核、ESP、根或救援树。主项 `gh:dt=0 tbl=1`，Linux 已确认收到当次资源。无需重刷或重复查询。见[配对](../MANIFEST.md)及[验证源码](../tools/gunyah/README.md)。
 
-BootShim 在看门狗 SMC 前用 x19 保存 x0，跳入 SEC 前恢复。SEC 建好映射后只在 m2381 的 Kernel 保留区内解析传入指针，校验对齐、长度、FDT 结构及资源字段，将结果放入 GUID HOB。NuraBoot 只记状态码。0 表示通过，1 至 7 依次为无 HOB、地址、树、hypervisor、VM ID、队列、中断异常。能力值不进日志。宿主 ASan/UBSan 测试覆盖三份 Flyme 树、救援树、边界及损坏样本。
-
-**下一步**。HOB 仅供固件阶段使用。尚未向 Linux 传递资源，无 RM 请求、VM 设备或客户机。先设计有版本与长度校验的 EFI 配置表及早期内核接收，保持外置 DTB、救援项和看门狗行为。不要从运行中的 Linux 扫描旧 HOB 或沿用旧能力值。
+- **资源和通信通过**。BootShim 保存 x0，SEC 校验入口 FDT，NuraBoot 仅为主项发布 56 字节 EFI v1 配置表。临时 nura_rm 验证队列和中断描述，经旧版 HVC IDENTIFY 确认 API v1。一次本机 GET_STATUS 读到匹配的成功回包，vm_status=3（宿主运行中）。只用轮询，未验证 IRQ 送达。
+- **Linux 对象通过**。临时 nura_vm 用 EFI 校验替代 DT 探测，沿用三星参考驱动的 VM 分配及文件操作。root 0600 的 /dev/gunyah 可创建带 CLOEXEC 的匿名 VM 文件。保留参数被拒，dup 后关闭原句柄仍有一个对象，最后关闭后对象数及模块引用归零。此构建禁用 VM ioctl 和 RPC，无 HVC/SMC 指令，不能启动客户机。
+- **现场已清理**。模块与临时文件均已移除，/dev/gunyah 已消失。系统 running，Plasma active，候选审计 30/30。外部模块使当次 taint 从 4 变为 4100。没有借出内存、申请 VMID 或更改看门狗。
+- **下一步**。先单独验证动态 VMID 的申请和释放。原厂 gh_rm_drv 的 gh_rm_vm_alloc_vmid 和 gh_rm_vm_dealloc_vmid 分别调用 0x56000001、0x56000002，请求均 4 字节。参考驱动以 0 表示动态申请。先处理超时、迟到回包和释放确认，勿把单发 GET_STATUS 直接改号使用。随后再考虑内存授权、IRQ、vCPU 和最小 ARM64 客户机。历史设备授权不自动延续。
 
 ## Gunyah VM 宿主初评
 
@@ -25,12 +26,6 @@ BootShim 在看门狗 SMC 前用 x19 保存 x0，跳入 SEC 前恢复。SEC 建�
 - [librevm 7.2](https://github.com/code002-2/librevm/tree/56918558e2c4303cda803a655ea716869c551b71/packaging/gunyah-driver-7.2) 的 02、03、04 可依次应用。内建编译在 vm_mgr.h 失败，7.4 缺少 `vma_interval_tree_foreach`，两处 `set_direct_map_*_noflush` 还需页数。另有标准 UID、现代 HVC 及 `/hypervisor` 下 `gunyah-resource-manager` 的匹配要求。
 - [SM-X910 补丁](https://github.com/agcarbajo/ubuntu-galaxy-tab-s9-ultra/blob/bb521073994e17c2dbf1110e7d71d8c6d0ae5795/kernel/patches/gunyah-host-vm-manager.patch) 仅 mailbox Makefile 上下文不合。跳过该文件后按补丁原文追加 gunyah-msgq.o 规则，启用 GUNYAH、QCOM 平台、VCPU、IRQFD、IOEVENTFD。移走旧对象重新编译 `drivers/virt/gunyah/`、`arch/arm64/gunyah/` 和 `drivers/mailbox/gunyah-msgq.o`，共 11 个对象通过。优先参考其旧版传输部分。
 - 原厂 gh_msgq.ko 的收发为 HVC #0x601b、#0x601c，gh_dbl.ko 可见 #0x6012、#0x6015，与三星旧版分支一致。该补丁仅在旧版 IDENTIFY 返回 v1 时才切换调用方式，若两次均未实现，上层仍可能放行。移植时遇到未知接口应停止。UID 匹配不能证明 IDENTIFY、内存授权或 vCPU 可用。
-
-### 下一步及验收边界
-
-1. 已验 Mu 取得资源。保持缺项停用，不打印能力值，不搬整棵原厂树。
-2. 通过独立 EFI 配置表传递最少字段，实验内核按本机 GIC 解析中断，不照抄原树 phandle。避免直接引入会影响 systemd 虚拟化识别的顶层节点。先做有超时及迟到应答清理的只读 RM 往返。三星 gh_rm_call 等待无超时，gh_rm_get_vmid 可命中缓存或 DT，均需留意。
-3. 分别记录 RM 回包、设备注册、VM 文件描述符创建与关闭、最小 ARM64 客户机启动与退出。三星 probe 可直接注册 /dev/gunyah，gh_vm_start 才申请 VMID。前几项不能代替客户机实测。后续再考虑 crosvm。
 
 ## pstore · 本轮停点
 
