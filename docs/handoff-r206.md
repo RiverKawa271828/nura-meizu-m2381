@@ -1,12 +1,12 @@
-# 魅族 20 · r206 · 发布准备与 pstore 交接 · 2026-12-28
+# 魅族 20 · r206 · 发布与 pstore 交接 · 2026-12-28
 
-现机 Plasma Mobile r206 #207 / v151 / device r124 / 工具箱 r60。原 r203 根，boot_b 为实验 Mu bb74ea24，直接回退件 e168d065。见[配对与验收](../MANIFEST.md)。本轮授权删除 r203、推送 r206 构建输入和启动云构建，公开发布另等用户通知。未获新授权不重启、挂睡或刷写。
+现机 Plasma Mobile r206 #207 / v151 / device r124 / 工具箱 r60。原 r203 根，boot_b 为实验 Mu bb74ea24，直接回退件 e168d065。见[配对与验收](../MANIFEST.md)。r203 已删除，r206 已按用户通知公开发布。未获新授权不重启、挂睡或刷写。
 
-## 下一步 · 发布准备
+## Nura Final 已发布
 
 虚拟机路线已放弃，[实验记录归档](archive/gunyah-vm-r206.md)。上次 VMID 回收未确认，勿重复申请或猜号释放。保留现机与回退件，实验 Mu 不作为发布默认件。
 
-r206 为 Nura 收官候选，后续开发转 Marathon。按 r184 的发布形式共用 Mu 1ad82a74 和 ESP v152，Plasma Mobile、Phosh 各一份根。用户自行盯构建。收到发布通知后先复核成功的运行、草稿 8 个附件、两套配对校验和 SHA256SUMS。不得拿现机 v151 替代。
+r206 为 Nura 收官版，后续开发转 Marathon。按 r184 的发布形式共用 Mu 1ad82a74 和 ESP v152，Plasma Mobile、Phosh 各一份根。双桌面配对校验通过，[发布页](https://github.com/RiverKawa271828/nura-meizu-m2381/releases/tag/r206)含 8 个附件。不得拿现机 v151 替代。
 
 ## pstore · 本轮停点
 

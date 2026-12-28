@@ -4,12 +4,12 @@
 
 ## 开工与现态 · 2026-12-28
 
-**先读[本轮接续卡](docs/handoff-r206.md)**。实机 Plasma r206 #207 / v151 / device r124 / 工具箱 r60。从 r203 原根升级，触控 AVDD 已改 L9B，RTC 挂睡前后实测通过。r204 挂睡两次通过，r205 已移回原厂 ramoops 地址，cold 留存未通过。临时 warm 请求后黑屏，已恢复 cold，勿重试或设为默认。虚拟机路线已放弃，VMID 回收未确认，勿重复申请。r206 按 Nura 收官候选准备，后续开发转 Marathon。
+**先读[本轮接续卡](docs/handoff-r206.md)**。实机 Plasma r206 #207 / v151 / device r124 / 工具箱 r60。从 r203 原根升级，触控 AVDD 已改 L9B，RTC 挂睡前后实测通过。r204 挂睡两次通过，r205 已移回原厂 ramoops 地址，cold 留存未通过。临时 warm 请求后黑屏，已恢复 cold，勿重试或设为默认。虚拟机路线已放弃，VMID 回收未确认，勿重复申请。r206 已作为 Nura Final 发布，后续开发转 Marathon。
 
 1. 先读私有 pmos_linux 仓 AGENTS.md 的交互、宿主和安全规则。记忆库已迁移，换环境时复核 MEMORY.md 至少 40 条，缺失时从旧库复制并保留底档，路径不入公开仓。
 2. 读 [MANIFEST](MANIFEST.md) 的镜像配对与实机记录、[技术债](docs/TECH-DEBT.md)。从本仓运行 `export NURA_WORK="$(dirname "$PWD")"` 和 `script/setup.sh`，检查各仓分支、工作树及 pmbootstrap 并发。保留已有改动，尤其不要整树提交 pmaports。
 3. 本轮 r206 为 Linux 7.4 #207，主项读 ESP 外置 DTB，救援项读现机 Mu 内置树。在机 boot_b 为实验 Mu bb74ea24，保留跳过 SD 初始化的修改。保留救援树及 e168d065、fffc760b、1ad82a74 回退件。旧脚本默认件不可用于候选机。候选验收使用 `script/device-audit.sh --candidate`。
-4. 第一完整版功能范围已定。在机为 device r124、固件 r5、工具箱 r60（首启 r54 后单包升级）、libcamera r26、MM r6、callaudiod r2、81voltd r2、libfprint r111、NearDevil 和 Iris。现场测试与整包验收分开记录。在机仅 Plasma Mobile，勿重复刷写。r206 云构建授权至草稿，Plasma Mobile 与 Phosh 二选一，共用 ESP v152。用户自行盯进度，公开发布须等用户通知。
+4. 第一完整版功能范围已定。在机为 device r124、固件 r5、工具箱 r60（首启 r54 后单包升级）、libcamera r26、MM r6、callaudiod r2、81voltd r2、libfprint r111、NearDevil 和 Iris。现场测试与整包验收分开记录。在机仅 Plasma Mobile，勿重复刷写。r206 已公开发布，Plasma Mobile 与 Phosh 二选一，共用 ESP v152。
 
 ## 构建与验收
 
