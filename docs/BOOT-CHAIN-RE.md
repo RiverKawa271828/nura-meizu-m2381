@@ -585,6 +585,11 @@ ABL 语义上不 fault。** 实证上界：FD 3MB 的实验轮里 BootShim 在�
 
 ARM64 默认模式为 cold。当前 Mu 的 ResetSystemRuntimeDxe 使用 ArmPsciResetSystemLib，冷复位走 SYSTEM_RESET，暖复位请求会检查 SYSTEM_RESET2 能力，不支持时回退冷复位。固件声明支持只说明接口可用，不能保证复位后自动启动或 DRAM 内容保留。r204 的 warm 请求未自动返回，保留默认 cold。
 
+**r206 后续定位方案（未部署）**。实际构建日志确认包含 SiliciumPkg 的 Sec、MemoryInitPeiLib 和 m2381Pkg 的 NuraBootLib。仅在 m2381 诊断构建中考虑以下两点，保留救援启动路径。
+
+- 早期在 `Sec/Sec.c` 的 `InitializeMemory()` 内，`MemoryPeim()` 成功返回后、`BuildStackHob()` 前。此时 HOB 列表和映射已建好。只比较八个区头首字与 DBGC，按物理地址升序将匹配结果放入位图，bit 7 为 console。用 GUID HOB 传递，缺失单独标记，不能当作零。此点已经晚于 `PlatformInitialize()` 和前序固件。
+- 晚期在 `NuraBootLib.c` 的 Linux `StartImage()` 调用前，内核和 initrd 已装入。只给主项预留固定长度的诊断参数，传出两次位图。晚期仍有效而 Linux 重建前无效，范围包括 EFI stub、退出启动服务和 Linux 早期初始化。两次均无效时，不能据此指认复位清区或某段固件。
+
 ### 6.4 vendor_ramdisk 0x80 私有类型
 
 vendor_boot v4 的 vendor_ramdisk table 条目 `ramdisk_type` 字段被魅族私用 0x80
