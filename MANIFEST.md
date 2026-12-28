@@ -11,7 +11,7 @@ Plasma Mobile #205，device r124、固件 r5、工具箱 r60。内核 `82f0cbc2c
 | linux-meizu-meizu20-7.4-r204.apk | `59cab75db7bd3f8b438d19014207028bf50a346d469068488eb0d31b02f549ea` |
 | esp-recovery-v148.img（解压后） | `6ec49cabd22445d849198227e8a5b63273a5c9ffa9722ded48a6cc5d037dbd53` |
 
-联网 RTC 约 34 秒和未关联电源键 430 秒均保持两级 PCI D0，设备恢复各 0.424 秒。原长睡时长未覆盖。ramoops 记录槽已启用，正常重启后未检出 console 标记。详见[接续卡](docs/handoff-r204.md)。
+联网 RTC 约 34 秒和未关联电源键 430 秒均保持两级 PCI D0，设备恢复各 0.424 秒。原长睡时长未覆盖。ramoops 记录槽已启用，正常重启后未检出 console 标记。另一次临时 warm 请求未自动返回，用户长按电源恢复，默认 cold、审计 30/30。详见[接续卡](docs/handoff-r204.md)。
 
 ## r203 · 工具箱 r60（2026-12-28）
 
