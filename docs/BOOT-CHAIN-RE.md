@@ -590,6 +590,19 @@ ARM64 默认模式为 cold。当前 Mu 的 ResetSystemRuntimeDxe 使用 ArmPsciR
 - 早期在 `Sec/Sec.c` 的 `InitializeMemory()` 内，`MemoryPeim()` 成功返回后、`BuildStackHob()` 前。此时 HOB 列表和映射已建好。只比较八个区头首字与 DBGC，按物理地址升序将匹配结果放入位图，bit 7 为 console。用 GUID HOB 传递，缺失单独标记，不能当作零。此点已经晚于 `PlatformInitialize()` 和前序固件。
 - 晚期在 `NuraBootLib.c` 的 Linux `StartImage()` 调用前，内核和 initrd 已装入。只给主项预留固定长度的诊断参数，传出两次位图。晚期仍有效而 Linux 重建前无效，范围包括 EFI stub、退出启动服务和 Linux 早期初始化。两次均无效时，不能据此指认复位清区或某段固件。
 
+#### 6.3.1 Flyme 和 r206 从 panic 到复位
+
+**已确认的差异在复位请求前。** 原厂在 panic 后优先请求 Gunyah 虚拟看门狗复位。r206 即使注册了同类看门狗，也把它放在 PSCI 之后。正常 cold 重启不走原厂的 panic 分支。现有证据不能把 DDR 留存归因于某一种复位或转储设置。
+
+原厂依据为与实机版本串匹配的 5.15.119-android13-8-gdae8b7f03305 内核、同套 vendor_boot 模块、运行时符号、设备树与驱动绑定。下述顺序从二进制恢复，未取得历史 panic 的逐条执行轨迹。[高通同族 5.15 看门狗源码](https://android.googlesource.com/kernel/msm/+/refs/heads/android-msm-p11-5.15-tm-wear-kr3-dr-p11-qpr3-release/drivers/soc/qcom/qcom_wdt_core.c)仅供对照。
+
+1. **通知与记录**。原厂 `panic()` 停其他 CPU 后调用 panic 通知链，再执行 `kmsg_dump(PANIC)`。两个优先级 INT_MAX 的回调分别是 `qcom_reboot_reason_panic`（向 restart_reason 单元请求写入 0x1b）和 `qcom_dload_panic`（按开关及转储模式调用 SCM）。同级先后未定。模块初值 enable_dump=1、dump_mode=0x10，事故时取值未知。INT_MAX−1 的 `qcom_wdt_panic_handler` 设置 in_panic，按 panic_timeout 调整看门狗。原厂 DT 仅指定 console-size，历史成功件是 console，不能据此推定另有 dmesg 记录槽。
+2. **紧急重启**。原厂镜像中 panic_timeout 初值为 −1，表示不倒数直接请求重启。0 才会跳过该请求，正数先等待。panic_reboot_mode 初值也是 −1，含义为不覆盖 reboot_mode。命令行没有 panic= 不能推出超时为 0，用户空间仍可修改。非零路径为 `emergency_restart → kmsg_dump(EMERG) → machine_restart(NULL)`，绕过 `kernel_restart` 的普通 reboot 通知链。因此不能把 `qcom_dload_reboot` 中修改 reboot_mode 的分支接到 panic 后面。
+3. **原厂复位分派**。`machine_restart` 在 EFI 运行时复位可用时先尝试 EFI，原厂采集的 DT 未见 Linux EFI 系统表。进入 restart 通知链时，看门狗 255 先于 SCM 130、PSCI 129 和 pinctrl 128。普通重启时 `restart_wdog_handler` 见 in_panic 为假即返回。panic 时进入 `qcom_wdt_trigger_bite`，有效实例下经 gh_wdt_ops 查询状态、将 bite 设为 1 ms、重置计时并循环等待。这里不保证超时后继续走 PSCI。实机已绑定 gh-watchdog，操作最终通过 SMC 请求 Gunyah，之后的固件行为未知。
+4. **r206**。`kernel/panic.c` 同样先通知再转储，7 个 dmesg 槽和 console 独立。内核配置超时为 0，v151 主项有 oops=panic，未指定 panic=。本地 Alpine 根的 00-alpine.conf 设置 kernel.panic=120，不能代替实机运行值。非零时经 `emergency_restart → machine_restart(NULL)`，EFI 运行时可用时先请求 Mu ResetSystem，未接管则进 restart 通知链。默认 cold 下 Mu 和 Linux PSCI 均有 SYSTEM_RESET 路径。主线 `drivers/watchdog/gunyah_wdt.c` 注册时优先级为 0，未见原厂 in_panic 优先分支。PMK8550 的 nvmem-reboot-mode 只配置 recovery 和 bootloader。主线 qcom_scm 默认关闭转储，普通 shutdown 会关闭转储，未见同款 panic 时切换逻辑。
+
+**判读限制**。原厂成功的 panic、经 bootloader 后的空目录、r206 正常 cold 后的零签名分属不同条件。看门狗、原因码、转储策略和启动链均有差异。只有最后一项测试核对了重建前的八个区头。没有 panic 尾段或下轮早期观测，不能判定哪项决定留存，也不能推断睡中复位执行过 panic。保留 cold，不以主动崩溃、强制看门狗或修改转储模式验证。
+
 ### 6.4 vendor_ramdisk 0x80 私有类型
 
 vendor_boot v4 的 vendor_ramdisk table 条目 `ramdisk_type` 字段被魅族私用 0x80
