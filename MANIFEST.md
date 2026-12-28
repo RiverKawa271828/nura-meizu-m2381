@@ -2,9 +2,20 @@
 
 [下载与 SHA256SUMS](https://github.com/RiverKawa271828/nura-meizu-m2381/releases) · [构建管线](docs/PIPELINE.md) · [刷机与读回](docs/FLASHING.md)
 
-## 在机 r203 · 工具箱 r60（2026-12-28）
+## 在机 r204 · 原根升级（2026-12-28）
 
-**r203 已撤回为草稿，原标签与附件保留。** 现机仍是 Plasma Mobile #204、device r124、固件 r5、ESP v144，仅单升工具箱。工具仓 `d48ed55`，pmaports `aa9375e9`。手机保留单一整机自检入口，开始时一次授权，不携带发布版本清单。实机只读助手 57/57、宿主候选审计 30/30。网络页改为可见时异步查询，慢查询期间退出验证通过。在机内核仍为 `515d2a7d9feb`。pstore 和 PCIe 本地源码候选截至 `82f0cbc2cff2`，未打包或上机，自动重启原因未定。下一会话见[接续卡](docs/handoff-r203-retest.md)。
+Plasma Mobile #205，device r124、固件 r5、工具箱 r60。内核 `82f0cbc2cff2`，pmaports `00393d87`。保留 Mu 1ad82a74 和原根，单升内核，使用机上 /boot 快照和原 UUID 校验 v148。boot_b 前段、recovery_a 裸镜像读回一致，主项外置 DTB，候选审计 30/30。此配对未制作全新根镜像。
+
+| 文件 | SHA-256 |
+|---|---|
+| linux-meizu-meizu20-7.4-r204.apk | `59cab75db7bd3f8b438d19014207028bf50a346d469068488eb0d31b02f549ea` |
+| esp-recovery-v148.img（解压后） | `6ec49cabd22445d849198227e8a5b63273a5c9ffa9722ded48a6cc5d037dbd53` |
+
+联网 RTC 约 34 秒和未关联电源键 430 秒均保持两级 PCI D0，设备恢复各 0.424 秒。原长睡时长未覆盖。ramoops 记录槽已启用，正常重启后未检出 console 标记。详见[接续卡](docs/handoff-r204.md)。
+
+## r203 · 工具箱 r60（2026-12-28）
+
+**r203 已撤回为草稿，原标签与附件保留。** 当时为 Plasma Mobile #204、device r124、固件 r5、ESP v144，仅单升工具箱。工具仓 `d48ed55`，pmaports `aa9375e9`。手机保留单一整机自检入口，开始时一次授权，不携带发布版本清单。实机只读助手 57/57、宿主候选审计 30/30。网络页改为可见时异步查询，慢查询期间退出验证通过。在机内核仍为 `515d2a7d9feb`。pstore 和 PCIe 本地源码候选截至 `82f0cbc2cff2`，未打包或上机，自动重启原因未定。
 
 ## r203 · 工具箱 r56（2026-12-28）
 
@@ -18,7 +29,7 @@ Plasma Mobile #204、device r124、固件 r5、ESP v144，原根单升工具箱�
 
 Plasma Mobile，Linux 7.4-r203 #204，device r124，固件 r5，ESP v144。三件套校验通过，保留同版 Mu，写入 recovery_a 与 userdata。Mu 按镜像长度和 ESP 按裸镜像长度读回均匹配。主项 nura.entry=0 加载外置 DTB，启动参数和已挂载根 UUID 均与新镜像一致，根分区已扩容。
 
-首启审计 30/30，失败单元 0。KWin、Plasma、81voltd 在役，IMS 与蜂窝数据已连接。向导和锁屏哈希符合预期，Iris 与 NearDevil 插件归属正确，挂睡服务使用正式配置。交互项目见[复验清单](docs/handoff-r203-retest.md)，下方历史结果单独保留。
+首启审计 30/30，失败单元 0。KWin、Plasma、81voltd 在役，IMS 与蜂窝数据已连接。向导和锁屏哈希符合预期，Iris 与 NearDevil 插件归属正确，挂睡服务使用正式配置。交互项目见[复验清单](docs/handoff-r204.md)，下方历史结果单独保留。
 
 ## r203 原地升级（2026-12-28）
 
