@@ -1,0 +1,102 @@
+--- a/drivers/virt/gunyah/rsc_mgr.c
++++ b/drivers/virt/gunyah/rsc_mgr.c
+@@ -641,6 +641,10 @@
+ 	u32 seq_id;
+ 	int ret;
+ 
++	/* No RPC or VMID allocation in the object-only build. */
++	if (!rm || !rm->msgq_client.dev)
++		return -EOPNOTSUPP;
++
+ 	/* message_id 0 is reserved. req_buf_size implies req_buf is not NULL */
+ 	if (!rm || !message_id || (!req_buf && req_buf_size))
+ 		return -EINVAL;
+@@ -743,6 +747,8 @@
+ 	struct miscdevice *miscdev = filp->private_data;
+ 	struct gh_rm *rm = container_of(miscdev, struct gh_rm, miscdev);
+ 
++	if (!capable(CAP_SYS_ADMIN) || !uid_eq(current_euid(), GLOBAL_ROOT_UID))
++		return -EPERM;
+ 	return gh_dev_vm_mgr_ioctl(rm, cmd, arg);
+ }
+ 
+@@ -753,6 +759,8 @@
+ 	.llseek		= noop_llseek,
+ };
+ 
++#include "fd_adapter.h"
++#if 0 /* No DT probe, mailbox registration or platform driver in this build. */
+ static void gh_adev_release(struct device *dev)
+ {
+ 	/* no-op */
+@@ -958,6 +966,7 @@
+ 	},
+ };
+ module_platform_driver(gh_rm_driver);
++#endif
+ 
+ MODULE_LICENSE("GPL");
+ MODULE_DESCRIPTION("Gunyah Resource Manager Driver");
+--- a/drivers/virt/gunyah/vm_mgr.c
++++ b/drivers/virt/gunyah/vm_mgr.c
+@@ -22,6 +22,16 @@
+ static void gh_vm_free(struct work_struct *work);
+ 
+ static DEFINE_XARRAY(gh_vm_functions);
++static int live;
++module_param(live, int, 0400);
++static DEFINE_MUTEX(live_lock);
++
++static void count_vm(int delta)
++{
++	mutex_lock(&live_lock);
++	WRITE_ONCE(live, live + delta);
++	mutex_unlock(&live_lock);
++}
+ 
+ static void gh_vm_put_function(struct gh_vm_function *fn)
+ {
+@@ -470,9 +480,11 @@
+ 	INIT_LIST_HEAD(&ghvm->resource_tickets);
+ 	init_rwsem(&ghvm->mmio_handler_lock);
+ 	ghvm->mmio_handler_root = RB_ROOT;
++	mutex_init(&ghvm->fn_lock);
+ 	INIT_LIST_HEAD(&ghvm->functions);
+ 	ghvm->vm_status = GH_RM_VM_STATUS_NO_STATE;
+ 
++	count_vm(1);
+ 	return ghvm;
+ }
+ 
+@@ -635,6 +647,9 @@
+ 	long r;
+ 	bool lend = false;
+ 
++	/* Deliberately expose no memory, vCPU or start operations. */
++	return -EOPNOTSUPP;
++
+ 	switch (cmd) {
+ 	case GH_VM_ANDROID_LEND_USER_MEM:
+ 		lend = true;
+@@ -742,6 +757,7 @@
+ 	gh_rm_put(ghvm->rm);
+ 	mmdrop(ghvm->mm);
+ 	kfree(ghvm);
++	count_vm(-1);
+ }
+ 
+ int __must_check gh_vm_get(struct gh_vm *ghvm)
+@@ -754,10 +770,10 @@
+ {
+ 	struct gh_vm *ghvm = container_of(kref, struct gh_vm, kref);
+ 
+-	/* VM will be reset and make RM calls which can interruptible sleep.
+-	 * Defer to a work so this thread can receive signal.
++	/* Only NO_STATE objects exist. Final fput is sleepable and the
++	 * file owner still pins this module until release returns.
+ 	 */
+-	schedule_work(&ghvm->free_work);
++	gh_vm_free(&ghvm->free_work);
+ }
+ 
+ void gh_vm_put(struct gh_vm *ghvm)

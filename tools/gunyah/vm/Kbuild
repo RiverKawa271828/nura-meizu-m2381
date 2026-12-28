@@ -1,0 +1,6 @@
+# SPDX-License-Identifier: GPL-2.0-only
+ccflags-y += -DCONFIG_GUNYAH_PLATFORM_HOOKS=1 -I$(src)/include -I$(src)/arch/arm64/include -I$(src)
+obj-m := nura_vm.o
+nura_vm-y := drivers/virt/gunyah/rsc_mgr.o drivers/virt/gunyah/rsc_mgr_rpc.o \
+             drivers/virt/gunyah/vm_mgr.o drivers/virt/gunyah/vm_mgr_mm.o \
+             drivers/virt/gunyah/gunyah_platform_hooks.o
