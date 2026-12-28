@@ -18,7 +18,7 @@
 ```
 XBL（sbl1 → xbl_sec[EL3] → xbl_core[EDKII-UEFI]）
   └─ 强制验签加载 → ABL（slot b，stock LinuxLoader）      ← 零售机 eFuse 烧死，不可替换
-       └─ gunzip boot payload → 0x80080000 → 关 MMU → blr（x0=DTB，标准 Linux 协议）
+       └─ gunzip boot payload → staging 窗（见 §6.3）→ 关 MMU → blr（x0=DTB，标准 Linux 协议）
             └─ boot_b：BootShim(~144B) + Mu FD(3MB)        ← 我们构建的 UEFI 固件
                  └─ 拷 FD → 链接地址 0xA7100000 → Mu SEC/DXE/BDS
                       └─ MsBootPolicy 扫全部 FAT 卷 → recovery_a: \EFI\BOOT\BOOTAA64.EFI
@@ -311,7 +311,7 @@ _Entry:
   br    x5                  ; 跳进 Mu SEC
 ```
 
-设计约束：拷贝**必须发生**——ABL 把 payload 解压在 0x80080000（staging 窗，§5.3），
+设计约束：拷贝**必须发生**——早期按 0x80080000 分析 staging 窗（§5.3，现机对照见 §6.3），
 而 FD 的链接地址在 0xA7100000；跳转前这 3MB 在 ABL 语义下可读（§5.6），但 staging
 窗不是长久居所。`m2381.toml` 配置：`requires_kernel_header=true`（伪装头）、
 `disable_gunyah_watchdog=true`、`base=0xA7100000`、`size=0x300000`。
@@ -576,6 +576,10 @@ ABL 语义上不 fault。** 实证上界：FD 3MB 的实验轮里 BootShim 在�
   ≥4001MB→`=1`）。
 
 ### 6.3 ramoops 地址与启动链
+
+**现机装载范围修正**。§5 的 0x80080000 是按当时假定的 MemoryBase 代入计算的。不能据此排除 0xa8000000 一带存在启动载荷。r204 主项仅加 `ramoops.dyndbg=+p`，经过 fastboot 和直接 cold 重启，ram_core 在重建前报告的八个区头完全一致，均无效。前两处为零。从 0xa8080000 起，连续六个 256 KiB 间隔的区头，与实机 boot_b 中 gzip 载荷解压后偏移 0 到 0x140000 的对应小端 32 位字逐一相同，首字在该载荷中唯一。最后一处是 0xa81c0000 的 console。由此可以确认此布局与解压后的 Mu 载荷重叠，不能把前两个零值也归因于同一写入者。r203 只有 console，位于起点，不能套用 r204 的末尾偏移。
+
+原厂 DTBO entry9 和运行时树均将 0xa5100000 起 2 MiB 指给 ramoops，带 `no-map`。两处 demura HFC 节点的 reg 均为零。Mu 对更大范围的命名不能单独证明实际写入。应按每个启动布局核对保留区及跨启动标记。
 
 早期 ABL 静态分析未发现 pstore 字符串或 0xa5100000 常量，已追踪装载范围也未覆盖该址。这只能约束已分析路径。Mu 的 MemoryMapLib 把 0xa5100000 划在 Display Demura 内，0xa8000000 则是 Kernel 保留区起点。保留描述不保证前序固件、复位过程或后续内核保持内容。不同启动链、不同 DT 布局和不同复位类型的记录不能互证。留存判据见[挂睡 §2](SUSPEND-S2IDLE.md#22-ramoops-的证据边界)。
 

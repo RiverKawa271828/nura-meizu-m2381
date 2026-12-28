@@ -40,21 +40,21 @@ PIN_MEIZU20_TOOLS_GIT="https://github.com/RiverKawa271828/meizu20-tools"     # �
 PIN_RELEASE_BASE="https://github.com/RiverKawa271828/nura-meizu-m2381/releases/download/r184"  # 固件种子来源，发布信息见 Releases
 
 # ---- 包身份 ----
-PIN_PMAPORTS_COMMIT="00393d876396833af7870c15f8449a34f830a34b"
+PIN_PMAPORTS_COMMIT="854a2e095f5ffd92c27f6ae871ebdc00ce83b62a"
 PKGVER="7.4"
-PIN_LINUX_COMMIT="82f0cbc2cff20ad9c1c1a45bd4ffbe61bff93170"
+PIN_LINUX_COMMIT="616801183148bd7b7fb47812d186adda1b39f602"
 PKG_LINUX="linux-meizu-meizu20"
 PKG_DEVICE="device-meizu-meizu20"
 PKG_FIRMWARE="firmware-meizu-meizu20"
 APK_DIR="${NURA_APK_DIR:-$PMB_WORK/packages/edge/aarch64}"   # 随 PMB_WORK 推导（CI 重定向 /mnt 时自动跟随）
 
-# ---- 本轮在机配对。v148 只配原 Plasma 根升级 r204 后的模块和启动文件。----
-REL_LINUX_PKGREL="204"
+# ---- 本轮在机配对。v150 只配原 Plasma 根升级 r205 后的模块和启动文件。----
+REL_LINUX_PKGREL="205"
 REL_DEVICE_PKGREL="124"
 REL_FW_PKGREL="5"
 REL_MU_IMG="$NURA_ROOT/artifacts/mu-r200-1ad82a74.img"
-REL_ESP_IMG="$NURA_ROOT/artifacts/esp-recovery-v148.img.gz"
-REL_KERNEL_VER="#205"
+REL_ESP_IMG="$NURA_ROOT/artifacts/esp-recovery-v150.img.gz"
+REL_KERNEL_VER="#206"
 
 # ---- 回滚锚 ----
 # 已删（2026-10-13 用户拍板：T 时代旧版 bug 多，不再回滚）；rollback.sh 一并删除。

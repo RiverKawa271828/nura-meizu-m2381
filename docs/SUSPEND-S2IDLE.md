@@ -116,7 +116,9 @@
 
 - 早期挂死点在挂起 console 的窗口。r203 使用 `no_console_suspend`，不能直接套用早期结论。普通消息受 `level < console_loglevel` 限制，门槛 3 会过滤包括 KERN_ERR 在内的 3–7 级消息。强制输出和 panic 提升门槛另计。
 - r203 在 0xa8000000 保留 2 MiB，console-size 0x7d800 向下取整到 256 KiB。record-size 缺省为零，ram.c 不注册 DMESG。console 独立工作，注册成功不能证明有内容或跨复位留存。硬复位也可能根本不调用 kmsg_dump。
-- 早期 0xa5100000 落入 Mu 的 Display Demura 区。搬址后曾在 0xa8000000 + 0x180000 和 0xb0000000 测标记，暖重启后均未找到。两处都在当时有效 console 范围外。DBGC 也是 persistent_ram 自身签名，不能据此认定 ABL 写入。见[启动链 §6.3](BOOT-CHAIN-RE.md#63-ramoops-地址与启动链)。
+- 早期 0xa5100000 落入 Mu 的 Display Demura 区。搬址后曾在 0xa8000000 + 0x180000 和 0xb0000000 测标记，当时记录的重启后均未找到（未核对复位模式）。两处都在当时有效 console 范围外。DBGC 也是 persistent_ram 自身签名，不能据此认定 ABL 写入。见[启动链 §6.3](BOOT-CHAIN-RE.md#63-ramoops-地址与启动链)。
+- r204 诊断主项启用 `ramoops.dyndbg=+p`。按每条旧签名日志紧随的 attached 标签配对。0xa8000000 布局的后六个区头与解压后的 Mu 载荷匹配，不能用作持久日志。
+- r205 回到原厂 0xa5100000、2 MiB、no-map。主项同布局 cold 重启，约 25 ms 时 7 个记录槽和 1 个 console 的签名均为零。正常重启不会触发 max_reason=2 的崩溃转储，但各区初始化时已写签名。结果只说明下轮看不到原签名，不足以断言整个区被清零或确定清零者。
 - 先区分 /sys/fs/pstore 与 systemd-pstore 归档。服务因目录空跳过时没有搬走文件。核对启动项、布局、复位类型和同一标记，避免以单次空目录推断清零者。禁止裸读 IMEM、写 PIL 或猜测新地址。
 
 ### 2.3 教训（写进操作纪律）
@@ -535,7 +537,7 @@ magic packet 不通的根因（代码级，可复燃）：root port 的 of_node 
 | magic packet 唤醒 | 一行 DTS + 重编（§6.3 配方），结果未知（MHI/PME 平台路径可能还有门槛），低优 |
 | 电源键"入睡"动作 | KDE/plasma 侧默认动作未验（B3 项） |
 | 触屏唤醒 | 驱动无 wake 支持，中等工程（§6.3） |
-| pstore 长期家 | 现址留存待同布局跨启动验证，见 §2.2 |
+| pstore 长期家 | r205 原厂地址同布局 cold 未留存，panic 未测，见 §2.2 |
 | 「Y 必死」的本机触发条件 | 未钉死（§4.4 反转）；补测方向 = Y + netconsole 扰动复现 |
 | 期望管理 | s2idle 修好 ≠ 安卓级待机：deep（PSCI SYSTEM_SUSPEND）档本机与参照机都进不去 AOSS 深睡（`aosd=0` 同款），MPM/AOSS 是另一场战役；本文交付的是"熄屏进 s2idle、RTC/电源键可唤醒、醒后亚秒恢复" |
 

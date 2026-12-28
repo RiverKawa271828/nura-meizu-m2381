@@ -2,7 +2,18 @@
 
 [下载与 SHA256SUMS](https://github.com/RiverKawa271828/nura-meizu-m2381/releases) · [构建管线](docs/PIPELINE.md) · [刷机与读回](docs/FLASHING.md)
 
-## 在机 r204 · 原根升级（2026-12-28）
+## 在机 r205 · 原根升级（2026-12-28）
+
+Plasma Mobile #206，device r124、固件 r5、工具箱 r60。内核 `616801183148`，pmaports `854a2e09`。原根内核升级，用机上 /boot 快照和实测根 UUID 复核，未制作全新根。主项保留 v149 的 `ramoops.dyndbg=+p`，Mu 1ad82a74 救援树未改。boot_b 镜像长度与 recovery_a 裸镜像读回均匹配。音频路由自行重试后审计 30/30。详见[接续卡](docs/handoff-r205.md)及[板级对照](docs/DTB-M2381-AUDIT.md)。
+
+| 文件 | SHA-256 |
+|---|---|
+| linux-meizu-meizu20-7.4-r205.apk | `9f13acbd581b2ea9b3a4a5c8a23d8e3a3c3c39ee817b1930b5d5e7850828fefb` |
+| esp-recovery-v150.img（解压后） | `3fec2cf69e2509be90712a238e121782bf56b76773cbf9d5c879c5c7285e042d` |
+
+r204 诊断项 v149（裸镜像 `6c175f8fa1da729180581ced88559bc33beebf8e0488d334e2eafb3a6f5fb1f4`）确认旧址与启动载荷重叠。r205 仅将 ramoops 改为原厂地址和 no-map。正常冷重启后旧签名仍全部为零，跨重启留存未通过。
+
+## r204 · 原根升级（2026-12-28）
 
 Plasma Mobile #205，device r124、固件 r5、工具箱 r60。内核 `82f0cbc2cff2`，pmaports `00393d87`。保留 Mu 1ad82a74 和原根，单升内核，使用机上 /boot 快照和原 UUID 校验 v148。boot_b 前段、recovery_a 裸镜像读回一致，主项外置 DTB，候选审计 30/30。此配对未制作全新根镜像。
 
@@ -11,7 +22,7 @@ Plasma Mobile #205，device r124、固件 r5、工具箱 r60。内核 `82f0cbc2c
 | linux-meizu-meizu20-7.4-r204.apk | `59cab75db7bd3f8b438d19014207028bf50a346d469068488eb0d31b02f549ea` |
 | esp-recovery-v148.img（解压后） | `6ec49cabd22445d849198227e8a5b63273a5c9ffa9722ded48a6cc5d037dbd53` |
 
-联网 RTC 约 34 秒和未关联电源键 430 秒均保持两级 PCI D0，设备恢复各 0.424 秒。原长睡时长未覆盖。ramoops 记录槽已启用，正常重启后未检出 console 标记。另一次临时 warm 请求未自动返回，用户长按电源恢复，默认 cold、审计 30/30。详见[接续卡](docs/handoff-r204.md)。
+联网 RTC 约 34 秒和未关联电源键 430 秒均保持两级 PCI D0，设备恢复各 0.424 秒。原长睡时长未覆盖。ramoops 记录槽已启用，正常重启后未检出 console 标记。另一次临时 warm 请求未自动返回，用户长按电源恢复，默认 cold、审计 30/30。详见[当时接续卡](docs/archive/handoff-r204.md)。
 
 ## r203 · 工具箱 r60（2026-12-28）
 
@@ -29,7 +40,7 @@ Plasma Mobile #204、device r124、固件 r5、ESP v144，原根单升工具箱�
 
 Plasma Mobile，Linux 7.4-r203 #204，device r124，固件 r5，ESP v144。三件套校验通过，保留同版 Mu，写入 recovery_a 与 userdata。Mu 按镜像长度和 ESP 按裸镜像长度读回均匹配。主项 nura.entry=0 加载外置 DTB，启动参数和已挂载根 UUID 均与新镜像一致，根分区已扩容。
 
-首启审计 30/30，失败单元 0。KWin、Plasma、81voltd 在役，IMS 与蜂窝数据已连接。向导和锁屏哈希符合预期，Iris 与 NearDevil 插件归属正确，挂睡服务使用正式配置。交互项目见[复验清单](docs/handoff-r204.md)，下方历史结果单独保留。
+首启审计 30/30，失败单元 0。KWin、Plasma、81voltd 在役，IMS 与蜂窝数据已连接。向导和锁屏哈希符合预期，Iris 与 NearDevil 插件归属正确，挂睡服务使用正式配置。交互项目见[复验清单](docs/handoff-r205.md)，下方历史结果单独保留。
 
 ## r203 原地升级（2026-12-28）
 
