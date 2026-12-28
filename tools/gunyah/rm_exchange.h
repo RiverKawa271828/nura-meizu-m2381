@@ -17,6 +17,11 @@ static int exchange(const struct nura_table *t, u32 id, u16 seq, u16 vmid,
 	int rc, n, window;
 	bool mutating = id != RM_GET_STATUS;
 
+#ifndef NURA_RM_HOST_TEST
+	if (mutating)
+		return -EOPNOTSUPP;
+#endif
+
 	/* Only FULL guarantees the message was not queued. Never resend after
 	 * successful TX, including when a response is delayed or malformed.
 	 */
@@ -60,6 +65,10 @@ static int exchange(const struct nura_table *t, u32 id, u16 seq, u16 vmid,
 	return -ETIMEDOUT;
 }
 
+/* The tested firmware rejected DEALLOCATE. Keep the mutating path
+ * available only to the host fixture, with no module entry point.
+ */
+#ifdef NURA_RM_HOST_TEST
 static int cycle_vmid(const struct nura_table *t, u16 seq)
 {
 	struct rm_reply r = {};
@@ -85,4 +94,5 @@ static int cycle_vmid(const struct nura_table *t, u16 seq)
 		pr_info("matched DEALLOC_VMID, release confirmed\n");
 	return rc;
 }
+#endif
 #endif

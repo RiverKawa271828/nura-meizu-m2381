@@ -66,7 +66,7 @@ static long legacy_call(unsigned hvc, u64 cap, u64 a1, u64 a2, u64 a3, u64 *size
 	if (alloc && scenario == INVALID)
 		r->vmid = 65535;
 	if ((alloc && scenario == DENIED) || (!alloc && scenario == FREE_DENIED)) {
-		r->error = 3;
+		r->error = alloc ? 3 : 0xffffffffU;
 		*size = 12;
 	}
 	if (scenario == BAD_LENGTH)
@@ -74,6 +74,7 @@ static long legacy_call(unsigned hvc, u64 cap, u64 a1, u64 a2, u64 a3, u64 *size
 	return 0;
 }
 
+#define NURA_RM_HOST_TEST
 #include "rm_exchange.h"
 
 static void check(int mode, int expected, int frees)

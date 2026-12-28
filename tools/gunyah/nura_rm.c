@@ -39,10 +39,6 @@ static __always_inline long legacy_call(unsigned int hvc, u64 cap, u64 a1,
 
 #include "rm_exchange.h"
 
-static bool vmid_cycle;
-module_param(vmid_cycle, bool, 0400);
-MODULE_PARM_DESC(vmid_cycle, "Allocate one dynamic VMID and release it immediately");
-
 static int query(const struct nura_table *t)
 {
 	struct rm_reply reply = {};
@@ -51,8 +47,6 @@ static int query(const struct nura_table *t)
 
 	if ((status & 0x3fff) != 1)
 		return -EOPNOTSUPP;
-	if (vmid_cycle)
-		return cycle_vmid(t, get_random_u16());
 	rc = exchange(t, RM_GET_STATUS, get_random_u16(), t->vmid, &reply);
 	if (!rc)
 		pr_info("matched GET_STATUS reply, vm_status=%u\n", reply.vm);
