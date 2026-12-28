@@ -4,6 +4,8 @@
 
 ## 在机 r206 · Gunyah RM 往返与 VM 对象（2026-12-28）
 
+虚拟机路线已放弃，[验证记录归档](docs/archive/gunyah-vm-r206.md)。保留在机组合及回退件。
+
 原 Plasma r206 #207 / v151 / device r124 / 工具箱 r60。仅更新 boot_b 至实验件 `mu-r206-bb74ea24.img`，1,110,016 字节，SHA-256 `bb74ea24c636eadce1629f2ed7a3402892481595895be130719b975e7957b8fb`。Mu 本地分支 `codex/m2381-gunyah` 提交 `d59639a2`。救援树摘要不变，直接回退件为下方 e168d065。未纳入云端输入。
 
 活动槽 b。刷前核对原件，刷后 boot_b 按长度读回匹配，recovery_a 全分区仍为 v151。原 UFS 根正常，主项 `gh:dt=0 tbl=1`。Linux 临时模块解析 EFI 表成功，旧版 API v1，单次 GET_STATUS 匹配回包，宿主 VM 状态 3。CSPL 保护运行后候选审计 30/30。同次启动另测受限 VM 管理模块，创建、复制及最后关闭 VM 句柄通过。两模块均已卸载，未保留设备节点，该阶段未申请固件 VMID 或运行客户机。未复测救援启动、触控和挂睡。见[接续卡](docs/handoff-r206.md)。
