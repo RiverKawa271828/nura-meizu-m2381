@@ -8,7 +8,7 @@ Mu 分支 `codex/m2381-gunyah` 的 `d59639a2` 在主项从有效 HOB 创建 56 �
 
 [nura_rm.c](nura_rm.c) 仅在旧版 IDENTIFY 确认 v1 后发送一次本机 GET_STATUS。原厂 gh_ctrl、gh_msgq 和 gh_rm_drv 分别核对识别、队列和查询格式。后者的 gh_rm_vm_get_status 以 4 字节请求调用 0x56000017，成功载荷为 4 字节。匹配版本、类型、序号、消息号、长度和 RM 错误码。轮询上限为 500 ms 或 256 次接收，不注册 IRQ。消息不匹配会被消费，超时后可能有迟到回包，勿与正式驱动并用。此实现不适合管理并发请求或发起会改变固件状态的操作。
 
-动态 VMID 试验仅保留在宿主回归测试中。实机版本 `88ff7be` 取得了动态 ID，但 0x56000002 返回 0xffffffff，回收未确认。[本机固件核对](../../docs/handoff-r206.md)表明此版 RM 不处理 DEALLOC 或 RESET，两者均在读取载荷前返回 0xffffffff。勿重新加载该版本或猜号释放。当前模块只允许 GET_STATUS。
+动态 VMID 试验仅保留在宿主回归测试中。实机版本 `88ff7be` 取得了动态 ID，但 0x56000002 返回 0xffffffff，回收未确认。[本机固件核对](../../docs/handoff-r206.md)表明此版 RM 不处理 DEALLOC 或 RESET，两者均在读取载荷前返回 0xffffffff。可用位图初始仅有 3 位，未找到成功分配后的单项回收路径。勿重新加载该版本或猜号释放。当前模块只允许 GET_STATUS。
 
 在本目录运行宿主测试。构建时将源码复制到独立目录，KDIR 指向与设备匹配的已准备内核树。
 
