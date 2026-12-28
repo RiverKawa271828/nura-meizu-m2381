@@ -2,13 +2,29 @@
 
 现机 Plasma Mobile r206 #207 / v151 / device r124 / 工具箱 r60。原 r203 根，boot_b 已单独升级至 Mu fffc760b。见[配对与验收](../MANIFEST.md)。r203 仍是草稿，云构建、推送和发布暂停。未获新授权不重启、挂睡或刷写。
 
-## 下个会话 · 按用户安排先做 Gunyah 虚拟机
+## Gunyah VM 宿主初评
 
-等用户开工，不继承本轮设备授权。建议在独立实验分支推进，不改在机日用基线。第一步在宿主对照 [librevm 的 7.2 驱动](https://github.com/code002-2/librevm/tree/56918558e2c4303cda803a655ea716869c551b71/packaging/gunyah-driver-7.2)和[三星 SM-X910 社区补丁](https://github.com/agcarbajo/ubuntu-galaxy-tab-s9-ultra/blob/bb521073994e17c2dbf1110e7d71d8c6d0ae5795/kernel/patches/gunyah-host-vm-manager.patch)，核对 Linux 7.4 兼容性及 Mu 如何传递当次启动的资源管理器信息。未移植或安装任何 VM 组件。
+下一步先验证 ABL 到实验内核的当次资源交接。未修改在机组合、Mu 或内核源码仓，未安装 VM 组件。旧版 UID 和看门狗 STATUS 已核验，无需重查。设备操作另等授权。
 
-1. 现机 Linux 在 EL1。高通旧版 UID 四字已实测，见[启动链 §6.3.1](BOOT-CHAIN-RE.md#631-flyme-和-r206-从-panic-到复位)。不用重复查询。三星的旧版 HVC 和平台保护可参考，不能仅凭 UID 认定所有接口可用。
-2. Flyme 的 `qcom,resource-manager` 已绑定 gh_rm_driver，v151 主项 DTB 没有 /hypervisor。参考驱动查找 gunyah-resource-manager。先确认本机当次启动的消息队列能力 ID 和中断来源，勿硬编码历史值、移用他机参数或直接套用三星私有调用。
-3. 分开验收资源管理器通信、/dev/gunyah 注册、VM 对象创建与释放、最小 ARM64 客户机启动与退出。前三项成功不能证明客户机能运行。先验证底层，再考虑 crosvm 和界面。三星项目关闭了 Gunyah 看门狗，VM 方向不依赖本轮看门狗改动。
+### 资源在哪里丢失
+
+- 三份 Flyme 运行时 FDT 的 `/hypervisor` 下均有兼容 `qcom,resource-manager-1-0` 和 `qcom,resource-manager` 的节点。按两个 64 位数拆开 `reg`，TX 和 RX 各有三个不同值。两组中断描述在三个样本中一致，仍应随当次资源一起取得。没有证据证明 Mu 这条启动路径收到的内容与 Flyme 相同。
+- [ABL 入口](BOOT-CHAIN-RE.md)以 x0 传 DTB。核对 SHA-256 后反汇编现机配对的 Mu fffc760b，解压载荷偏移 0x44 首次改写 x0，0x54 执行看门狗 SMC，之前未保存 x0。Mu 的 `Sec/AArch64/ModuleEntryPoint.S` 也复用 x0。仅改 DXE 已太晚。
+- Linux 7.4 的 `drivers/firmware/efi/libstub/fdt.c` 在成功加载命令行 DTB 后跳过配置表 DTB。v151 主项走外置树，只改 Mu 内置树会漏掉主项。Mu 的 MemoryMapLib 已将从 0x80000000 起的 18 MiB 标为 NOMAP/Reserv，不能仅据 DTS 缺少同名节点断定内存被占用，实验前核对最终 EFI 内存图。
+
+### 两份驱动与 7.4
+
+在内核 `30810e1e` 归档副本上，以 r206 包配置为起点，打开 VIRT_DRIVERS 和相应内建驱动，保持 VIRTUALIZATION 关闭。宿主 Clang 24、ARM64、LLVM=1，olddefconfig 后未保留 Rust。仅测目标文件，未做整核链接或 APK 构建。
+
+- [librevm 7.2](https://github.com/code002-2/librevm/tree/56918558e2c4303cda803a655ea716869c551b71/packaging/gunyah-driver-7.2) 的 02、03、04 可依次应用。内建编译在 vm_mgr.h 失败，7.4 缺少 `vma_interval_tree_foreach`，两处 `set_direct_map_*_noflush` 还需页数。另有标准 UID、现代 HVC 及 `/hypervisor` 下 `gunyah-resource-manager` 的匹配要求。
+- [SM-X910 补丁](https://github.com/agcarbajo/ubuntu-galaxy-tab-s9-ultra/blob/bb521073994e17c2dbf1110e7d71d8c6d0ae5795/kernel/patches/gunyah-host-vm-manager.patch) 仅 mailbox Makefile 上下文不合。跳过该文件后按补丁原文追加 gunyah-msgq.o 规则，启用 GUNYAH、QCOM 平台、VCPU、IRQFD、IOEVENTFD。移走旧对象重新编译 `drivers/virt/gunyah/`、`arch/arm64/gunyah/` 和 `drivers/mailbox/gunyah-msgq.o`，共 11 个对象通过。优先参考其旧版传输部分。
+- 原厂 gh_msgq.ko 的收发为 HVC #0x601b、#0x601c，gh_dbl.ko 可见 #0x6012、#0x6015，与三星旧版分支一致。该补丁仅在旧版 IDENTIFY 返回 v1 时才切换调用方式，若两次均未实现，上层仍可能放行。移植时遇到未知接口应停止。UID 匹配不能证明 IDENTIFY、内存授权或 vCPU 可用。
+
+### 下一步及验收边界
+
+1. 在隔离的实验版本中，先于 BootShim 改写保存入口参数，SEC 在原缓冲仍有效时校验 FDT 范围、头和长度。先只核对 RM 节点、队列与中断格式及 VM ID 是否齐全，缺项停用。不打印能力值，不搬整棵原厂树，不改看门狗或救援项。
+2. 若齐全，再通过独立 EFI 配置表传递最少字段，实验内核按本机 GIC 解析中断，不照抄原树 phandle。避免直接引入会影响 systemd 虚拟化识别的顶层节点。先做有超时及迟到应答清理的只读 RM 往返。三星 gh_rm_call 等待无超时，gh_rm_get_vmid 可命中缓存或 DT，均需留意。
+3. 分别记录 RM 回包、设备注册、VM 文件描述符创建与关闭、最小 ARM64 客户机启动与退出。三星 probe 可直接注册 /dev/gunyah，gh_vm_start 才申请 VMID。前几项不能代替客户机实测。后续再考虑 crosvm。
 
 ## pstore · 本轮停点
 
