@@ -4,11 +4,11 @@
 
 ## 开工与现态 · 2026-12-28
 
-**先读[本轮接续卡](docs/handoff-r205.md)**。实机 Plasma r205 #206 / v150 / device r124 / 工具箱 r60。r203 已撤回为草稿，原根升级。r204 挂睡两次通过，r205 已移回原厂 ramoops 地址，cold 留存未通过。临时 warm 请求后黑屏，已恢复 cold，勿重试或设为默认。
+**先读[本轮接续卡](docs/handoff-r206.md)**。实机 Plasma r206 #207 / v151 / device r124 / 工具箱 r60。r203 已撤回为草稿，原根升级，触控 AVDD 已改 L9B，RTC 挂睡前后实测通过。r204 挂睡两次通过，r205 已移回原厂 ramoops 地址，cold 留存未通过。临时 warm 请求后黑屏，已恢复 cold，勿重试或设为默认。
 
 1. 先读私有 pmos_linux 仓 AGENTS.md 的交互、宿主和安全规则。记忆库已迁移，换环境时复核 MEMORY.md 至少 40 条，缺失时从旧库复制并保留底档，路径不入公开仓。
 2. 读 [MANIFEST](MANIFEST.md) 的镜像配对与实机记录、[技术债](docs/TECH-DEBT.md)。从本仓运行 `export NURA_WORK="$(dirname "$PWD")"` 和 `script/setup.sh`，检查各仓分支、工作树及 pmbootstrap 并发。保留已有改动，尤其不要整树提交 pmaports。
-3. 本轮 r205 为 Linux 7.4 #206，主项读 ESP 外置 DTB，救援项读现机 Mu 内置树。保留已核验的 boot_b。旧脚本默认件不可用于候选机。候选验收使用 `script/device-audit.sh --candidate`。
+3. 本轮 r206 为 Linux 7.4 #207，主项读 ESP 外置 DTB，救援项读现机 Mu 内置树。保留已核验的 boot_b。旧脚本默认件不可用于候选机。候选验收使用 `script/device-audit.sh --candidate`。
 4. 第一完整版功能范围已定。在机为 device r124、固件 r5、工具箱 r60（首启 r54 后单包升级）、libcamera r26、MM r6、callaudiod r2、81voltd r2、libfprint r111、NearDevil 和 Iris。现场测试与整包验收分开记录。在机仅 Plasma Mobile，勿重复刷写。云构建和发布暂停，等待用户重新启动。
 
 ## 构建与验收

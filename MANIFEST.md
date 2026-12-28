@@ -2,9 +2,20 @@
 
 [下载与 SHA256SUMS](https://github.com/RiverKawa271828/nura-meizu-m2381/releases) · [构建管线](docs/PIPELINE.md) · [刷机与读回](docs/FLASHING.md)
 
-## 在机 r205 · 原根升级（2026-12-28）
+## 在机 r206 · GT9916 供电修正（2026-12-28）
 
-Plasma Mobile #206，device r124、固件 r5、工具箱 r60。内核 `616801183148`，pmaports `854a2e09`。原根内核升级，用机上 /boot 快照和实测根 UUID 复核，未制作全新根。主项保留 v149 的 `ramoops.dyndbg=+p`，Mu 1ad82a74 救援树未改。boot_b 镜像长度与 recovery_a 裸镜像读回均匹配。音频路由自行重试后审计 30/30。详见[接续卡](docs/handoff-r205.md)及[板级对照](docs/DTB-M2381-AUDIT.md)。
+Plasma Mobile #207，device r124、固件 r5、工具箱 r60。内核 `30810e1efcec`，pmaports `cf83e499`。仅将主项触控 AVDD 从 L14B 改为 L9B。原根单包升级，按在机 /boot 快照和原 UUID 验证，未制作全新根。v151 沿用 v150 启动参数，Mu 1ad82a74 与救援树未改。boot_b 镜像长度和 recovery_a 裸镜像读回均匹配。
+
+| 文件 | SHA-256 |
+|---|---|
+| linux-meizu-meizu20-7.4-r206.apk | `f245d5706c063e96bdddf1c4385802adbc3637cf16ac82e7c0e6986b4bee3e28` |
+| esp-recovery-v151.img（解压后） | `3746be60f5332d1197328949015919277ff62a61cb9bc74f2acc0e71ae1a0ac8` |
+
+RTC 挂睡约 35 秒，前后 PMIC 均为 L9B 开、L14B 关，用户确认解锁、滑动、双指操作正常。Wi-Fi 回连，候选审计 30/30。见[接续卡](docs/handoff-r206.md)和[板级对照](docs/DTB-M2381-AUDIT.md)。
+
+## r205 · 原根升级（2026-12-28）
+
+Plasma Mobile #206，device r124、固件 r5、工具箱 r60。内核 `616801183148`，pmaports `854a2e09`。原根内核升级，用机上 /boot 快照和实测根 UUID 复核，未制作全新根。主项保留 v149 的 `ramoops.dyndbg=+p`，Mu 1ad82a74 救援树未改。boot_b 镜像长度与 recovery_a 裸镜像读回均匹配。音频路由自行重试后审计 30/30。详见[当时接续卡](docs/archive/handoff-r205.md)及[板级对照](docs/DTB-M2381-AUDIT.md)。
 
 | 文件 | SHA-256 |
 |---|---|
@@ -40,7 +51,7 @@ Plasma Mobile #204、device r124、固件 r5、ESP v144，原根单升工具箱�
 
 Plasma Mobile，Linux 7.4-r203 #204，device r124，固件 r5，ESP v144。三件套校验通过，保留同版 Mu，写入 recovery_a 与 userdata。Mu 按镜像长度和 ESP 按裸镜像长度读回均匹配。主项 nura.entry=0 加载外置 DTB，启动参数和已挂载根 UUID 均与新镜像一致，根分区已扩容。
 
-首启审计 30/30，失败单元 0。KWin、Plasma、81voltd 在役，IMS 与蜂窝数据已连接。向导和锁屏哈希符合预期，Iris 与 NearDevil 插件归属正确，挂睡服务使用正式配置。交互项目见[复验清单](docs/handoff-r205.md)，下方历史结果单独保留。
+首启审计 30/30，失败单元 0。KWin、Plasma、81voltd 在役，IMS 与蜂窝数据已连接。向导和锁屏哈希符合预期，Iris 与 NearDevil 插件归属正确，挂睡服务使用正式配置。交互项目见[复验清单](docs/handoff-r206.md)，下方历史结果单独保留。
 
 ## r203 原地升级（2026-12-28）
 
