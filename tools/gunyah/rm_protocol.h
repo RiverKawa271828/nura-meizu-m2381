@@ -25,6 +25,8 @@ static bool valid_table(const struct nura_table *t)
 }
 
 /* Flyme gh_rm_drv: gh_rm_vm_get_status sends vmid plus 16 reserved bits. */
+#define RM_ALLOC_VMID 0x56000001U
+#define RM_DEALLOC_VMID 0x56000002U
 #define RM_GET_STATUS 0x56000017U
 #define RM_API 0x21
 struct rm_header {
@@ -41,20 +43,24 @@ struct rm_request {
 struct rm_reply {
 	struct rm_header hdr;
 	u32 error;
-	u8 vm, os;
-	u16 app;
+	union {
+		struct { u8 vm, os; u16 app; };
+		struct { u16 vmid, reserved; };
+	};
 };
 
-static int match_reply(const struct rm_reply *r, size_t len, u16 seq)
+static inline int match_rpc(const struct rm_reply *r, size_t len, u16 seq, u32 id)
 {
 	if (len < sizeof(r->hdr) || len > 240 || r->hdr.api != RM_API)
 		return -EPROTO;
-	if ((r->hdr.type & 3) != 2 || r->hdr.seq != seq || r->hdr.id != RM_GET_STATUS)
+	if ((r->hdr.type & 3) != 2 || r->hdr.seq != seq || r->hdr.id != id)
 		return -EAGAIN;
 	if (r->hdr.type != 2 || len < 12)
 		return -EPROTO;
 	if (r->error)
 		return -EREMOTEIO;
+	if (id == RM_DEALLOC_VMID)
+		return len == 12 ? 0 : -EPROTO;
 	return len == sizeof(*r) ? 0 : -EPROTO;
 }
 #endif

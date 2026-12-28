@@ -37,57 +37,26 @@ static __always_inline long legacy_call(unsigned int hvc, u64 cap, u64 a1,
 	return x0;
 }
 
+#include "rm_exchange.h"
+
+static bool vmid_cycle;
+module_param(vmid_cycle, bool, 0400);
+MODULE_PARM_DESC(vmid_cycle, "Allocate one dynamic VMID and release it immediately");
+
 static int query(const struct nura_table *t)
 {
-	struct rm_request req = {
-		.hdr = { RM_API, 1, get_random_u16(), RM_GET_STATUS },
-		.vmid = t->vmid,
-	};
-	union {
-		struct rm_reply reply;
-		u8 data[240];
-	} rx = {};
-	ktime_t deadline;
-	u64 size;
-	long status;
-	int rc, n;
+	struct rm_reply reply = {};
+	long status = legacy_call(0x6000, 0, 0, 0, 0, NULL);
+	int rc;
 
-	status = legacy_call(0x6000, 0, 0, 0, 0, NULL);
-	if ((status & 0x3fff) != 1) {
-		pr_warn("legacy IDENTIFY unsupported, no request sent\n");
+	if ((status & 0x3fff) != 1)
 		return -EOPNOTSUPP;
-	}
-	pr_info("legacy API v1, querying own VM status once\n");
-	status = legacy_call(0x601b, t->cap[0], sizeof(req), (u64)&req, 1, NULL);
-	if (status) {
-		pr_warn("TX error %ld\n", status);
-		return -EIO;
-	}
-
-	/* No IRQ ownership. Limit both time and work, even with queued events.
-	 * A late reply has no pending pointer and cannot satisfy another seq.
-	 */
-	deadline = ktime_add_ms(ktime_get(), 500);
-	for (n = 0; n < 256 && ktime_before(ktime_get(), deadline); n++) {
-		status = legacy_call(0x601c, t->cap[1], (u64)&rx, sizeof(rx), 0, &size);
-		if (status == 60) { /* GH_ERROR_MSGQUEUE_EMPTY */
-			usleep_range(2000, 3000);
-			continue;
-		}
-		if (status) {
-			pr_warn("RX error %ld\n", status);
-			return -EIO;
-		}
-		rc = match_reply(&rx.reply, size, req.hdr.seq);
-		if (rc == -EAGAIN)
-			continue;
-		if (rc == -EREMOTEIO)
-			pr_info("matched GET_STATUS reply, RM error %#x\n", rx.reply.error);
-		if (!rc)
-			pr_info("matched GET_STATUS reply, vm_status=%u\n", rx.reply.vm);
-		return rc;
-	}
-	return -ETIMEDOUT;
+	if (vmid_cycle)
+		return cycle_vmid(t, get_random_u16());
+	rc = exchange(t, RM_GET_STATUS, get_random_u16(), t->vmid, &reply);
+	if (!rc)
+		pr_info("matched GET_STATUS reply, vm_status=%u\n", reply.vm);
+	return rc;
 }
 
 static int __init nura_init(void)
@@ -119,4 +88,4 @@ static void __exit nura_exit(void) {}
 module_init(nura_init);
 module_exit(nura_exit);
 MODULE_LICENSE("GPL");
-MODULE_DESCRIPTION("Meizu 20 one-shot Gunyah RM status diagnostic");
+MODULE_DESCRIPTION("Meizu 20 one-shot Gunyah RM diagnostic");

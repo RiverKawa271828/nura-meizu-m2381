@@ -12,6 +12,11 @@ typedef uint32_t u32;
 typedef uint64_t u64;
 #include "rm_protocol.h"
 
+static int match_reply(const struct rm_reply *r, size_t len, u16 seq)
+{
+	return match_rpc(r, len, seq, RM_GET_STATUS);
+}
+
 int main(void)
 {
 	struct nura_table t = {
