@@ -2,7 +2,13 @@
 
 [下载与 SHA256SUMS](https://github.com/RiverKawa271828/nura-meizu-m2381/releases) · [构建管线](docs/PIPELINE.md) · [刷机与读回](docs/FLASHING.md)
 
-## 在机 r206 · Mu 跳过 SD 初始化（2026-12-28）
+## 在机 r206 · Gunyah 启动资源检查（2026-12-28）
+
+原 Plasma r206 #207 / v151 / device r124 / 工具箱 r60。仅更新 boot_b 至本地实验件 `mu-r206-e168d065.img`，1,110,016 字节，SHA-256 `e168d065e1e9c074469e9f25066e9539f828d4d6aa13c272a53886b4f887bf2c`。Mu 实验分支 `codex/m2381-gunyah` 提交 `935dbe6a`，构建另用已验救援树。直接回退件为下方 fffc760b，保留 1ad82a74。未更新云端输入。
+
+活动槽 b，刷前核对原 Mu 与 ESP。刷后按镜像长度读回匹配，recovery_a 全分区仍匹配 v151，原 UFS 根和主项正常。NuraBootDiag 主项返回 `gh:dt=0`，仅确认 Mu 取得当次 RM 描述。系统 running，Plasma 活跃，音频路由自动重试后候选审计 30/30。未重验触控、挂睡或救援项启动。见[接续卡](docs/handoff-r206.md)。
+
+## r206 · Mu 跳过 SD 初始化（2026-12-28）
 
 在下方 r206 #207 / v151 原根组合上，只更新 boot_b。实机 Mu `mu-r206-fffc760b.img`，SHA-256 `fffc760b4c49185c3e628c5ef6a32e6d7a431636fbe069bdaa5480ceadaf647c`。Mu 提交 `19403b77` 取消 m2381 启动管理器的 SD 初始化事件，未移除 SdccDxe 驱动。原 Mu `1ad82a74` 保留作回退。构建输入差异见[构建管线](docs/PIPELINE.md)。
 

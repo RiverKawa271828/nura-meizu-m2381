@@ -1,15 +1,21 @@
 # 魅族 20 · r206 · pstore 与 Gunyah 交接 · 2026-12-28
 
-现机 Plasma Mobile r206 #207 / v151 / device r124 / 工具箱 r60。原 r203 根，boot_b 已单独升级至 Mu fffc760b。见[配对与验收](../MANIFEST.md)。r203 仍是草稿，云构建、推送和发布暂停。未获新授权不重启、挂睡或刷写。
+现机 Plasma Mobile r206 #207 / v151 / device r124 / 工具箱 r60。原 r203 根，boot_b 为实验 Mu e168d065，直接回退件 fffc760b。见[配对与验收](../MANIFEST.md)。r203 仍是草稿，云构建、推送和发布暂停。未获新授权不重启、挂睡或刷写。
+
+## Gunyah VM 实机进度
+
+Mu 分支 `codex/m2381-gunyah` 的 `935dbe6a` 已在机，旧分支及原工作树保留。用户授权本轮只刷 boot_b。启动诊断为 `app:id=0 idx=0|gh:dt=0|boot:loading|boot:loaded|boot:initrd`，分区读回和审计见 [MANIFEST](../MANIFEST.md)。无须重复本次验证，下一次设备操作另等授权。
+
+BootShim 在看门狗 SMC 前用 x19 保存 x0，跳入 SEC 前恢复。SEC 建好映射后只在 m2381 的 Kernel 保留区内解析传入指针，校验对齐、长度、FDT 结构及资源字段，将结果放入 GUID HOB。NuraBoot 只记状态码。0 表示通过，1 至 7 依次为无 HOB、地址、树、hypervisor、VM ID、队列、中断异常。能力值不进日志。宿主 ASan/UBSan 测试覆盖三份 Flyme 树、救援树、边界及损坏样本。
+
+**下一步**。HOB 仅供固件阶段使用。尚未向 Linux 传递资源，无 RM 请求、VM 设备或客户机。先设计有版本与长度校验的 EFI 配置表及早期内核接收，保持外置 DTB、救援项和看门狗行为。不要从运行中的 Linux 扫描旧 HOB 或沿用旧能力值。
 
 ## Gunyah VM 宿主初评
-
-下一步先验证 ABL 到实验内核的当次资源交接。未修改在机组合、Mu 或内核源码仓，未安装 VM 组件。旧版 UID 和看门狗 STATUS 已核验，无需重查。设备操作另等授权。
 
 ### 资源在哪里丢失
 
 - 三份 Flyme 运行时 FDT 的 `/hypervisor` 下均有兼容 `qcom,resource-manager-1-0` 和 `qcom,resource-manager` 的节点。按两个 64 位数拆开 `reg`，TX 和 RX 各有三个不同值。两组中断描述在三个样本中一致，仍应随当次资源一起取得。没有证据证明 Mu 这条启动路径收到的内容与 Flyme 相同。
-- [ABL 入口](BOOT-CHAIN-RE.md)以 x0 传 DTB。核对 SHA-256 后反汇编现机配对的 Mu fffc760b，解压载荷偏移 0x44 首次改写 x0，0x54 执行看门狗 SMC，之前未保存 x0。Mu 的 `Sec/AArch64/ModuleEntryPoint.S` 也复用 x0。仅改 DXE 已太晚。
+- [ABL 入口](BOOT-CHAIN-RE.md)以 x0 传 DTB。核对 SHA-256 后反汇编上一版 Mu fffc760b，解压载荷偏移 0x44 首次改写 x0，0x54 执行看门狗 SMC，之前未保存 x0。Mu 的 `Sec/AArch64/ModuleEntryPoint.S` 也复用 x0。仅改 DXE 已太晚。
 - Linux 7.4 的 `drivers/firmware/efi/libstub/fdt.c` 在成功加载命令行 DTB 后跳过配置表 DTB。v151 主项走外置树，只改 Mu 内置树会漏掉主项。Mu 的 MemoryMapLib 已将从 0x80000000 起的 18 MiB 标为 NOMAP/Reserv，不能仅据 DTS 缺少同名节点断定内存被占用，实验前核对最终 EFI 内存图。
 
 ### 两份驱动与 7.4
@@ -22,8 +28,8 @@
 
 ### 下一步及验收边界
 
-1. 在隔离的实验版本中，先于 BootShim 改写保存入口参数，SEC 在原缓冲仍有效时校验 FDT 范围、头和长度。先只核对 RM 节点、队列与中断格式及 VM ID 是否齐全，缺项停用。不打印能力值，不搬整棵原厂树，不改看门狗或救援项。
-2. 若齐全，再通过独立 EFI 配置表传递最少字段，实验内核按本机 GIC 解析中断，不照抄原树 phandle。避免直接引入会影响 systemd 虚拟化识别的顶层节点。先做有超时及迟到应答清理的只读 RM 往返。三星 gh_rm_call 等待无超时，gh_rm_get_vmid 可命中缓存或 DT，均需留意。
+1. 已验 Mu 取得资源。保持缺项停用，不打印能力值，不搬整棵原厂树。
+2. 通过独立 EFI 配置表传递最少字段，实验内核按本机 GIC 解析中断，不照抄原树 phandle。避免直接引入会影响 systemd 虚拟化识别的顶层节点。先做有超时及迟到应答清理的只读 RM 往返。三星 gh_rm_call 等待无超时，gh_rm_get_vmid 可命中缓存或 DT，均需留意。
 3. 分别记录 RM 回包、设备注册、VM 文件描述符创建与关闭、最小 ARM64 客户机启动与退出。三星 probe 可直接注册 /dev/gunyah，gh_vm_start 才申请 VMID。前几项不能代替客户机实测。后续再考虑 crosvm。
 
 ## pstore · 本轮停点
@@ -33,7 +39,7 @@
 - **若续做 pstore**，先分开评估本机限定的识别兼容和 panic 专用复位策略。主线 probe 会要求关闭看门狗，注册优先级为 0，单改 UID 无法复刻 Flyme。保持 cold，暂缓 Mu 两点采样，不主动触发崩溃。
 - **现场**。两次临时诊断模块均已卸载，设备与宿主临时件已清理。本次启动 taint 为 4100，含外部模块标志。最后核对系统 running、DPMS Off。未更换内核、Mu 或 ESP。
 
-现机为本地 Mu `fffc760b`（Mu 提交 `19403b77`），原 Mu `1ad82a74` 可回退。新组合启动、触控、Wi-Fi 和候选审计 30/30 已通过。不要重复刷写。云端输入仍为旧版。Mu 源树中既有的 VolumeHandle 修正和子模块改动已保留，救援树构建差异见[构建管线](PIPELINE.md)。
+本次实验前为本地 Mu `fffc760b`（Mu 提交 `19403b77`），原 Mu `1ad82a74` 可回退。新组合启动、触控、Wi-Fi 和候选审计 30/30 已通过。不要重复刷写。云端输入仍为旧版。Mu 源树中既有的 VolumeHandle 修正和子模块改动已保留，救援树构建差异见[构建管线](PIPELINE.md)。
 
 ## 结论与下一步
 
