@@ -618,6 +618,21 @@ ARM64 默认模式为 cold。当前 Mu 的 ResetSystemRuntimeDxe 使用 ArmPsciR
 
 **判读限制**。原厂成功的 panic、经 bootloader 后的空目录、r206 正常 cold 后的零签名分属不同条件。看门狗、原因码、转储策略和启动链均有差异。只有最后一项测试核对了重建前的八个区头。没有 panic 尾段或下轮早期观测，不能判定哪项决定留存，也不能推断睡中复位执行过 panic。保留 cold，不以主动崩溃、强制看门狗或修改转储模式验证。
 
+#### 6.3.2 旧版 Gunyah 看门狗兼容范围
+
+对照原厂 `gh_virt_wdt.ko`、`qcom_wdt_core.ko` 与 r206 的 `drivers/watchdog/gunyah_wdt.c`。两边都是 SMC32，功能号及基本参数一致。实机只核验了 STATUS。
+
+| 调用 | 原厂行为 | 主线行为及验证边界 |
+|---|---|---|
+| CONTROL 0x86000005 | 开 3，关 2，另检查软件状态 | 同值。未实测控制 |
+| STATUS 0x86000006 | a0 判成功，a1 的 bit 0 为启用、bit 31 为过期，a2 为距上次喂狗的时间 | 同样检查 a0，以 a2 / 1000 换算秒。#207 按主线参数读取一次，成功，关闭且未过期。停用时的单次 a2 不用于估算超时 |
+| PING 0x86000007 | 重置计时 | 同号，未实测 |
+| SET_TIME 0x86000008 | a1 预警、a2 复位，单位毫秒。分两次设置，另一项传 0xffff | 同时设置两项，传相同毫秒数。旧固件对这种组合的接受情况未测 |
+
+原厂错误映射更细，主线把 −1 映为不支持、其他非零映为参数错误。原厂 panic 依赖已经运行的看门狗，改复位时间后喂狗。主线 restart 则依次关闭、同时设两项、开启、喂狗，未检查各次返回。STATUS 成功只满足 probe 首个条件。probe 随后会请求关闭看门狗并以优先级 0 注册，不能靠只改 UID 匹配复制原厂 panic 行为。当前不改变注册或复位策略。
+
+**三星社区移植对照**。[SM-X910 基础配置](https://github.com/agcarbajo/ubuntu-galaxy-tab-s9-ultra/blob/bb521073994e17c2dbf1110e7d71d8c6d0ae5795/kernel/config/config-mainline.aarch64#L5371)关闭 GUNYAH_WATCHDOG，配置片段和 60 份补丁中未见重新启用或修改这个驱动。[VM 管理补丁](https://github.com/agcarbajo/ubuntu-galaxy-tab-s9-ultra/blob/bb521073994e17c2dbf1110e7d71d8c6d0ae5795/kernel/patches/gunyah-host-vm-manager.patch#L41-L77)先经所选通道查询，再显式走 SMC，兼容高通原始四字。魅族已走 SMC，直接比较返回字即可判断该分支。其旧版 HVC 适配服务于 VM 通信，与看门狗 SMC 分开。资源管理器按本次启动的固件数据恢复，不能硬编码其他设备或其他启动的能力 ID。[验证记录](https://github.com/agcarbajo/ubuntu-galaxy-tab-s9-ultra/blob/bb521073994e17c2dbf1110e7d71d8c6d0ae5795/docs/virtualization.md)区分了创建 VM 对象与实际运行客户机，不能当成崩溃留存验证。
+
 ### 6.4 vendor_ramdisk 0x80 私有类型
 
 vendor_boot v4 的 vendor_ramdisk table 条目 `ramdisk_type` 字段被魅族私用 0x80

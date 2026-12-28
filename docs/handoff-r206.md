@@ -8,7 +8,7 @@
 
 现机为本地 Mu `fffc760b`（Mu 提交 `19403b77`），原 Mu `1ad82a74` 可回退。新组合启动、触控、Wi-Fi 和候选审计 30/30 已通过。不要重复刷写。云端输入仍为旧版。Mu 源树中既有的 VolumeHandle 修正和子模块改动已保留，救援树构建差异见[构建管线](PIPELINE.md)。
 
-pstore 保留现址和 cold。r206 单条 2 级日志写入前后 console 签名有效，start 和 size 均从 0 增至 42，未读正文。随后一次同布局正常 cold 重启未经过 fastboot，约 25 ms 时八个旧签名均为零，标记仅在上轮 journal，归档因空目录跳过。不要重复同一测试。实机 kernel.panic=120、download_mode=off，Gunyah 看门狗有驱动无平台设备。原厂 panic 优先请求虚拟看门狗复位，原因码、转储和复位条件与普通 cold 不同。SMCCC 查询成功，实测为旧版高通标识字序，与主线通用 UUID 不匹配。后续先分清旧版接口支持范围，不改复位优先级。Mu 两点采样只针对启动覆盖，暂缓。见[启动链 §6.3](BOOT-CHAIN-RE.md#63-ramoops-地址与启动链)。未验证 panic。
+pstore 保留现址和 cold。r206 单条 2 级日志写入前后 console 签名有效，start 和 size 均从 0 增至 42，未读正文。随后一次同布局正常 cold 重启未经过 fastboot，约 25 ms 时八个旧签名均为零，标记仅在上轮 journal，归档因空目录跳过。不要重复同一测试。实机 kernel.panic=120、download_mode=off，Gunyah 看门狗有驱动无平台设备。原厂 panic 优先请求虚拟看门狗复位，原因码、转储和复位条件与普通 cold 不同。SMCCC 查询成功，实测为旧版高通标识字序，与主线通用 UUID 不匹配。[接口对照](BOOT-CHAIN-RE.md#632-旧版-gunyah-看门狗兼容范围)已确认 STATUS 成功，采样时关闭且未过期。控制、双超时设置、喂狗与复位均未试。三星社区移植仅借鉴 VM 识别，不作为看门狗先例。保留现有复位优先级。Mu 两点采样只针对启动覆盖，暂缓。见[启动链 §6.3](BOOT-CHAIN-RE.md#63-ramoops-地址与启动链)。未验证 panic。
 
 ## 结论与下一步
 
