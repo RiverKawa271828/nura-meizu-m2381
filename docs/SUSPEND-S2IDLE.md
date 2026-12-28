@@ -121,6 +121,13 @@
 - r205 回到原厂 0xa5100000、2 MiB、no-map。主项同布局 cold 重启，约 25 ms 时 7 个记录槽和 1 个 console 的签名均为零。正常重启不会触发 max_reason=2 的崩溃转储，但各区初始化时已写签名。结果只说明下轮看不到原签名，不足以断言整个区被清零或确定清零者。
 - 先区分 /sys/fs/pstore 与 systemd-pstore 归档。服务因目录空跳过时没有搬走文件。核对启动项、布局、复位类型和同一标记，避免以单次空目录推断清零者。禁止裸读 IMEM、写 PIL 或猜测新地址。
 
+#### 如何定位签名丢失的阶段
+
+r206 的 `fs/pstore/ram.c` 为 dmesg 和 console 传入的签名参数均为 0。`ram_core.c` 在首次初始化时写入 `0x43474244`，空槽也有签名。`persistent_ram_zap()` 只重置 start 和 size，本布局未配置 ECC。即使没有 panic、消息被过滤或旧记录已删除，也无法用这些行为解释八个签名都变成零。11 月的两份 panic 记录来自 Flyme，不能证明 Mu 链留存。
+
+1. **复位前**。r204 的三个函数计数仅证实调用。现布局可在同一次 console 写入前后核对区地址、签名、start、size 和写入长度。区头占 12 字节，环容量为 262132 字节。start 按容量回绕，size 饱和，单看返回值不够，因为 `persistent_ram_write()` 直接返回 count。区头变化仍不能证明正文或复位时的 DRAM 状态。
+2. **下次启动**。保留主项动态调试，先看重建前的签名，再核对 pstore 和归档。若需要进一步定位，另行授权后在 Mu 建好映射时和交给 Linux 前各记录一次八区签名匹配位图。仅在相邻观测点间从有效变无效时才能缩小覆盖窗口。Mu 首次观测已无签名时，仍无法区分关机尾段、复位和更早的固件。
+
 ### 2.3 教训（写进操作纪律）
 
 > **取证通道从部署日起从未闭环验证过（写入→重启→读回），六次死亡每次都以
@@ -618,7 +625,7 @@ new + 填 remote_ip/local_ip/remote_mac + enable=1）——参数式失败时用
 - netconsole 自产「printk messages dropped」标记行偶尔可达，无取证价值。
 - **TD-9 取证改道（本轮实证够用）**：事后 dmesg 环形缓冲（活锁可被打回时 = 活证）+
   suspend_stats 指纹 + /proc/interrupts 差分（显式 $2..$9）。ramoops-1 console 在
-  /proc/consoles 在册 = 硬复位兜底（未实战验证）。
+  /proc/consoles 在册仅说明已注册，硬复位留存未验证，见 §2.2。
 - **sleep 探针纪律再实证**：宿主侧活跃会话（devsh/USB TCP）会把睡窗打醒（本轮 r1 早醒
   1.2s 复现）；正解 = 设备侧 `systemd-run` 脱会话跑 rtcwake，睡窗内宿主零流量。
 - 同轮定性：解禁后 dmesg 跨睡时间戳只走 ~1s = timekeeping 挂起停走（sched_clock 深睡

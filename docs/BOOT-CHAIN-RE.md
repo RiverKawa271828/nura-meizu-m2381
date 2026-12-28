@@ -581,7 +581,7 @@ ABL 语义上不 fault。** 实证上界：FD 3MB 的实验轮里 BootShim 在�
 
 原厂 DTBO entry9 和运行时树均将 0xa5100000 起 2 MiB 指给 ramoops，带 `no-map`。两处 demura HFC 节点的 reg 均为零。Mu 对更大范围的命名不能单独证明实际写入。应按每个启动布局核对保留区及跨启动标记。
 
-早期 ABL 静态分析未发现 pstore 字符串或 0xa5100000 常量，已追踪装载范围也未覆盖该址。这只能约束已分析路径。Mu 的 MemoryMapLib 把 0xa5100000 划在 Display Demura 内，0xa8000000 则是 Kernel 保留区起点。保留描述不保证前序固件、复位过程或后续内核保持内容。不同启动链、不同 DT 布局和不同复位类型的记录不能互证。留存判据见[挂睡 §2](SUSPEND-S2IDLE.md#22-ramoops-的证据边界)。
+早期 ABL 静态分析未发现 pstore 字符串或 0xa5100000 常量，已追踪装载范围也未覆盖该址。这只能约束已分析路径。Mu 的 MemoryMapLib 把 0xa5100000 划在 Display Demura 内，0xa8000000 则是 Kernel 保留区起点。在 Mu 19403b77 的 MemoryInitPei.c 中，该描述经 AddHob 建立资源描述并用于配置 MMU，未见这段代码清空该区。UfsWakeDxe.c 虽定义 RAMOOPS_BASE，但无引用，且该驱动未挂入本机。保留描述不保证前序固件、复位过程或后续内核保持内容。不同启动链、不同 DT 布局和不同复位类型的记录不能互证。留存判据见[挂睡 §2](SUSPEND-S2IDLE.md#22-ramoops-的证据边界)。
 
 ARM64 默认模式为 cold。当前 Mu 的 ResetSystemRuntimeDxe 使用 ArmPsciResetSystemLib，冷复位走 SYSTEM_RESET，暖复位请求会检查 SYSTEM_RESET2 能力，不支持时回退冷复位。固件声明支持只说明接口可用，不能保证复位后自动启动或 DRAM 内容保留。r204 的 warm 请求未自动返回，保留默认 cold。
 
