@@ -4,7 +4,7 @@
 
 ## 结论与下一步
 
-- 原厂 M2381 MP 的触控 AVDD 为 L9B，现机仍用 20 INFINITY 的 L14B。已核对两边运行记录，未切换。优先单项处理，详见[板级对照](DTB-M2381-AUDIT.md)。NFC 供电和 mzversion 保留页另作核查，勿照搬整树。
+- 原厂 M2381 MP 的触控 AVDD 为 L9B，现机仍用 20 INFINITY 的 L14B。现机 PMIC 读回 L9B、L14B 均开。Mu 的 SD 初始化是 L9B 已开的候选来源，未证实唯一来源，未切换。优先单项处理，详见[板级对照](DTB-M2381-AUDIT.md)。NFC 供电和 mzversion 保留页另作核查，勿照搬整树。
 - r204 的 0xa8000000 布局与解压后的 Mu 载荷重叠。r205 回到原厂 0xa5100000、2 MiB、no-map，保留七个记录槽及 console。v150 仅主项启用 `ramoops.dyndbg=+p`。同布局 cold 重启后八个旧签名均为零，留存未通过，未验证 panic。不得再试 warm、主动触发崩溃、裸读 IMEM、写 PIL 或猜地址。见[启动链 §6.3](BOOT-CHAIN-RE.md#63-ramoops-地址与启动链)。
 - 保留 r204 的 Wi-Fi 修改。r204 已验联网 RTC 约 34 秒和未关联电源键 430 秒，均保持两级 D0。未覆盖故障时长和功耗，自动复位原因未定。r205 未重复挂睡。
 - 主项 v150 与 r205 模块配套，救援树未动。使用 `script/device-audit.sh --candidate`，等音频路由完成校准核验再判定。
