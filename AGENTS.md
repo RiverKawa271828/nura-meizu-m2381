@@ -4,7 +4,7 @@
 
 ## 开工与现态 · 2026-12-28
 
-**先读[本轮接续卡](docs/handoff-r206.md)**。实机 Plasma r206 #207 / v151 / device r124 / 工具箱 r60。r203 已撤回为草稿，原根升级，触控 AVDD 已改 L9B，RTC 挂睡前后实测通过。r204 挂睡两次通过，r205 已移回原厂 ramoops 地址，cold 留存未通过。临时 warm 请求后黑屏，已恢复 cold，勿重试或设为默认。Gunyah 已验 Linux 接收、RM 本机状态回包和受限 VM 对象创建释放，动态 VMID 已获分配但释放返回 0xffffffff，未确认回收，勿重复申请。已核对 Flyme 仅分配时直接释放，未见本机回收成功证据，详见接续卡。
+**先读[本轮接续卡](docs/handoff-r206.md)**。实机 Plasma r206 #207 / v151 / device r124 / 工具箱 r60。r203 已撤回为草稿，原根升级，触控 AVDD 已改 L9B，RTC 挂睡前后实测通过。r204 挂睡两次通过，r205 已移回原厂 ramoops 地址，cold 留存未通过。临时 warm 请求后黑屏，已恢复 cold，勿重试或设为默认。Gunyah 已验 Linux 接收、RM 本机状态回包和受限 VM 对象创建释放，动态 VMID 已获分配但释放返回 0xffffffff，未确认回收，勿重复申请。已核对本机 RM 不支持 DEALLOC 和 RESET，详见接续卡。
 
 1. 先读私有 pmos_linux 仓 AGENTS.md 的交互、宿主和安全规则。记忆库已迁移，换环境时复核 MEMORY.md 至少 40 条，缺失时从旧库复制并保留底档，路径不入公开仓。
 2. 读 [MANIFEST](MANIFEST.md) 的镜像配对与实机记录、[技术债](docs/TECH-DEBT.md)。从本仓运行 `export NURA_WORK="$(dirname "$PWD")"` 和 `script/setup.sh`，检查各仓分支、工作树及 pmbootstrap 并发。保留已有改动，尤其不要整树提交 pmaports。
