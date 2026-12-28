@@ -11,9 +11,11 @@ Linux 7.4 起，先生成根镜像，再制作与它配套的 ESP。每份根镜
 | 内核 | 从指定提交导出，按 pmaports APKBUILD 的顺序核验 tarball、配置和补丁。修改源码后先提交，再用 `build-kernel.sh --bump` |
 | 固件 | 将发布件 `firmware-meizu-meizu20.tar.gz` 放进 pmaports 的 device/downstream/firmware-meizu-meizu20，核验 APKBUILD 的 SHA-512 |
 | r200 附加输入 | `script/prepare-r200.sh r200-inputs.tar.gz` 核对整包和[逐件哈希](../script/r200-inputs.sha256)，装入指纹程序与固件、语音图和校准、工具箱与 NearDevil 源码包、已验 Mu |
-| 救援树 | 本轮沿用 Mu 1ad82a74。由 `script/check-meizu20-mu-dtb.py` 检查内置 FdtBlob。禁止用主项 DTB 覆盖它 |
+| 救援树 | r200 输入包仍为 Mu 1ad82a74。本地 r206 另测 Mu fffc760b，沿用同一救援树。由 `script/check-meizu20-mu-dtb.py` 检查内置 FdtBlob。禁止用主项 DTB 覆盖它 |
 
 设备状态、指纹模板、原始分区读回、照片及录音不得进入输入包。已授权的六件设备文件只随构建资产分发，源码仓只放配方与校验值。
+
+本地 Mu 测试件的启动管理器修改见 Mu 提交 `19403b77`。构建时保留了此前在用的 `NuraBootLib.c` 中 `FileDevicePath (Config->VolumeHandle, ...)` 修正、Mu_Basecore 补丁和 SHA-256 以 `3eecc701` 开头的救援树。当前 Mu 仓默认 FdtBlob 与此树不一致。先在隔离目录核对基线和 [救援树摘要](../script/mu-fdtblob.sha256)，禁止直接运行默认的 DTB 同步。该测试件未纳入发布输入。
 
 ## 本机构建
 

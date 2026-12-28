@@ -44,7 +44,7 @@ fastboot flash userdata meizu-meizu20-r203-plasma-mobile.img
 fastboot reboot
 ```
 
-本地脚本 `script/flash-batch.sh --i-am-present` 默认写 Mu 和 ESP，使用 `--keep-boot-b` 可保留已核验的 Mu。脚本不写 userdata。Linux 7.4 的本地镜像须先通过[配对验证](PIPELINE.md)。
+本地脚本 `script/flash-batch.sh --i-am-present` 默认写 Mu 和 ESP，使用 `--keep-boot-b` 可保留已核验的 Mu，仅刷 ESP。单独验证 Mu 时用 `--keep-recovery-a --boot-b <候选镜像>`，核对当前 ESP 及原 Mu 备份。两项保留参数互斥。脚本不写 userdata。Linux 7.4 的本地镜像须先通过[配对验证](PIPELINE.md)。
 
 ## 4. 读回验证
 

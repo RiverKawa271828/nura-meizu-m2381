@@ -52,7 +52,8 @@ APK_DIR="${NURA_APK_DIR:-$PMB_WORK/packages/edge/aarch64}"   # 随 PMB_WORK 推�
 REL_LINUX_PKGREL="206"
 REL_DEVICE_PKGREL="124"
 REL_FW_PKGREL="5"
-REL_MU_IMG="$NURA_ROOT/artifacts/mu-r200-1ad82a74.img"
+# 本地实机 Mu 跳过 SD 初始化。r200 输入包中的 1ad82a74 仍作回退件。
+REL_MU_IMG="$NURA_ROOT/artifacts/mu-r206-fffc760b.img"
 REL_ESP_IMG="$NURA_ROOT/artifacts/esp-recovery-v151.img.gz"
 REL_KERNEL_VER="#207"
 

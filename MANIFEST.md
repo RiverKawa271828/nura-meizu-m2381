@@ -2,7 +2,13 @@
 
 [下载与 SHA256SUMS](https://github.com/RiverKawa271828/nura-meizu-m2381/releases) · [构建管线](docs/PIPELINE.md) · [刷机与读回](docs/FLASHING.md)
 
-## 在机 r206 · GT9916 供电修正（2026-12-28）
+## 在机 r206 · Mu 跳过 SD 初始化（2026-12-28）
+
+在下方 r206 #207 / v151 原根组合上，只更新 boot_b。实机 Mu `mu-r206-fffc760b.img`，SHA-256 `fffc760b4c49185c3e628c5ef6a32e6d7a431636fbe069bdaa5480ceadaf647c`。Mu 提交 `19403b77` 取消 m2381 启动管理器的 SD 初始化事件，未移除 SdccDxe 驱动。原 Mu `1ad82a74` 保留作回退。构建输入差异见[构建管线](docs/PIPELINE.md)。
+
+boot_b 按镜像长度读回匹配，recovery_a 仍为 v151，原 UFS 根及主项正常。L8B 从开启变为关闭，触控使用的 L9B 保持开启。用户确认显示、解锁、滑动和双指正常，候选审计 30/30。新 Mu 未复测挂睡，未测功耗变化。
+
+## r206 · GT9916 供电修正（2026-12-28）
 
 Plasma Mobile #207，device r124、固件 r5、工具箱 r60。内核 `30810e1efcec`，pmaports `cf83e499`。仅将主项触控 AVDD 从 L14B 改为 L9B。原根单包升级，按在机 /boot 快照和原 UUID 验证，未制作全新根。v151 沿用 v150 启动参数，Mu 1ad82a74 与救援树未改。boot_b 镜像长度和 recovery_a 裸镜像读回均匹配。
 
