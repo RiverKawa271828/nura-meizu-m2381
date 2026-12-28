@@ -8,8 +8,9 @@ Mu 分支 `codex/m2381-gunyah` 的 `d59639a2` 已上机。只刷 boot_b，未换
 
 - **资源和通信通过**。BootShim 保存 x0，SEC 校验入口 FDT，NuraBoot 仅为主项发布 56 字节 EFI v1 配置表。临时 nura_rm 验证队列和中断描述，经旧版 HVC IDENTIFY 确认 API v1。一次本机 GET_STATUS 读到匹配的成功回包，vm_status=3（宿主运行中）。只用轮询，未验证 IRQ 送达。
 - **Linux 对象通过**。临时 nura_vm 用 EFI 校验替代 DT 探测，沿用三星参考驱动的 VM 分配及文件操作。root 0600 的 /dev/gunyah 可创建带 CLOEXEC 的匿名 VM 文件。保留参数被拒，dup 后关闭原句柄仍有一个对象，最后关闭后对象数及模块引用归零。此构建禁用 VM ioctl 和 RPC，无 HVC/SMC 指令，不能启动客户机。
-- **现场已清理**。模块与临时文件均已移除，/dev/gunyah 已消失。系统 running，Plasma active，候选审计 30/30。外部模块使当次 taint 从 4 变为 4100。没有借出内存、申请 VMID 或更改看门狗。
-- **下一步**。先单独验证动态 VMID 的申请和释放。原厂 gh_rm_drv 的 gh_rm_vm_alloc_vmid 和 gh_rm_vm_dealloc_vmid 分别调用 0x56000001、0x56000002，请求均 4 字节。参考驱动以 0 表示动态申请。先处理超时、迟到回包和释放确认，勿把单发 GET_STATUS 直接改号使用。随后再考虑内存授权、IRQ、vCPU 和最小 ARM64 客户机。历史设备授权不自动延续。
+- **动态 VMID 申请成功，回收未确认**。同次启动，临时模块 `88ff7be` 只发一次 0x56000001，4 字节全零请求，成功回包的 ID 有效且不同于宿主。立即以该 ID、不同序号发送 0x56000002。匹配错误回包 0xffffffff，按[高通公开定义](https://github.com/quic/gunyah-resource-manager/blob/develop/include/rm_types.h)为未实现。模块初始化返回 −121，模块未驻留。未保留 ID 数值，无法据此定向查询或释放。该 ID 可能仍占用，不猜号、不重复申请、不开客户机。
+- **现场**。临时文件及模块已清，系统 running，Plasma active，失败单元 0，taint 仍为 4100。候选审计 30/30 在申请前。没有借出内存、重启、改看门狗或刷写。本仓当前模块仅允许 GET_STATUS，申请路径只保留宿主测试。
+- **下一步**。先离线核对本机旧 RM 的回收接口及适用状态。Flyme gh_rm_drv.ko 中申请与释放的消息号和 4 字节请求均与本次一致。[公开 RM 实现](https://github.com/quic/gunyah-resource-manager/blob/develop/src/vm_mgnt/vm_mgnt.c)允许从 LOAD 删除，不能外推本机。未核实回收前暂停新分配。后续顺序为内存授权与回收、IRQ、最小 ARM64 客户机、带 Gunyah 后端的 crosvm。librevm 属于可选管理层。
 
 ## Gunyah VM 宿主初评
 

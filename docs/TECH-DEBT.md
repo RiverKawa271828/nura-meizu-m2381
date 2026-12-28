@@ -68,7 +68,7 @@
 6. **devselfcheck 判读器 iw 6.17 格式适配**（11-19 首跑发现）：新版 iw 频点行带小数点 + wowlan show
    输出格式变 ⇒ A7 假阴性 FAIL + A2 WARN（5G 实测频点全在位）。适配后 A2/A7 应双绿。
 3. **干净机首航**：从空宿主、公开仓和发布资产完成构建与装机，记录每步结果。本机缓存重建不计入。
-7. **Gunyah VM 通道移植**（12-28 实机）：原厂三份启动树的收发能力 ID 均随样本变化。实验 Mu bb74ea24 已向 Linux 交接资源。已验轮询 RM 本机状态及受限 VM 文件创建释放，待验固件 VMID 分配回收、IRQ、内存授权和客户机启动退出。见[接续卡](handoff-r206.md#gunyah-vm-实机进度)。
+7. **Gunyah VM 通道移植**（12-28 实机）：原厂三份启动树的收发能力 ID 均随样本变化。实验 Mu bb74ea24 已向 Linux 交接资源。已验轮询 RM 本机状态及受限 VM 文件创建释放，动态 VMID 申请成功，释放返回 0xffffffff，可能仍占用。先查旧 RM 回收方式，勿重试申请。IRQ、内存授权和客户机启动退出未验。见[接续卡](handoff-r206.md#gunyah-vm-实机进度)。
 8. **s2idle 睡中拔线 = 硬复位 3/3**（11-19 实锤）：候选域 = typec/ucsi/pmic-glink wake IRQ 深 suspend
    语境崩溃；复现配方 = rtcwake 长睡中拔线；判别 = RTC 唤醒同态全净。独立小战役。
 10. **temp.json 刷屏根治 = hexagonrpcd 解码器 >256B 输入缓冲支持**：语义取证已结案（apps_std 层无条件拒写）；
