@@ -107,40 +107,24 @@
 
 | 通道 | 状态 | 死因 |
 |---|---|---|
-| pstore/ramoops | **写入侧活，读取侧四重死** | 见 §2.2/§2.3 |
+| pstore/ramoops | 历史写入有迹象，跨复位留存未闭环 | 见 §2.2/§2.3 |
 | journal | 死亡窗口结构性丢失 | journald 随冻结停写 + 5min 批量 sync；修复 = `SyncIntervalSec=30s`（随设备包） |
 | kcore | 对本案无效 | 段表无低 4GB 直映段（16 段全在高地址），0xa8000000 无别名可读 |
 | /dev/mem | 被拒 | `CONFIG_STRICT_DEVMEM=y` 按 memblock `page_is_ram` 拦，iomem "reserved" 标签救不了 |
 
-### 2.2 ramoops 的四重死（每重都单独足以致哑）
+### 2.2 ramoops 的证据边界
 
-1. **主因，结构性**：死亡窗口恰好在 `console_suspend_all()` 给**所有** console
-   （含 pstore console）打 `CON_SUSPENDED` 的那一段（§4.2）⇒ 就算设备真死在
-   后面，死亡日志也进不了 ramoops ring。**事后取证在这个 bug 面前本来就不可能
-   出结果。**
-2. **magic 撞车**：pstore 区签名 `PERSISTENT_RAM_SIG = 0x43474244 = "DBGC"`
-   （fs/pstore/ram_core.c:39）与高通 ABL 的 DBGC 调试日志 magic **相同**——
-   "区头读到 DBGC"既可能是 pstore 本尊也可能是 ABL 日志，纯头判读必然误导。
-3. **地址踩踏**：把 ramoops 搬到 0xa8000000 的尝试被 ABL 每 boot 重写
-   0xA8000000 起的大片区域打死；0xB0000000（Mu "Kernel" Reserv 区）写标记也
-   没活过暖重启。（ABL 本身对原址 0xa5100000 无感知——清零之谜在
-   [BOOT-CHAIN-RE.md §6.3](BOOT-CHAIN-RE.md) 洗清。）
-4. **loglevel=3 烤死在 cmdline**：pr_info 级（pm_print_times 的全部输出、
-   `Suspending console(s)` 本行）被所有 console 滤掉。**运行时 `dmesg -n 7`
-   即解，无需重编**——但每次开机都要重打。
-
-写入侧"活着"的实证 = probe.ko（`phys_to_virt` 直读的调试模块）：ramoops 区内
-找到 kernel 文本。读取侧替代通道两路皆死：用户态 i2c 直读在 runtime suspend +
-geni 时钟门控下**永久挂死**；裸读 IMEM (0x14680000)、写 PIL 区 (0x9c000000)
-各换来一次整机硬挂死——**非 DRAM 地址必须只读先行**。
+- 早期挂死点在挂起 console 的窗口。r203 使用 `no_console_suspend`，不能直接套用早期结论。普通消息受 `level < console_loglevel` 限制，门槛 3 会过滤包括 KERN_ERR 在内的 3–7 级消息。强制输出和 panic 提升门槛另计。
+- r203 在 0xa8000000 保留 2 MiB，console-size 0x7d800 向下取整到 256 KiB。record-size 缺省为零，ram.c 不注册 DMESG。console 独立工作，注册成功不能证明有内容或跨复位留存。硬复位也可能根本不调用 kmsg_dump。
+- 早期 0xa5100000 落入 Mu 的 Display Demura 区。搬址后曾在 0xa8000000 + 0x180000 和 0xb0000000 测标记，暖重启后均未找到。两处都在当时有效 console 范围外。DBGC 也是 persistent_ram 自身签名，不能据此认定 ABL 写入。见[启动链 §6.3](BOOT-CHAIN-RE.md#63-ramoops-地址与启动链)。
+- 先区分 /sys/fs/pstore 与 systemd-pstore 归档。服务因目录空跳过时没有搬走文件。核对启动项、布局、复位类型和同一标记，避免以单次空目录推断清零者。禁止裸读 IMEM、写 PIL 或猜测新地址。
 
 ### 2.3 教训（写进操作纪律）
 
 > **取证通道从部署日起从未闭环验证过（写入→重启→读回），六次死亡每次都以
 > "环境解释"翻篇。先修通道，再跑实验。**
 
-"干净热重启（linux reboot，DRAM 全程保持）后 pstore 仍空"是判死 ramoops
-通道的关键一枪——它把"掉电丢残片"类解释整体出局，逼着往通道本身找。
+普通重启的标记实验只约束相应地址和启动路径，不能证明自动复位时 DRAM 的保留情况。
 
 ---
 
@@ -283,7 +267,7 @@ void console_suspend_all(void)                       /* kernel/printk/printk.c:2
 1. ~~"凶手域 = dpm_suspend 常规回调"~~ → 挂死点在 `dpm_suspend_start()` 之前。
 2. ~~"freezer PASS = 冻结相位没问题"~~ → 检查点根本不在凶手路径上。
 3. ~~"零现场 = ramoops 通道坏/掉电丢残片"~~ → 主因 = 挂死点就在挂起 console
-   的那一刻，**pstore console 一起被静音**；DBGC 撞车/ABL 重写只是叠加因素
+   的那一刻，**pstore console 一起被静音**；DBGC 不能定位写入者
    （§2.2）。
 
 ### 4.4 上游状态与「必死」的反转（如实记录）
@@ -551,7 +535,7 @@ magic packet 不通的根因（代码级，可复燃）：root port 的 of_node 
 | magic packet 唤醒 | 一行 DTS + 重编（§6.3 配方），结果未知（MHI/PME 平台路径可能还有门槛），低优 |
 | 电源键"入睡"动作 | KDE/plasma 侧默认动作未验（B3 项） |
 | 触屏唤醒 | 驱动无 wake 支持，中等工程（§6.3） |
-| pstore 长期家 | 未解决：0xa8000000/0xB0000000 双杀，RSRV0 两址未做标记存活测试；且需先验 `console_suspend=N` 下 legacy console（ramoops）能否收到窗口日志 |
+| pstore 长期家 | 现址留存待同布局跨启动验证，见 §2.2 |
 | 「Y 必死」的本机触发条件 | 未钉死（§4.4 反转）；补测方向 = Y + netconsole 扰动复现 |
 | 期望管理 | s2idle 修好 ≠ 安卓级待机：deep（PSCI SYSTEM_SUSPEND）档本机与参照机都进不去 AOSS 深睡（`aosd=0` 同款），MPM/AOSS 是另一场战役；本文交付的是"熄屏进 s2idle、RTC/电源键可唤醒、醒后亚秒恢复" |
 

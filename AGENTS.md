@@ -4,7 +4,7 @@
 
 ## 开工与现态 · 2026-12-28
 
-**先读[本轮接续卡](docs/handoff-r203-retest.md)**。实机 Plasma r203 #204 / v144 / device r124 全新装机后单升工具箱。r203 已撤回为草稿，下一会话研究 pstore。
+**先读[本轮接续卡](docs/handoff-r203-retest.md)**。实机 Plasma r203 #204 / v144 / device r124 全新装机后单升工具箱。r203 已撤回为草稿，pstore 与 PCIe 已有本地内核候选，未打包、未上机，等待用户安排验证。
 
 1. 先读私有 pmos_linux 仓 AGENTS.md 的交互、宿主和安全规则。记忆库已迁移，换环境时复核 MEMORY.md 至少 40 条，缺失时从旧库复制并保留底档，路径不入公开仓。
 2. 读 [MANIFEST](MANIFEST.md) 的镜像配对与实机记录、[技术债](docs/TECH-DEBT.md)。从本仓运行 `export NURA_WORK="$(dirname "$PWD")"` 和 `script/setup.sh`，检查各仓分支、工作树及 pmbootstrap 并发。保留已有改动，尤其不要整树提交 pmaports。

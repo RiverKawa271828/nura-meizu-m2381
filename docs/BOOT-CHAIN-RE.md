@@ -164,7 +164,7 @@ GetBoardDtMatch (0x37934)                        ← 遍历 DTB blob 条目逐�
 - **墙三**：dtbo 与 stock 面板/触控驱动族强耦合，原封才稳；自组 vendor_boot /
   dtbo 的每一步都要重验（含 §6.4 的 0x80 私有类型问题）。
 - **墙四（最致命）**：**交接后第一秒没有任何观测通道**——无 UART 引出、USB 未及
-  初始化、logfs 环默认关（§6.2）、ramoops 会被内核侧重建清掉（§6.3）。死给你看
+  初始化、logfs 环默认关（§6.2）、ramoops 跨启动留存未确认（§6.3）。死给你看
   但不告诉你为什么。
 
 ### 2.4 直刷终审记录
@@ -575,13 +575,9 @@ ABL 语义上不 fault。** 实证上界：FD 3MB 的实验轮里 BootShim 在�
   memtest 标志、按 RAM 容量决定 zram 开关（≥6001MB→`mz_mem.zram_enable=0`、
   ≥4001MB→`=1`）。
 
-### 6.3 ramoops 0xa5100000 清零之谜（ABL 侧洗清）
+### 6.3 ramoops 地址与启动链
 
-ABL 全镜像**零 pstore/ramoops 感知**（无字符串、无 0xa5100000 常量序列）；装载
-活动全部局限在 [0x80080000, ~0x85700000)，够不到 DRAM+593MB 处的 0xa5100000
-⇒ "失败链/普通重启后 ramoops 被清"**不是 ABL 干的**。嫌疑收敛到内核侧（探针镜像
-各版 ramoops 配置不一致触发 pstore 重建清区；健康启动 console 环正常覆写）。
-抓主线死因要用 memramoops/earlycon，且先排除探针自己清区。
+早期 ABL 静态分析未发现 pstore 字符串或 0xa5100000 常量，已追踪装载范围也未覆盖该址。这只能约束已分析路径。Mu 的 MemoryMapLib 把 0xa5100000 划在 Display Demura 内，0xa8000000 则是 Kernel 保留区起点。保留描述不保证前序固件、复位过程或后续内核保持内容。不同启动链、不同 DT 布局和不同复位类型的记录不能互证。留存判据见[挂睡 §2](SUSPEND-S2IDLE.md#22-ramoops-的证据边界)。
 
 ### 6.4 vendor_ramdisk 0x80 私有类型
 

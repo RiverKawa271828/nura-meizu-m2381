@@ -17,6 +17,7 @@
 | TD-07 | ESP v71 同号异字节（CI gz `f08139e3` vs 本地 gz `6fe7811a`=#92 在机件） | Release r91 发布面 vs 在机（历史案） | CI ESP 推导撞号（v71 已被本地先建先钉占用，CI 又生成一份同号件） | 发布面 ESP 与在机 ESP 字节不同但同源同版本；读回验收口径已按"CI 件对 CI 件"记档 | 下次发布轮验证「max(release, pin)+1」推导防撞号后转记档 | 在册 |
 | TD-08 | 内核 fork tarball（270MB）gitignore + pmaports 提交 `--no-verify` | pmaports APKBUILD 提交流程 | pre-commit 钩子要求 source= 全件入 index，但 tarball 不进仓 | 校验被绕过（checksum 由构建实证兜底）；新人不知情会困惑 | 无干净解（上游化已终判弃用）；保留惯例，靠本文档知会 | 转永久 |
 | TD-13 | **充电阈值 `charge_control_limit` 写读恒 0**（firmware 域独立案，2026-11-25 改判候补） | 内核 qcom-battmgr 栈（`BATTMGR_CHG_CTRL_LIMIT_EN` opcode 路径） | set RC=0 但 get 缓存不更新 = firmware 对 opcode 无应答 + 上游 store 无条件 `return 0` 吞错（11-25 实测定谳，与 ×1000 单位修复连锁无关） | 充电保护上限功能缺失（不影响充电本体） | **破墙钥匙已到手（11-28）**：stock 同接口写读一致（写 3 收 3 / 还原 0 收 0 / max=4 档位制）→ 差异不在接口存在性，在写通道/固件域接受度；复燃 = 对拍 stock 内核 charge_control 下游驱动实现 vs 我方 qcom-battmgr store 路径 | 在册（候补池） |
+| TD-14 | Meizu 20 WoW 挂睡时保留 PCI D0 | 内核候选 `5d401a026b23` | 避开恢复时端点检测失败 | 可能增加待机功耗或影响唤醒 | 未关联长睡与已联网对照，验恢复、回连和功耗，若标准路径稳定则撤回 | 候选，未上机 |
 
 ## 二、交叉印证线索（非债，待排程；2026-10-23 skill 审计产出入册）
 
