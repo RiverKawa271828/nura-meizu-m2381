@@ -2,6 +2,14 @@
 
 现机 Plasma Mobile r206 #207 / v151 / device r124 / 工具箱 r60。原 r203 根，boot_b 为实验 Mu bb74ea24，直接回退件 e168d065。见[配对与验收](../MANIFEST.md)。r203 仍是草稿，云构建、推送和发布暂停。未获新授权不重启、挂睡或刷写。
 
+## 下个会话先查 Flyme 原厂如何回收 VMID
+
+用户指定下轮先解决 VMID 回收。本轮已收尾，等用户开工。先在宿主查原厂调用链，不重复申请、不猜号释放、不自行重启。历史设备授权不自动延续。
+
+1. 从本机 Flyme 的 `gh_rm_drv.ko` 中 `gh_rm_vm_alloc_vmid`、`gh_rm_vm_dealloc_vmid` 和 `gh_rm_vm_reset` 向上追调用方。消息号和 4 字节请求已核对，重点查谁在何种状态下调用，正常退出与初始化失败是否走同一清理路径。
+2. 分清动态分配和预留 VMID，核对原厂是否等待状态通知、如何处理 0xffffffff，以及有无固件确认回收的证据。仅有导出函数或清除本地记录不足以确认回收。[公开 RM 实现](https://github.com/quic/gunyah-resource-manager/blob/develop/src/vm_mgnt/vm_mgnt.c)允许从 LOAD 删除，不能外推本机。
+3. 本轮未保存分配到的具体 ID，可能仍占用一个名额。先明确可验证的回收方案，再安排实机复验。客户机和 librevm 暂缓。
+
 ## Gunyah VM 实机进度
 
 Mu 分支 `codex/m2381-gunyah` 的 `d59639a2` 已上机。只刷 boot_b，未换内核、ESP、根或救援树。主项 `gh:dt=0 tbl=1`，Linux 已确认收到当次资源。无需重刷或重复查询。见[配对](../MANIFEST.md)及[验证源码](../tools/gunyah/README.md)。
@@ -10,7 +18,6 @@ Mu 分支 `codex/m2381-gunyah` 的 `d59639a2` 已上机。只刷 boot_b，未换
 - **Linux 对象通过**。临时 nura_vm 用 EFI 校验替代 DT 探测，沿用三星参考驱动的 VM 分配及文件操作。root 0600 的 /dev/gunyah 可创建带 CLOEXEC 的匿名 VM 文件。保留参数被拒，dup 后关闭原句柄仍有一个对象，最后关闭后对象数及模块引用归零。此构建禁用 VM ioctl 和 RPC，无 HVC/SMC 指令，不能启动客户机。
 - **动态 VMID 申请成功，回收未确认**。同次启动，临时模块 `88ff7be` 只发一次 0x56000001，4 字节全零请求，成功回包的 ID 有效且不同于宿主。立即以该 ID、不同序号发送 0x56000002。匹配错误回包 0xffffffff，按[高通公开定义](https://github.com/quic/gunyah-resource-manager/blob/develop/include/rm_types.h)为未实现。模块初始化返回 −121，模块未驻留。未保留 ID 数值，无法据此定向查询或释放。该 ID 可能仍占用，不猜号、不重复申请、不开客户机。
 - **现场**。临时文件及模块已清，系统 running，Plasma active，失败单元 0，taint 仍为 4100。候选审计 30/30 在申请前。没有借出内存、重启、改看门狗或刷写。本仓当前模块仅允许 GET_STATUS，申请路径只保留宿主测试。
-- **下一步**。先离线核对本机旧 RM 的回收接口及适用状态。Flyme gh_rm_drv.ko 中申请与释放的消息号和 4 字节请求均与本次一致。[公开 RM 实现](https://github.com/quic/gunyah-resource-manager/blob/develop/src/vm_mgnt/vm_mgnt.c)允许从 LOAD 删除，不能外推本机。未核实回收前暂停新分配。后续顺序为内存授权与回收、IRQ、最小 ARM64 客户机、带 Gunyah 后端的 crosvm。librevm 属于可选管理层。
 
 ## Gunyah VM 宿主初评
 
