@@ -601,7 +601,18 @@ ARM64 默认模式为 cold。当前 Mu 的 ResetSystemRuntimeDxe 使用 ArmPsciR
 3. **原厂复位分派**。`machine_restart` 在 EFI 运行时复位可用时先尝试 EFI，原厂采集的 DT 未见 Linux EFI 系统表。进入 restart 通知链时，看门狗 255 先于 SCM 130、PSCI 129 和 pinctrl 128。普通重启时 `restart_wdog_handler` 见 in_panic 为假即返回。panic 时进入 `qcom_wdt_trigger_bite`，有效实例下经 gh_wdt_ops 查询状态、将 bite 设为 1 ms、重置计时并循环等待。这里不保证超时后继续走 PSCI。实机已绑定 gh-watchdog，操作最终通过 SMC 请求 Gunyah，之后的固件行为未知。
 4. **r206**。`kernel/panic.c` 同样先通知再转储，7 个 dmesg 槽和 console 独立。内核配置超时为 0，v151 主项有 oops=panic，未指定 panic=。实机读回 kernel.panic=120、panic_on_oops=1，与 Alpine 的 00-alpine.conf 及主项一致。非零时经 `emergency_restart → machine_restart(NULL)`，EFI 运行时可用时先请求 Mu ResetSystem，未接管则进 restart 通知链。默认 cold 下 Mu 和 Linux PSCI 均有 SYSTEM_RESET 路径。主线 `drivers/watchdog/gunyah_wdt.c` 注册时优先级为 0，未见原厂 in_panic 优先分支。PMK8550 的 nvmem-reboot-mode 只配置 recovery 和 bootloader。主线 qcom_scm 默认关闭转储，普通 shutdown 会关闭转储，未见同款 panic 时切换逻辑。
 
-**看门狗在 r206 没有绑定。** 实机 #207 的 qcom_scm 已绑定，Gunyah 看门狗驱动目录存在，但没有对应平台设备，watchdog 类为空。因而本次启动连优先级 0 的 Gunyah 重启回调也未注册。不能据此排除固件独立看门狗。原厂由 `qcom,gh-watchdog` 节点绑定 gh_virt_wdt，主线通过 `qcom_scm_gunyah_wdt_init()` 动态创建设备。实机启用了 SMCCC discovery，报告 SMCCC 1.3，运行树未见 KPSS 或 SBSA 看门狗，启动日志未见该设备注册失败。剩余重点是 `arm_smccc_hypervisor_has_uuid()` 的返回情况。未直接观测，不能分辨不支持查询、UUID 不匹配或注册后清理。BootShim 的禁用请求没有检查返回值，不能当作发现成功的证据。若后续有诊断内核窗口，仅记录既有识别调用的结果类别及注册分支，不强制绑定或启动看门狗。
+**看门狗在 r206 没有绑定。** 实机 #207 的 qcom_scm 已绑定，Gunyah 看门狗驱动目录存在，但没有对应平台设备，watchdog 类为空。因而本次启动连优先级 0 的 Gunyah 重启回调也未注册。不能据此排除固件独立看门狗。原厂由 `qcom,gh-watchdog` 节点绑定 gh_virt_wdt，主线通过 `qcom_scm_gunyah_wdt_init()` 动态创建设备。实机启用了 SMCCC discovery，报告 SMCCC 1.3，运行树未见 KPSS 或 SBSA 看门狗，启动日志未见该设备注册失败。BootShim 的禁用请求没有检查返回值，不能当作发现成功的证据。
+
+**UID 实测已定位匹配失败。** 在 #207 上沿内核现有 SMCCC 通道单次查询 vendor hypervisor UID（SMC 0x8600ff01）。返回有效，按寄存器低 32 位顺序对照如下。这是接口标识，同类固件共用。
+
+| 对象 | w0 | w1 | w2 | w3 |
+|---|---|---|---|---|
+| m2381 实测 | 19bd54bd | 0b37571b | 946f609b | 54539de6 |
+| 主线 Gunyah UUID 期望 | cd8fd5c1 | db5f53a4 | 36ce6592 | 145f3d67 |
+
+按 `smccc_res_to_uuid()` 在每个字内从低字节到高字节组装，实测得到 `bd54bd19-1b57-370b-9b60-6f94e69d5354`，与 `qcom_scm_gunyah_wdt_init()` 要求的 `c1d58fcd-a453-5fdb-9265-ce36673d5f14` 不同。即使交换字节序也不相等。因此用此返回值会在创建平台设备前退出。单次运行期复查没有直接捕获开机瞬间。
+
+按四个寄存器数值顺序拼接则对应 `19bd54bd-0b37-571b-946f-609b54539de6`，与[同代平板的旧版 Gunyah 记录](https://github.com/agcarbajo/ubuntu-galaxy-tab-s9-ultra/blob/main/docs/gunyah.md)一致。[参考驱动的高通扩展查询](https://github.com/code002-2/librevm/blob/56918558e2c4303cda803a655ea716869c551b71/packaging/gunyah-driver-7.2/result/drivers/virt/gunyah/gunyah_qcom.c)用了同一标识常量，但查询号是 0x86003f01，不能混用。不能直接把该常量加进通用 UUID 比较，也不能据此推定新版 VM 接口、看门狗功能或 DDR 保留。原厂看门狗走 DT 匹配，不依赖这道检查。主线驱动 probe 会调用 stop，单纯验证识别时不要强制绑定。
 
 **转储开关**。r206 读回 qcom_scm.download_mode=off、pstore.backend=ramoops、max_reason=2。原厂 `qcom_dload_probe` 会考虑 minidump 状态并调用 `msm_enable_dump_mode`，panic 再按当时的开关处理。已核对的 vendor 初始化规则只为 dload_mode 设置权限，rawdump_copy 属性写的是 emmc_dload，子系统转储另有开关。这些都不能证明事故时 AP 转储已启用。
 

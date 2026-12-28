@@ -4,11 +4,11 @@
 
 ## 下次开工
 
-用户安排下个会话做 Gunyah 虚拟机支持。等用户开工后，在独立实验分支评估 [librevm 的 7.2 驱动](https://github.com/code002-2/librevm/tree/56918558e2c4303cda803a655ea716869c551b71/packaging/gunyah-driver-7.2)与本机 Linux 7.4 的兼容性。先核对 Gunyah 识别与资源管理器通信，再验证最小 ARM64 客户机能否启动、退出和回收资源，最后再考虑 crosvm 和界面。原厂运行树使用 qcom,resource-manager，已绑定 gh_rm_driver。v151 主项 DTB 没有 /hypervisor，参考驱动查找 gunyah-resource-manager 子节点。应先核对固件交付的消息队列和中断来源，不照搬他机参数。EL1 启动和原厂 VM 函数不证明固件允许自定义客户机。勿把看门狗驱动当作 VM 管理接口。不继承本轮设备授权。
+用户安排下个会话做 Gunyah 虚拟机支持。等用户开工后，在独立实验分支评估 [librevm 的 7.2 驱动](https://github.com/code002-2/librevm/tree/56918558e2c4303cda803a655ea716869c551b71/packaging/gunyah-driver-7.2)与本机 Linux 7.4 的兼容性。先按[启动链 §6.3.1](BOOT-CHAIN-RE.md#631-flyme-和-r206-从-panic-到复位)核对旧版 Gunyah 接口与资源管理器通信，再验证最小 ARM64 客户机能否启动、退出和回收资源，最后再考虑 crosvm 和界面。原厂运行树使用 qcom,resource-manager，已绑定 gh_rm_driver。v151 主项 DTB 没有 /hypervisor，参考驱动查找 gunyah-resource-manager 子节点。应先核对固件交付的消息队列和中断来源，不照搬他机参数。EL1 启动和原厂 VM 函数不证明固件允许自定义客户机。勿把看门狗驱动当作 VM 管理接口。不继承本轮设备授权。
 
 现机为本地 Mu `fffc760b`（Mu 提交 `19403b77`），原 Mu `1ad82a74` 可回退。新组合启动、触控、Wi-Fi 和候选审计 30/30 已通过。不要重复刷写。云端输入仍为旧版。Mu 源树中既有的 VolumeHandle 修正和子模块改动已保留，救援树构建差异见[构建管线](PIPELINE.md)。
 
-pstore 保留现址和 cold。r206 单条 2 级日志写入前后 console 签名有效，start 和 size 均从 0 增至 42，未读正文。随后一次同布局正常 cold 重启未经过 fastboot，约 25 ms 时八个旧签名均为零，标记仅在上轮 journal，归档因空目录跳过。不要重复同一测试。实机 kernel.panic=120、download_mode=off，Gunyah 看门狗有驱动无平台设备。原厂 panic 优先请求虚拟看门狗复位，原因码、转储和复位条件与普通 cold 不同。后续若要解释差异，先核对 SMCCC 识别结果，不改复位优先级。Mu 两点采样只针对启动覆盖，暂缓。见[启动链 §6.3](BOOT-CHAIN-RE.md#63-ramoops-地址与启动链)。未验证 panic。
+pstore 保留现址和 cold。r206 单条 2 级日志写入前后 console 签名有效，start 和 size 均从 0 增至 42，未读正文。随后一次同布局正常 cold 重启未经过 fastboot，约 25 ms 时八个旧签名均为零，标记仅在上轮 journal，归档因空目录跳过。不要重复同一测试。实机 kernel.panic=120、download_mode=off，Gunyah 看门狗有驱动无平台设备。原厂 panic 优先请求虚拟看门狗复位，原因码、转储和复位条件与普通 cold 不同。SMCCC 查询成功，实测为旧版高通标识字序，与主线通用 UUID 不匹配。后续先分清旧版接口支持范围，不改复位优先级。Mu 两点采样只针对启动覆盖，暂缓。见[启动链 §6.3](BOOT-CHAIN-RE.md#63-ramoops-地址与启动链)。未验证 panic。
 
 ## 结论与下一步
 
