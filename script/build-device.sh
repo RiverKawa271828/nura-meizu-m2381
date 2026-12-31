@@ -98,12 +98,25 @@ for apk in "${targets[@]}"; do
 	[ -s "$APK_DIR/$apk.apk" ] || nura_die "缺候选包 $apk.apk"
 done
 
-echo "[3/4] build device"
+# pmbootstrap 3.13.1 checks only pkgver for a source dependency. APKINDEX
+# includes pkgrel, so publish the firmware locally before resolving the device.
+echo "[3/4] build firmware"
+"$PIN_PMB_WRAPPER" build --arch aarch64 "$PKG_FIRMWARE" --force
+fw_ver=$(sed -n 's/^pkgver=//p' "$FPKGDIR/APKBUILD")
+fw_rel=$(sed -n 's/^pkgrel=//p' "$FPKGDIR/APKBUILD")
+fw_version="$fw_ver-r$fw_rel"
+fw_apk="$APK_DIR/$PKG_FIRMWARE-$fw_version.apk"
+[ -s "$fw_apk" ] || nura_die "缺固件包 $fw_apk"
+tar -xOzf "$APK_DIR/APKINDEX.tar.gz" APKINDEX |
+    awk -v pkg="$PKG_FIRMWARE" -v ver="$fw_version" '
+        /^P:/ { match_pkg = ($0 == "P:" pkg) }
+        match_pkg && $0 == "V:" ver { found = 1 }
+        END { exit !found }
+    ' || nura_die "aarch64 APKINDEX 缺少 $PKG_FIRMWARE $fw_version"
+
+echo "[4/4] build device"
 "$PIN_PMB_WRAPPER" build "$PKG_DEVICE" --force
 
-echo "[4/4] build firmware"
-"$PIN_PMB_WRAPPER" build "$PKG_FIRMWARE" --force
-
 echo "[✓] 产物: $APK_DIR/${PKG_DEVICE}-1-r$(grep -m1 '^pkgrel=' "$DPKGDIR/APKBUILD" | cut -d= -f2).apk"
-echo "         $APK_DIR/${PKG_FIRMWARE}-1-r$(grep -m1 '^pkgrel=' "$FPKGDIR/APKBUILD" | cut -d= -f2).apk"
+echo "         $fw_apk"
 echo "    装包: FLASHING.md §3（主包+子包同装纪律）"

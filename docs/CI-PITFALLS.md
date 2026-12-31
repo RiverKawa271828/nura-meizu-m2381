@@ -5,6 +5,10 @@
 > `48343888300` 六跑通关）补齐至五条。**r184 已发布上线（12-10）；后续发布轮开跑前
 > 先过一遍本清单。** 判 CI 类问题一律 pristine worktree + 索引 blob 模拟，勿信本地文件字节。
 
+## r207 固件依赖
+
+pmbootstrap 3.13.1 的 pmaports.get_with_path 用 pkgver 检查源码约束，单独的 1 无法满足 `firmware-meizu-meizu20>=1-r6`。先为 aarch64 构建固件，确认 APK 非空且本地 APKINDEX 有完整版本，再构建设备包。旧索引和空包必须阻断，回归测试见 `tests/packaging/test-firmware-order.sh`。
+
 ## r200 冷仓检查
 
 校验和须与 source 顺序一致，callaudiod 的两个补丁曾因顺序颠倒导致源码包校验失败。按完整包名和版本预编，实际版本由 rootfs 内 apk 数据库确认。NearDevil 由 Plasma 和设备包共同选入，Iris 由 gst-plugins-good 与设备包共同选入。每份 rootfs 单独生成 ESP，校验 UUID、DTB、EFI 和 initramfs。
