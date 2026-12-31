@@ -2,9 +2,9 @@
 
 [下载与 SHA256SUMS](https://github.com/RiverKawa271828/nura-meizu-m2381/releases) · [构建管线](docs/PIPELINE.md) · [刷机与读回](docs/FLASHING.md)
 
-## r207 · 本地源码候选 · 2027-01-01
+## r207 · 云构建候选 · 2027-01-01
 
-内核基线 30810e1e，pmaports 6d778d0f，工具箱 15b77bb。计划 Linux r207 #208、device r125、固件 r6、libcamera r27、MM r8、工具箱 r61、ESP v153。尚未整包构建或上机。当前手机运行 Marathon。下文为历史 Nura 记录。见[回移与验收顺序](docs/MARATHON-BACKPORT.md)。
+内核基线 30810e1e，pmaports 2ec6b0df，工具箱 71505d6。计划 Linux r207 #208、device r125、固件 r6、libcamera r27、MM r8、工具箱 r62、ESP v153。使用共用更新器 r74 的 Nura 配置。整包和实机验收待完成。当前手机运行 Marathon。下文为历史 Nura 记录。见[回移与验收顺序](docs/MARATHON-BACKPORT.md)。
 
 ## r206 · Nura Final · Plasma Mobile / Phosh
 

@@ -1,6 +1,6 @@
 # 魅族 20 · Nura r207 源码候选 · 2027-01-01
 
-**仅完成本地源码和离线验证。** [r206 Final](../MANIFEST.md) 仍为公开版本。当前手机运行 Marathon，本轮未接入手机、切槽、刷写、推送或发布。r207、#208 和 ESP v153 是候选编号，尚无配套整包或实机功耗结果。
+**源码与离线验证通过，云构建只上传草稿。** [r206 Final](../MANIFEST.md) 仍为公开版本。当前手机运行 Marathon，本轮未接入手机、切槽、刷写或公开发布。r207、#208 和 ESP v153 是候选编号，尚无配套整包或实机功耗结果。
 
 ## 输入和取舍
 
@@ -12,25 +12,25 @@
 | 同一内核的功耗改动 | DSI PHY 时钟、NB7 拔线、DP AUX、UFS QREF 独立 L1E、PCIe OPP 刷新和寄存器访问保护、无效 PMCSR 过滤、重扫 ASPM、ath12k 站点省电与 50 ms 上限、蓝牙 RX 唤醒、IBS 和 GENI TX 门控。 | 保留 s2idle、WoW D0 和 Btrfs 模块。AOSD/CXSD、睡中拔线复位仍未解决。GT9916 双击只在屏幕熄灭的手势模式下处理，M68 未设导航阈值。 |
 | libcamera r27、固件 r6 | 加入镜头分段移动、GN5/OIS 共用供电延后、裁剪和数字增益。0079 是 0087 的前置，GN5 单独打开当前位置探测。AW8697 使用公开 RAM 库、限定波形、TRIG2 和驱动限幅。 | 首次进 1× 和 0.6× 切回仍可能有一次敲击，未证明 OIS 可用。保留反馈守护进程入口，未移入 Marathon 插件、应用权限或专属手势映射。无直驱。 |
 | pmaports `6d778d0f`，device r125 | 删除默认无认证 devshell、重复槽标记、noswr、GENI 全局开关及手绑链、声卡补绑、旧网络救援和 NM 空生成器。由 qbootctl-systemd 单独标记，BlueZ 加载 uinput/uhid。只读 DSP 挂载按 GPT 校验。 | 面向全新根。旧版 r206 不会自动关掉已运行的服务。保留 Nura 固定大小最小镜像依赖的扩容遮罩。旧 upgrade.sh 拒绝新内核和设备包。 |
-| 设备事件和用户会话 | 按 wiphy 注册启用 magic-packet，不再解开用户的睡眠屏蔽。主项用 nura.entry=0 限定 USB、IPA、UFS 策略。会话与后台 slice 出现时写入 15/50，保留 A510 限制。 | KWin 首次只认领一次 SensorProxy，Plasma 由自身依赖拉起最长约 30 秒的就绪等待。Phosh 不等该门槛。SSC 保留异步重试。 |
+| 设备事件和用户会话 | 按 wiphy 注册启用 magic-packet，不再解开用户的睡眠屏蔽。主项与目录槽用 nura.entry=0 或 2 限定 USB、IPA、UFS 策略。会话与后台 slice 出现时写入 15/50，保留 A510 限制。 | KWin 首次只认领一次 SensorProxy，Plasma 由自身依赖拉起最长约 30 秒的就绪等待。Phosh 不等该门槛。SSC 保留异步重试。 |
 | 音频与 GNSS | UCM 先写 SPK 9599、RCV 8626 标定及校验值，再接双路 DSP_TX1。声卡事件触发静音读回。QRTR DMS/LOC 订阅有界等待，XTRA 完成确认后才替换缓存。 | 保留 Nura PulseAudio、callaudiod、通话前保护检查和 81voltd。没有直通回退。右主扬声器损伤，不作音质结论。 |
 | ModemManager r8 和 device r125 | 保留原 GNSS 补丁，按主 GW 识别卡槽，限制 IPA QMAP 承载 MTU。rmtfs -s 启动基带，不叠加旧的 30 秒启动或中间版 IPA 等待。启动缺会话才补，插拔由 UIM 通知触发。WWAN 开、USIM 就绪且仍报 sim-missing 才联动重探 MM 与 81voltd。 | 单卡优先，双卡切换暂缓。数据交给 NM 按可用连接和 SIM 运营商选取，46002 用 cmnet，46015 用 cbnet，自动配置低优先级。原有手动配置另核。仅有效 Wi-Fi 上暂停数据承载检查并调整 DNS，门户或失联时恢复。重扫默认关闭。 |
-| 工具箱 `15b77bb`，包 r61 | 自检读取机内 PHY 实际 WoWLAN 设置，保持单入口与版本无关。宿主同步改为读回。 | r73 更新器的目录槽方案可移植，r61 尚未集成。未加入 Hub、Pilot 或 Shell 专用逻辑。 |
+| 工具箱 `71505d6`，包 r62 | 自检读取机内 PHY 实际 WoWLAN 设置，保持单入口与版本无关。宿主同步改为读回。 | 接入 r74 共用后端与 Kirigami 更新页。未加入 Hub、Pilot 或 Shell 专用逻辑。 |
 
-## 保数据更新器适配判断
+## 共用更新器与云构建
 
-复核 Marathon cab1bf932 的 `packaging/packages/meizu20-tools/{planner,boottrial,bootmenu}.py` 和 `scripts/meizu20-update/README.md`。sysa、sysb、trial 是同一根分区内的目录。initramfs 按启动项绑定系统目录，共享 /home、/etc、/var。单份 userdata 不妨碍使用。启动文件不变时原系统还可走离线差异替换。r206 → r207 更换内核，需验证目录槽路线。
+Nura pmaports `2ec6b0df` 固定 Marathon r74 `2104a62579e09149d6b87bb2464bacfcecbf5569` 六个原始文件，逐字节对照通过。以 nura 配置打包，不能在运行时切换发行版。Nura 工具箱 r62 只开放同桌面的目录槽升级。独立授权检查和安装，工具箱随系统一起交付。旧 Marathon 的固定布局只用于其历史恢复。两边不互装 APK。
 
-1. 复用预检缓存、中断清理、备份、菜单轮换和回退校验。先适配 Nura 镜像格式、发行标识、两种桌面及设备包名，拒绝混配 Marathon 镜像。
-2. 在离线副本核对 Mu、100 MiB recovery_a 空间、nura/boot.conf、nura.boot 与 nura.entry、根 UUID 和 initramfs 挂载点。保留救援项，检查新系统启动参数与功耗服务条件一致。
-3. 独立验证 r124 → r125 的维护脚本、共享 /etc 和服务链接迁移，尤其不能遗留 devshell。Marathon r48 → r64 允许清单不适用。验证中断、连续升级、回退及个人数据边界后再安排实机。当前不支持直接使用原版更新器。
+- r207 是首个写入 /usr/lib/nura-release 的候选。r206 和 Marathon 都不能通过改名保数据切换过来。首次使用需完整备份、安装和授权。共享 /etc、/home、/var 的变化不随回退撤销。见[升级说明](UPGRADE.md)。
+- 对同一提交重跑策略、共享服务、中断、缓存、取消重试及备用槽验证。v151 ESP 普通文件五轮 sysa、sysb、trial、sysa、sysb，第一和第四轮回退及模拟中断恢复与原件逐字节一致。两桌面合成 ext4 与实际 Mu、ESP 副本完成 ZIP 演练。拒绝混桌面、错误机型包、异常 DTB 与错误 UUID。工具箱新增 C++ 控制器经 Qt 6 moc 和语法检查，页面用模拟 Kirigami 容器无屏加载，未做实机认证、写入或升级。
+- [构建管线](PIPELINE.md) 只上传共享 Mu、ESP 和两个桌面根的四个 ZIP 及 SHA256SUMS。云端新根还须通过 APK 元数据、服务清单、完整后端、启动参数、模块和双桌面配对检查。首次全量验收和今后跨版本实机升级分开记录。
 
 ## 离线证据
 
 - 六个 APKBUILD 输入 SHA-512 核对通过。按 Nura 顺序在干净归档上以零模糊匹配应用补丁。标准 DTB 和 28 个驱动目标文件编译通过。用 `script/check-meizu20-dtb.sh` 核对 I2C8、六条必要 GENI 总线及三处供电引用。宿主缺 Rust 绑定生成工具，局部编译没有覆盖 Rust Binder。正式配方仍强制检查 Binder、GENI 和 Btrfs。
 - MM 与 libcamera 在各自缓存源码上完整应用补丁。已用 Alpine aarch64 的 libqmi、libqrtr、glib、musl 交叉编译并链接 GNSS 和通话空闲助手。设备包在隔离目录展开了安装步骤，未执行 pmbootstrap 的 devicepkg 公共生成步骤。三份新增 udev 规则通过 `udevadm verify`。
-- 运行 `script/test-backport.sh`。38 项 Nura 测试、11 项工具箱测试及启动、音频、DSP 三组脚本通过。包含合成 ext4 正反例、通话保护拒绝、SIM 插拔、门户和 DNS 回退、定位订阅及功耗采样。测试需要本地已授权的语音图输入。无真实混音器或调制解调器访问。
-- 未构建完整 APK、rootfs、ESP，未执行硬件验收。首次正式构建前按[管线](PIPELINE.md)在独占工作目录核对六件输入、包版本、主项和救援项。未推送的提交无法由云端直接拉取。
+- 运行 `script/test-backport.sh`。38 项 Nura 测试、11 项工具箱测试及启动、音频、DSP、分发四组脚本通过。包含合成 ext4 正反例、通话保护拒绝、SIM 插拔、门户和 DNS 回退、定位订阅及功耗采样。测试需要本地已授权的语音图输入。无真实混音器或调制解调器访问。
+- 未构建完整 APK、rootfs、ESP，未执行硬件验收。首次正式构建前按[管线](PIPELINE.md)在独占工作目录核对六件输入、包版本、主项和救援项。云端通过 Nura 包源读取共用后端快照，无需检出 Marathon 开发分支。
 
 ## 下一次有授权的 Nura 设备窗口
 

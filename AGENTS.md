@@ -4,7 +4,7 @@
 
 ## 开工与现态 · 2027-01-01
 
-**先读[本轮接续卡](docs/MARATHON-BACKPORT.md)**。当前手机运行 Marathon，不操作。Nura r207 / v153 仅为本地源码候选，未整包构建、上机或发布。
+**先读[本轮接续卡](docs/MARATHON-BACKPORT.md)**。当前手机运行 Marathon，不操作。Nura r207 / v153 为云构建候选，工具箱 r62 接入共用更新器 r74。未完成整包验收、上机或发布。
 
 下列为 r206 历史记录。原实机 Plasma r206 #207 / v151 / device r124 / 工具箱 r60。从 r203 原根升级，触控 AVDD 已改 L9B，RTC 挂睡前后实测通过。r204 挂睡两次通过，r205 已移回原厂 ramoops 地址，cold 留存未通过。临时 warm 请求后黑屏，已恢复 cold，勿重试或设为默认。虚拟机路线已放弃，VMID 回收未确认，勿重复申请。r206 已作为 Nura Final 发布，后续开发转 Marathon。
 

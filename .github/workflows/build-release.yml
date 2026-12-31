@@ -114,7 +114,7 @@ jobs:
           source config.sh
           test "$(git -C "$PIN_LINUX_DIR" rev-parse HEAD)" = "$PIN_LINUX_COMMIT"
           test "$(git -C "$PIN_PMAPORTS" rev-parse HEAD)" = "$PIN_PMAPORTS_COMMIT"
-          test "$(git -C "$PIN_MEIZU20_TOOLS_DIR" rev-parse HEAD)" = 15b77bbb9a2830a5128dad906a1e90d1a5d3a0d8
+          test "$(git -C "$PIN_MEIZU20_TOOLS_DIR" rev-parse HEAD)" = 71505d6777b4bfa8b47b83a0bd90d83339103b81
 
       - name: pmbootstrap work dir seed（跳过交互 init）
         timeout-minutes: 5
@@ -191,12 +191,8 @@ jobs:
         run: |
           set -euo pipefail
           source config.sh
-          mkdir staging
-          cp artifacts/mu-r200-1ad82a74.img r200-inputs.tar.gz staging/
-          cp "$PIN_PMAPORTS/device/downstream/$PKG_FIRMWARE/$PKG_FIRMWARE.tar.gz" staging/
           revision=$(sed -n 's/^pkgrel=\([0-9]*\)$/\1/p' "$PIN_PMAPORTS/device/downstream/$PKG_LINUX/APKBUILD")
           test "$revision" = "$CANDIDATE_KERNEL_REL"
-          cp "$APK_DIR/$PKG_LINUX-$PKGVER-r$revision.apk" staging/
           v="$CANDIDATE_ESP_REL"
           export NURA_ROOT_UUID
           NURA_ROOT_UUID=$(cat /proc/sys/kernel/random/uuid)
@@ -215,14 +211,11 @@ jobs:
             else
               script/verify.sh
             fi
-            mv "artifacts/meizu-meizu20-r$revision-$ui.img.gz" staging/
-            rm "$NURA_ROOTFS_IMG"
           done
-          mv "$NURA_CANDIDATE_ESP" staging/
-          cd staging
-          gzip -t ./*.gz
-          sha256sum -- *.gz *.apk *.img > SHA256SUMS
-          sha256sum -c SHA256SUMS
+          base="meizu20-nura-$(TZ=Asia/Shanghai date +%Y%m%d)-$(git rev-parse --short=12 HEAD)"
+          script/package-nura.py staging "$base" "$NURA_MU_READBACK" "$NURA_CANDIDATE_ESP" \
+            --plasma-mobile artifacts/meizu-meizu20-plasma-mobile-local.img \
+            --phosh artifacts/meizu-meizu20-phosh-local.img
 
       - name: Record build diagnostics on failure
         if: failure()
@@ -237,7 +230,8 @@ jobs:
           tag="r$CANDIDATE_KERNEL_REL"
           cd staging
           gh release view "$tag" --json isDraft --jq '.isDraft' | grep -Fx true
-          gh release upload "$tag" ./* --clobber
+          test "$(gh release view "$tag" --json assets --jq '.assets | length')" = 0
+          gh release upload "$tag" ./*.zip ./SHA256SUMS
           gh release view "$tag" --json assets --jq '.assets[] | [.name, .size, .digest] | @tsv' > "$RUNNER_TEMP/assets.tsv"
           python3 - "$RUNNER_TEMP/assets.tsv" <<'PY'
           from pathlib import Path

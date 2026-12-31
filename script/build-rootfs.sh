@@ -5,10 +5,9 @@
 #   NURA_UI=phosh   可选桌面环境（默认 plasma-mobile；phosh=pmOS 官方包集，
 #                   2026-10-09 构建上机验证；换 UI 构建前脚本会要求 chroot 已
 #                   zap——见下方检查）
-#   NURA_NO_RELEASE=1  跳过 Release 件固化（本地实验件）
 #
 # 产物 = .pmbootstrap/chroot_native/home/pmos/rootfs/meizu-meizu20.img
-#        非 plasma UI 另存 artifacts/meizu-meizu20-<ui>-local.img（本地刷写件）
+#        按桌面另存 artifacts/meizu-meizu20-<ui>-local.img（本地刷写件）
 set -euo pipefail
 . "$(dirname "$0")/../config.sh"
 nura_precheck
@@ -20,7 +19,6 @@ if [ -z "${NURA_INSIDE_UNIT:-}" ]; then
 	exec systemd-run --user --collect --quiet \
 		--unit="pmx-nura-$(basename "$0" .sh)-$(date +%H%M%S)" \
 		--setenv=NURA_INSIDE_UNIT=1 --setenv=NURA_WORK="$NURA_WORK" \
-		--setenv=NURA_NO_RELEASE="${NURA_NO_RELEASE:-}" \
 		--setenv=NURA_UI="$NURA_UI" \
 		--working-directory="$NURA_ROOT" bash "$0" "$@"
 fi
@@ -45,7 +43,7 @@ OUT="$PMB_WORK/chroot_native/home/pmos/rootfs/meizu-meizu20.img"
 "$NURA_ROOT/script/check-rootfs-services.sh" "$OUT"
 # Use installed versions from this image, independent of stale APKs in the cache.
 DB=$(mktemp)
-trap 'rm -f "$DB"' EXIT
+trap 'rm -f "$DB" "$DB.release"' EXIT
 debugfs -R "cat /lib/apk/db/installed" "$OUT" 2>/dev/null > "$DB"
 REL_TAG=$(python3 - "$DB" "$PIN_PMAPORTS" "$NURA_UI" <<'PYEOF'
 from pathlib import Path
@@ -62,7 +60,7 @@ expected = {
     "hexagonrpcd": "0.4.0-r8",
     "libcamera": "999990.8.0_git20261118-r27",
     "libcamera-ipa": "999990.8.0_git20261118-r27",
-    "meizu20-tools": "0.2.0-r61",
+    "meizu20-tools": "0.2.0-r62",
     "libfprint": "1.94.9-r111",
     "81voltd": "1.2.0-r2",
     "callaudiod": "0.1.99-r2",
@@ -99,23 +97,11 @@ echo "          四件套/rmtfs drop-in/uim 补丁/discover-backend 重装清单
 # ---- 本地刷写件（裸镜像另存带 UI 后缀一份，便于免解压直刷；多 UI 并存不混）----
 LOCAL_IMG="$NURA_ROOT/artifacts/meizu-meizu20-$NURA_UI-local.img"
 cp "$OUT" "$LOCAL_IMG"
+chmod u+w "$LOCAL_IMG"
+# Keep the distribution marker outside os-release and independent of the boot UUID.
+[[ "$REL_TAG" =~ ^r[0-9]{1,8}$ ]] || nura_die "无效的系统版本"
+printf 'NURA_M2381=%08d\nDESKTOP=%s\n' "${REL_TAG#r}" "$NURA_UI" > "$DB.release"
+debugfs -w -R "write $DB.release /usr/lib/nura-release" "$LOCAL_IMG"
+debugfs -R 'cat /usr/lib/nura-release' "$LOCAL_IMG" | cmp - "$DB.release"
+"$NURA_ROOT/script/check-nura-image.py" "$LOCAL_IMG" "$PIN_PMAPORTS/device/downstream/meizu20-tools" "$NURA_UI" "${REL_TAG#r}"
 echo "[✓] 本地刷写件: $LOCAL_IMG（$(du -h "$LOCAL_IMG" | cut -f1)）"
-
-# ---- Release 件固化：gz（<2GiB = GitHub Release 单件上限）+ SHA256SUMS 行刷新 ----
-# 2026-10-12 用户拍板「以后专注 phosh」：固化条件改为 NURA_NO_RELEASE 开关（UI 无关，
-# phosh 默认进发布面；原「非 plasma 自动跳过」逻辑作废）。NURA_NO_RELEASE=1 跳过。
-if [ -n "${NURA_NO_RELEASE:-}" ]; then
-	echo "[i] NURA_NO_RELEASE=1：跳过 Release 件固化（仅本地产物 $OUT）"
-	exit 0
-fi
-REL_DIR="$NURA_ROOT/artifacts"
-OUT_GZ="$REL_DIR/meizu-meizu20-$REL_TAG-$NURA_UI.img.gz"   # r86 起件名带 UI 后缀（r84 及以前无后缀）
-gzip -c "$OUT" > "$OUT_GZ"
-SZ="$(stat -c%s "$OUT_GZ")"
-[ "$SZ" -lt 2147483648 ] || nura_die "$OUT_GZ = $SZ 字节 ≥ 2GiB（GitHub Release 单件上限，需 sparse/分卷再议）"
-SUMS="$REL_DIR/SHA256SUMS"
-touch "$SUMS"
-grep -vF "  $(basename "$OUT_GZ")" "$SUMS" > "$SUMS.tmp" || true
-( cd "$REL_DIR" && sha256sum "$(basename "$OUT_GZ")" ) >> "$SUMS.tmp"
-mv "$SUMS.tmp" "$SUMS"
-echo "[✓] Release 件: $OUT_GZ（$(du -h "$OUT_GZ" | cut -f1)）+ SHA256SUMS 已刷新"

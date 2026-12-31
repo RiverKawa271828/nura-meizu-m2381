@@ -85,7 +85,7 @@ targets=(
 	libcamera-999990.8.0_git20261118-r27
 	libfprint-1.94.9-r111
 	81voltd-1.2.0-r2
-	meizu20-tools-0.2.0-r61
+	meizu20-tools-0.2.0-r62
 	callaudiod-0.1.99-r2
 	neardevil-0_git20261227-r0
 	gst-iris-meizu20-1.28.10-r0

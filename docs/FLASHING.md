@@ -4,6 +4,12 @@
 
 仅适用于 m2381。**解锁和重装可能造成永久数据丢失，写错分区可能导致设备无法启动。** 先备份并保留同一发布的完整文件。需要保留数据时先读[升级限制](UPGRADE.md)。
 
+## r207 候选与后续 ZIP
+
+选同一前缀的 `.mu.img.zip`、`.esp.img.zip` 和一个桌面的 `.plasma-mobile.root.ext4.zst.zip` 或 `.phosh.root.ext4.zst.zip`，再取 SHA256SUMS。只在干净目录中操作。核对三条校验均为 OK 后，解开各 ZIP，再用 `zstd -d` 解开根镜像。Mu 对应 boot_b，ESP 对应 recovery_a，裸 .root.ext4 对应 userdata。不要把 ZIP 或压缩流直接写入分区。下方 r206 的旧文件名和 gzip 命令仅适用于旧版。
+
+**Marathon 与 Nura 之间不支持保数据切换。** 首次安装 Nura 需完整备份。重装 userdata 会清除当前系统、目录槽和个人数据。用更新器时保留三个原始 ZIP，不执行解压和刷写步骤。
+
 ## 0. 选择镜像
 
 从[发布页](https://github.com/RiverKawa271828/nura-meizu-m2381/releases)选择同一轮次的 Mu、共用 ESP、任选一份根镜像和 SHA256SUMS。下表列出 r206 命名。旧版文件名以对应发布页为准。页面未列出 r206 时，请使用对应标签下的教程，勿直接执行下方示例。
