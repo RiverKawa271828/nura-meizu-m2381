@@ -8,6 +8,10 @@
 
 r206 为 Nura 收官版，后续开发转 Marathon。按 r184 的发布形式共用 Mu 1ad82a74 和 ESP v152，Plasma Mobile、Phosh 各一份根。双桌面配对校验通过，[发布页](https://github.com/RiverKawa271828/nura-meizu-m2381/releases/tag/r206)含 8 个附件。不得拿现机 v151 替代。
 
+## 后续评估 · 2026-12-31
+
+[Marathon 固定源码对照与验证顺序](MARATHON-BACKPORT.md)已记录。仅供后续立项，r206 Final 不变，未授权操作 Marathon 实机。
+
 ## pstore · 本轮停点
 
 - **写入与留存**。r206 单条 2 级日志写入前后 console 签名有效，start 和 size 均从 0 增至 42，未读正文。一次同布局正常 cold 重启未经过 fastboot，约 25 ms 时八个旧签名全零。标记仅在上轮 journal，归档因空目录跳过。不要重复同一测试。panic 留存、睡中复位原因和 DDR 丢失阶段仍未确定。
