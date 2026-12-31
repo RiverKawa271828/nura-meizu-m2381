@@ -8,9 +8,9 @@
 
 r206 为 Nura 收官版，后续开发转 Marathon。按 r184 的发布形式共用 Mu 1ad82a74 和 ESP v152，Plasma Mobile、Phosh 各一份根。双桌面配对校验通过，[发布页](https://github.com/RiverKawa271828/nura-meizu-m2381/releases/tag/r206)含 8 个附件。不得拿现机 v151 替代。
 
-## 后续评估 · 2026-12-31
+## 后续首要任务 · 联网灭屏功耗 · 2026-12-31
 
-[Marathon 固定源码对照与验证顺序](MARATHON-BACKPORT.md)已记录。仅供后续立项，r206 Final 不变，未授权操作 Marathon 实机。
+先按[功耗移植顺序](MARATHON-BACKPORT.md)对照 r206，优先验证内核改动，固定桌面和用户态。蜂窝待机策略单独计量，相机、触感与更新器后排。仅供后续立项，r206 Final 不变，未授权操作 Marathon 实机。
 
 ## pstore · 本轮停点
 
