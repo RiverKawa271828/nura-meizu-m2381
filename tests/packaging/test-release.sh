@@ -22,6 +22,7 @@ mcopy -i esp boot.conf ::/nura/
 gzip -1c esp > esp.gz
 # Patch only the local fixture pin, leaving the production Mu check intact.
 printf 'ANDROID!fixture' > mu
+touch -d @0 mu
 sed "s/^MU_SHA = .*/MU_SHA = '$(sha256sum mu | cut -d' ' -f1)'/" "$root/script/package-nura.py" > fixture.py
 python3 fixture.py out "$base" mu esp.gz --plasma-mobile plasma-mobile --phosh phosh >/dev/null
 test "$(find out -type f | wc -l)" = 5

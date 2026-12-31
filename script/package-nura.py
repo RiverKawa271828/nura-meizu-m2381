@@ -20,7 +20,8 @@ def digest(path):
 
 def pack(directory, name, source):
     path = directory / (name + '.zip')
-    with zipfile.ZipFile(path, 'x', zipfile.ZIP_STORED) as archive:
+    # The pinned Mu from r200-inputs may carry a Unix epoch mtime.
+    with zipfile.ZipFile(path, 'x', zipfile.ZIP_STORED, strict_timestamps=False) as archive:
         archive.write(source, name)
     if path.stat().st_size >= 2**31:
         raise ValueError(f'GitHub Release size limit: {name}')

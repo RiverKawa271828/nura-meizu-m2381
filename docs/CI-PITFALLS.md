@@ -5,6 +5,10 @@
 > `48343888300` 六跑通关）补齐至五条。**r184 已发布上线（12-10）；后续发布轮开跑前
 > 先过一遍本清单。** 判 CI 类问题一律 pristine worktree + 索引 blob 模拟，勿信本地文件字节。
 
+## r207 ZIP 时间戳
+
+固定输入包解出的 Mu 可能带 Unix 纪元时间。ZIP 年份从 1980 年开始。写归档时关闭 strict_timestamps，只在 ZIP 内限制时间范围，保持原件及内容摘要不变。测试用 1970 年样本逐字节验解压结果。
+
 ## r207 固件依赖
 
 pmbootstrap 3.13.1 的 pmaports.get_with_path 用 pkgver 检查源码约束，单独的 1 无法满足 `firmware-meizu-meizu20>=1-r6`。先为 aarch64 构建固件，确认 APK 非空且本地 APKINDEX 有完整版本，再构建设备包。旧索引和空包必须阻断，回归测试见 `tests/packaging/test-firmware-order.sh`。
