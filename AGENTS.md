@@ -2,9 +2,11 @@
 
 本仓管理魅族 20 的构建、验证、刷写与文档。内核、Mu、pmaports、meizu20-tools 和 pmbootstrap 各自独立维护，路径见 [config.sh](config.sh)。在对应仓修改源码。
 
-## 开工与现态 · 2026-12-28
+## 开工与现态 · 2027-01-01
 
-**先读[本轮接续卡](docs/handoff-r206.md)**。实机 Plasma r206 #207 / v151 / device r124 / 工具箱 r60。从 r203 原根升级，触控 AVDD 已改 L9B，RTC 挂睡前后实测通过。r204 挂睡两次通过，r205 已移回原厂 ramoops 地址，cold 留存未通过。临时 warm 请求后黑屏，已恢复 cold，勿重试或设为默认。虚拟机路线已放弃，VMID 回收未确认，勿重复申请。r206 已作为 Nura Final 发布，后续开发转 Marathon。
+**先读[本轮接续卡](docs/MARATHON-BACKPORT.md)**。当前手机运行 Marathon，不操作。Nura r207 / v153 仅为本地源码候选，未整包构建、上机或发布。
+
+下列为 r206 历史记录。原实机 Plasma r206 #207 / v151 / device r124 / 工具箱 r60。从 r203 原根升级，触控 AVDD 已改 L9B，RTC 挂睡前后实测通过。r204 挂睡两次通过，r205 已移回原厂 ramoops 地址，cold 留存未通过。临时 warm 请求后黑屏，已恢复 cold，勿重试或设为默认。虚拟机路线已放弃，VMID 回收未确认，勿重复申请。r206 已作为 Nura Final 发布，后续开发转 Marathon。
 
 1. 先读私有 pmos_linux 仓 AGENTS.md 的交互、宿主和安全规则。记忆库已迁移，换环境时复核 MEMORY.md 至少 40 条，缺失时从旧库复制并保留底档，路径不入公开仓。
 2. 读 [MANIFEST](MANIFEST.md) 的镜像配对与实机记录、[技术债](docs/TECH-DEBT.md)。从本仓运行 `export NURA_WORK="$(dirname "$PWD")"` 和 `script/setup.sh`，检查各仓分支、工作树及 pmbootstrap 并发。保留已有改动，尤其不要整树提交 pmaports。

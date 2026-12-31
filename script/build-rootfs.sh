@@ -42,6 +42,7 @@ echo "[i] pmbootstrap install（ui=$NURA_UI / 密码 1234；~10-20 分钟）"
 
 OUT="$PMB_WORK/chroot_native/home/pmos/rootfs/meizu-meizu20.img"
 [ -e "$OUT" ] || nura_die "找不到 rootfs 产物: $OUT"
+"$NURA_ROOT/script/check-rootfs-services.sh" "$OUT"
 # Use installed versions from this image, independent of stale APKs in the cache.
 DB=$(mktemp)
 trap 'rm -f "$DB"' EXIT
@@ -59,13 +60,13 @@ if ui in ("plasma-mobile", "phosh"):
 expected = {
     "iio-sensor-proxy": "3.9-r8",
     "hexagonrpcd": "0.4.0-r8",
-    "libcamera": "999990.8.0_git20261118-r26",
-    "libcamera-ipa": "999990.8.0_git20261118-r26",
-    "meizu20-tools": "0.2.0-r60",
+    "libcamera": "999990.8.0_git20261118-r27",
+    "libcamera-ipa": "999990.8.0_git20261118-r27",
+    "meizu20-tools": "0.2.0-r61",
     "libfprint": "1.94.9-r111",
     "81voltd": "1.2.0-r2",
     "callaudiod": "0.1.99-r2",
-    "modemmanager": "1.25.95_git20261130-r6",
+    "modemmanager": "1.25.95_git20261130-r8",
 }
 for name in ("linux-meizu-meizu20", "device-meizu-meizu20", "firmware-meizu-meizu20"):
     recipe = (Path(sys.argv[2]) / "device/downstream" / name / "APKBUILD").read_text()
@@ -78,7 +79,7 @@ if "plasma-mobile" in packages:
 for name, version in expected.items():
     if packages.get(name) != version:
         sys.exit(f"{name}: {packages.get(name)} != {version}")
-for name in ("fprintd", "fprintd-systemd", "81voltd-systemd"):
+for name in ("fprintd", "fprintd-systemd", "81voltd-systemd", "qbootctl-systemd"):
     if name not in packages:
         sys.exit(f"Missing {name}")
 print(expected["linux-meizu-meizu20"].split("-")[-1])

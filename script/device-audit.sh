@@ -49,6 +49,10 @@ case "${1:-}" in
 	*) echo "用法: $0 [--candidate]" >&2; exit 2 ;;
 esac
 
+if (( REL_DEVICE_PKGREL >= 125 )) && [[ -z ${NURA_SSH_TARGET:-} ]]; then
+	nura_die "候选发行配置已移除 devshell，请先指定经认证的 NURA_SSH_TARGET"
+fi
+
 # ---- 1. 内核代际 ------------------------------------------------------
 u=$(dq 'uname -v' | grep -o '#[0-9]*' | head -1)
 [ "$u" = "$REL_KERNEL_VER" ] && ok "内核代际 uname -v" "$u" || bad "内核代际 uname -v" "got '$u', want $REL_KERNEL_VER"
@@ -132,11 +136,20 @@ c=$(echo "$n" | head -1); t=$(echo "$n" | tail -1)
 [ "$t" = "2" ] && ok "fw fast-switch txt" "spk+rcv" || bad "fw fast-switch txt" "got $t, want 2"
 
 # ---- 8. 服务面 -------------------------------------------------------
+if (( REL_DEVICE_PKGREL >= 125 )); then
+	if dq 'for phy in /sys/class/ieee80211/phy*; do case "$(readlink -f "$phy")" in */1c00000.pcie/*) LC_ALL=C iw phy "${phy##*/}" wowlan show;; esac; done' | grep -F 'wake up on magic packet' >/dev/null; then
+		ok "WoWLAN" "magic-packet"
+	else
+		bad "WoWLAN" "未读到机内无线网卡唤醒设置"
+	fi
+fi
 dead=""
-for u2 in ModemManager iio-sensor-proxy meizu-audio-route ringlight-sensor meizu-wowlan; do
+units=(ModemManager iio-sensor-proxy meizu-audio-route ringlight-sensor)
+if (( REL_DEVICE_PKGREL < 125 )); then units+=(meizu-wowlan); else units+=(meizu-sim-watch meizu-net-standby); fi
+for u2 in "${units[@]}"; do
 	[ "$(dq "systemctl is-active $u2" 4 | tail -1)" = "active" ] || dead="$dead $u2"
 done
-[ -z "$dead" ] && ok "关键服务 active" "MM/proxy/route/ringlight/wowlan" || bad "关键服务 active" "非 active:$dead"
+[ -z "$dead" ] && ok "关键服务 active" "MM/proxy/route/ringlight" || bad "关键服务 active" "非 active:$dead"
 nf=$(dq 'systemctl --failed --no-legend | wc -l' | tail -1)
 [ "$nf" = "0" ] && ok "failed 单元" "0" || bad "failed 单元" "count=$nf"
 pg=$(dq 'busctl get-property net.hadess.SensorProxy /net/hadess/SensorProxy net.hadess.SensorProxy HasProximity' 8 | tail -1)

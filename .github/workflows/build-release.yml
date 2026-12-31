@@ -58,7 +58,7 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y git python3 python3-venv curl mtools zip \
-            build-essential e2fsprogs zstd cpio
+            build-essential e2fsprogs zstd cpio device-tree-compiler
           # pmbootstrap 唯一正源 = gitlab.nura.eco（2026-12-09：postmarketOS 官方
           # 改名 Nura，旧域 postmarketos.org 仅靠重定向；无 GitHub 官方镜像、不在
           # PyPI、第三方镜像全过期——#7 定谳）。#4/#5 的挂死 = gitlab 坏窗口
@@ -114,7 +114,7 @@ jobs:
           source config.sh
           test "$(git -C "$PIN_LINUX_DIR" rev-parse HEAD)" = "$PIN_LINUX_COMMIT"
           test "$(git -C "$PIN_PMAPORTS" rev-parse HEAD)" = "$PIN_PMAPORTS_COMMIT"
-          test "$(git -C "$PIN_MEIZU20_TOOLS_DIR" rev-parse HEAD)" = d48ed5549de4e9a15bdaaeea6c8ed2193cc43bcb
+          test "$(git -C "$PIN_MEIZU20_TOOLS_DIR" rev-parse HEAD)" = 15b77bbb9a2830a5128dad906a1e90d1a5d3a0d8
 
       - name: pmbootstrap work dir seed（跳过交互 init）
         timeout-minutes: 5
@@ -194,8 +194,10 @@ jobs:
           mkdir staging
           cp artifacts/mu-r200-1ad82a74.img r200-inputs.tar.gz staging/
           cp "$PIN_PMAPORTS/device/downstream/$PKG_FIRMWARE/$PKG_FIRMWARE.tar.gz" staging/
-          cp "$APK_DIR/$PKG_LINUX-$PKGVER-r$REL_LINUX_PKGREL.apk" staging/
-          v=152
+          revision=$(sed -n 's/^pkgrel=\([0-9]*\)$/\1/p' "$PIN_PMAPORTS/device/downstream/$PKG_LINUX/APKBUILD")
+          test "$revision" = "$CANDIDATE_KERNEL_REL"
+          cp "$APK_DIR/$PKG_LINUX-$PKGVER-r$revision.apk" staging/
+          v="$CANDIDATE_ESP_REL"
           export NURA_ROOT_UUID
           NURA_ROOT_UUID=$(cat /proc/sys/kernel/random/uuid)
           test -n "$NURA_ROOT_UUID"
@@ -213,7 +215,7 @@ jobs:
             else
               script/verify.sh
             fi
-            mv "artifacts/meizu-meizu20-r$REL_LINUX_PKGREL-$ui.img.gz" staging/
+            mv "artifacts/meizu-meizu20-r$revision-$ui.img.gz" staging/
             rm "$NURA_ROOTFS_IMG"
           done
           mv "$NURA_CANDIDATE_ESP" staging/
@@ -232,7 +234,7 @@ jobs:
         run: |
           set -euo pipefail
           source config.sh
-          tag="r$REL_LINUX_PKGREL"
+          tag="r$CANDIDATE_KERNEL_REL"
           cd staging
           gh release view "$tag" --json isDraft --jq '.isDraft' | grep -Fx true
           gh release upload "$tag" ./* --clobber

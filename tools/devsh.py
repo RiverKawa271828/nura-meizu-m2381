@@ -4,6 +4,7 @@
 用法：
   devsh.py '<shell 命令>'                  # 单条命令（默认 172.16.42.1:23）
   devsh.py --port 22 --raw '<cmd>'         # 其它端口（22 需设备侧是 ssh，本工具不做 ssh 协议）
+  NURA_SSH_TARGET=user@host 使用已配置的密钥和已核对的主机密钥，不回退到 TCP 23。
   环境：DEVSHELL_IF 指定接口名（默认自动挑带 172.16.42.x 的接口）
 
 背景：宿主的策略路由把 172.16.42.1 指向 TUN 代理，普通 socket 打不到设备；
@@ -44,6 +45,14 @@ def main() -> int:
     a = ap.parse_args()
 
     iface = a.iface or pick_iface()
+    target = os.environ.get("NURA_SSH_TARGET")
+    if target:
+        # The caller provisions the authenticated account and known_hosts.
+        return subprocess.run(
+            ["ssh", "-B", iface, "-o", "BatchMode=yes", "-o", "StrictHostKeyChecking=yes",
+             "-o", "ConnectTimeout=6", "--", target, a.command],
+            timeout=a.wait + 6,
+        ).returncode
     s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
     s.setsockopt(socket.SOL_SOCKET, socket.SO_BINDTODEVICE, iface.encode())
     s.settimeout(a.wait + 6)

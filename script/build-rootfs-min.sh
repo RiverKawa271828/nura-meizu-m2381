@@ -8,8 +8,7 @@
 # 路线 = 官方最小（用户 2026-10-21 拍板「不拆来拆去」）：
 #   pmbootstrap ui=none（NURA_UI=none 经 wrapper 临时 cfg）+ --add
 #   python3/openssh/usb-moded(developer profile)。内核/设备/固件包自动取
-#   本地包仓现役（r91/r63/r3），包名版本由断言把关。devshell(:23 nc shell,
-#   device 包自带+preset 自启)、USB 网络(usb-signaller+unudhcpd@usb0,
+#   本地候选包，包名版本由断言把关。USB 网络(usb-signaller+unudhcpd@usb0,
 #   postmarketos-base 90-base.preset 使能 + developer profile 自选)、
 #   getty@tty1(systemd preset)全部走官方件。
 #
@@ -35,7 +34,8 @@ candidate_rel() {
 }
 KERNEL_REL=$(candidate_rel "$PKG_LINUX")
 DEVICE_REL=$(candidate_rel "$PKG_DEVICE")
-[[ "$KERNEL_REL" =~ ^[0-9]+$ && "$DEVICE_REL" =~ ^[0-9]+$ ]] || nura_die "候选版本无效"
+FW_REL=$(candidate_rel "$PKG_FIRMWARE")
+[[ "$KERNEL_REL" =~ ^[0-9]+$ && "$DEVICE_REL" =~ ^[0-9]+$ && "$FW_REL" =~ ^[0-9]+$ ]] || nura_die "候选版本无效"
 nura_precheck
 
 NURA_MIN_SIZE="${NURA_MIN_SIZE:-2G}"
@@ -108,7 +108,7 @@ MARKER="$(mktemp)"
 	echo "nura-min rootfs (special-purpose, FIXED-SIZE — never grows into userdata tail)"
 	echo "built: $(date +%F)"
 	echo "kernel: linux-meizu-meizu20 r${KERNEL_REL} (modules 7.4.0, expect uname: #$(($KERNEL_REL + 1))-meizu-meizu20)"
-	echo "device: device-meizu-meizu20 1-r${DEVICE_REL}   firmware: 1-r${REL_FW_PKGREL}"
+	echo "device: device-meizu-meizu20 1-r${DEVICE_REL}   firmware: 1-r${FW_REL}"
 	echo "image: ${NURA_MIN_SIZE} raw ext4, root=/dev/sda22, meizu-grow-rootfs MASKED"
 	echo "purpose: iOS userdata tail log ring co-existence (SWEETLOG @ partition tail, last 4MiB+4KiB)"
 } > "$MARKER"
@@ -143,7 +143,7 @@ fsck.ext4 -fn "$OUT" >/dev/null || nura_die "fsck 报错（见上）"
 # 4) 包版本钉 + 内容清单（installed db）
 DB="$(mktemp)"
 debugfs -R "cat /lib/apk/db/installed" "$OUT" 2>/dev/null > "$DB"
-python3 - "$DB" "$KERNEL_REL" "$DEVICE_REL" "$REL_FW_PKGREL" <<'PYEOF' || nura_die "包版本/内容断言失败（详见上）"
+python3 - "$DB" "$KERNEL_REL" "$DEVICE_REL" "$FW_REL" <<'PYEOF' || nura_die "包版本/内容断言失败（详见上）"
 import re, sys
 db = open(sys.argv[1]).read()
 rl, rd, rf = sys.argv[2:5]
@@ -170,13 +170,10 @@ sys.exit(1 if fails else 0)
 PYEOF
 rm -f "$DB"
 
-# 5) 关键文件在位：模块目录 / devshell(:23) / USB 栈 / 登录壳（ls -l 输出行尾=名字）
+# 5) 关键文件在位：模块目录 / 启动服务检查 / USB 栈 / 登录壳（ls -l 输出行尾=名字）
 debugfs -R "ls -l /usr/lib/modules" "$OUT" 2>/dev/null | grep -q ' 7\.4\.0$' \
 	|| nura_die "缺 /usr/lib/modules/7.4.0（与在跑内核 release 不符）"
-debugfs -R "ls -l /usr/lib/systemd/system" "$OUT" 2>/dev/null | grep -q ' devshell\.service$' \
-	|| nura_die "缺 devshell.service（:23 通道）"
-debugfs -R "ls -l /etc/systemd/system/multi-user.target.wants" "$OUT" 2>/dev/null | grep -q ' devshell\.service$' \
-	|| nura_die "devshell 未被 preset 自启"
+"$NURA_ROOT/script/check-rootfs-services.sh" "$OUT"
 debugfs -R "cat /usr/lib/usb-signaller/usb-signaller.toml" "$OUT" 2>/dev/null | grep -q 'developer_mode' \
 	|| nura_die "缺 developer profile（usb 默认 profile 非 developer_mode）"
 debugfs -R "ls -l /etc/systemd/system/multi-user.target.wants" "$OUT" 2>/dev/null | grep -q 'unudhcpd@usb0\.service$' \
@@ -188,7 +185,7 @@ debugfs -R "ls -l /usr/bin" "$OUT" 2>/dev/null | grep -qE ' nmcli($| ->)' \
 debugfs -R "ls -l /etc/systemd/system/multi-user.target.wants" "$OUT" 2>/dev/null | grep -q ' NetworkManager\.service$' \
 	|| nura_die "NetworkManager 未自启（developer-mode 需 NM 在跑才能配 172.16.42.1）"
 
-echo "[✓] 断言全绿：定长 $NURA_MIN_SIZE / fstab 净 / grow 已 mask / 模块 7.4.0 / devshell:23 / USB 栈 developer / python3"
+echo "[✓] 断言全绿：定长 $NURA_MIN_SIZE / fstab 净 / grow 已 mask / 模块 7.4.0 / 无 devshell / USB 栈 developer / python3"
 
 # ---------- 出件 ----------
 REL_TAG="r${KERNEL_REL}"

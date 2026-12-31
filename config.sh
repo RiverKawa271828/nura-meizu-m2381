@@ -40,7 +40,7 @@ PIN_MEIZU20_TOOLS_GIT="https://github.com/RiverKawa271828/meizu20-tools"     # �
 PIN_RELEASE_BASE="https://github.com/RiverKawa271828/nura-meizu-m2381/releases/download/r184"  # 固件种子来源，发布信息见 Releases
 
 # ---- 包身份 ----
-PIN_PMAPORTS_COMMIT="cf83e499ff71db97af49b727ceb08e9f4961df4f"
+PIN_PMAPORTS_COMMIT="6d778d0f2285323671ac3a915c43b32300fb0ef3"
 PKGVER="7.4"
 PIN_LINUX_COMMIT="30810e1efcec25f80f8ca4b734e1d24c53c22be8"
 PKG_LINUX="linux-meizu-meizu20"
@@ -48,7 +48,11 @@ PKG_DEVICE="device-meizu-meizu20"
 PKG_FIRMWARE="firmware-meizu-meizu20"
 APK_DIR="${NURA_APK_DIR:-$PMB_WORK/packages/edge/aarch64}"   # 随 PMB_WORK 推导（CI 重定向 /mnt 时自动跟随）
 
-# ---- 本轮在机配对。v151 只配原 Plasma 根升级 r206 后的模块和启动文件。----
+# Local build candidate. The published r206 inputs and installed pair stay pinned.
+CANDIDATE_KERNEL_REL="207"
+CANDIDATE_ESP_REL="153"
+
+# ---- 历史 Nura 实机配对。v151 只配原 Plasma 根升级 r206 后的模块和启动文件。----
 REL_LINUX_PKGREL="206"
 REL_DEVICE_PKGREL="124"
 REL_FW_PKGREL="5"

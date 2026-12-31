@@ -71,6 +71,19 @@ if [ "$SKIP_ESP" = 0 ]; then
 	[ -e "$ESPIMG" ] || die "ESP 镜像不存在: $ESPIMG（--esp 指定）"
 fi
 
+# The legacy transaction depends on TCP 23 across reboot and cannot update
+# the UCM, modem, firmware and kernel package set atomically.
+for f in "${APKS[@]}"; do
+	case "${f##*/}" in
+		"$PKG_DEVICE"-*-r*.apk|"$PKG_LINUX"-*-r*.apk)
+			rev=${f##*-r}; rev=${rev%.apk}
+			limit=125
+			[[ ${f##*/} == "$PKG_LINUX"-* ]] && limit=207
+			[[ $rev =~ ^[0-9]+$ ]] && (( 10#$rev < limit )) || die "新候选不支持旧版双腿升级"
+			;;
+	esac
+done
+
 # 期望 uname：linux apk 文件名里的 rNN → #(NN+1)
 EXPECT_UNAME=""
 for f in "${APKS[@]:-}"; do

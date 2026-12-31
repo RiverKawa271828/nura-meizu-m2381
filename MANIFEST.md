@@ -2,6 +2,10 @@
 
 [下载与 SHA256SUMS](https://github.com/RiverKawa271828/nura-meizu-m2381/releases) · [构建管线](docs/PIPELINE.md) · [刷机与读回](docs/FLASHING.md)
 
+## r207 · 本地源码候选 · 2027-01-01
+
+内核基线 30810e1e，pmaports 6d778d0f，工具箱 15b77bb。计划 Linux r207 #208、device r125、固件 r6、libcamera r27、MM r8、工具箱 r61、ESP v153。尚未整包构建或上机。当前手机运行 Marathon。下文为历史 Nura 记录。见[回移与验收顺序](docs/MARATHON-BACKPORT.md)。
+
 ## r206 · Nura Final · Plasma Mobile / Phosh
 
 Linux 7.4-r206 #207、device r124、固件 r5、工具箱 r60。共用 `mu-r200-1ad82a74.img` 和 `esp-recovery-v152.img.gz`，userdata 从 `meizu-meizu20-r206-plasma-mobile.img.gz` 和 `meizu-meizu20-r206-phosh.img.gz` 中选一份。两份根使用同一轮 UUID。两套云端配对校验均通过，下载后按发布页 SHA256SUMS 核验。下方现机原根升级与实验 Mu 不代表云端整包验收。
@@ -12,7 +16,7 @@ Linux 7.4-r206 #207、device r124、固件 r5、工具箱 r60。共用 `mu-r200-
 
 原 Plasma r206 #207 / v151 / device r124 / 工具箱 r60。仅更新 boot_b 至实验件 `mu-r206-bb74ea24.img`，1,110,016 字节，SHA-256 `bb74ea24c636eadce1629f2ed7a3402892481595895be130719b975e7957b8fb`。Mu 本地分支 `codex/m2381-gunyah` 提交 `d59639a2`。救援树摘要不变，直接回退件为下方 e168d065。未纳入云端输入。
 
-活动槽 b。刷前核对原件，刷后 boot_b 按长度读回匹配，recovery_a 全分区仍为 v151。原 UFS 根正常，主项 `gh:dt=0 tbl=1`。Linux 临时模块解析 EFI 表成功，旧版 API v1，单次 GET_STATUS 匹配回包，宿主 VM 状态 3。CSPL 保护运行后候选审计 30/30。同次启动另测受限 VM 管理模块，创建、复制及最后关闭 VM 句柄通过。两模块均已卸载，未保留设备节点，该阶段未申请固件 VMID 或运行客户机。未复测救援启动、触控和挂睡。见[接续卡](docs/handoff-r206.md)。
+活动槽 b。刷前核对原件，刷后 boot_b 按长度读回匹配，recovery_a 全分区仍为 v151。原 UFS 根正常，主项 `gh:dt=0 tbl=1`。Linux 临时模块解析 EFI 表成功，旧版 API v1，单次 GET_STATUS 匹配回包，宿主 VM 状态 3。CSPL 保护运行后候选审计 30/30。同次启动另测受限 VM 管理模块，创建、复制及最后关闭 VM 句柄通过。两模块均已卸载，未保留设备节点，该阶段未申请固件 VMID 或运行客户机。未复测救援启动、触控和挂睡。见[接续卡](docs/archive/handoff-r206.md)。
 
 同次启动后续只测一次动态 VMID。申请成功，立即释放收到匹配错误回包 0xffffffff，回收未确认。未配置内存或启动客户机，临时模块未驻留，系统仍运行。未再刷写。上述 30/30 为本次申请前的结果。后续只读比对 hyp_b 与备份一致，内嵌 RM 对宿主 DEALLOC 和 RESET 均返回未处理。RESET 仅离线核对，未向实机发送。
 
@@ -20,7 +24,7 @@ Linux 7.4-r206 #207、device r124、固件 r5、工具箱 r60。共用 `mu-r200-
 
 原 Plasma r206 #207 / v151 / device r124 / 工具箱 r60。仅更新 boot_b 至本地实验件 `mu-r206-e168d065.img`，1,110,016 字节，SHA-256 `e168d065e1e9c074469e9f25066e9539f828d4d6aa13c272a53886b4f887bf2c`。Mu 实验分支 `codex/m2381-gunyah` 提交 `935dbe6a`，构建另用已验救援树。直接回退件为下方 fffc760b，保留 1ad82a74。未更新云端输入。
 
-活动槽 b，刷前核对原 Mu 与 ESP。刷后按镜像长度读回匹配，recovery_a 全分区仍匹配 v151，原 UFS 根和主项正常。NuraBootDiag 主项返回 `gh:dt=0`，仅确认 Mu 取得当次 RM 描述。系统 running，Plasma 活跃，音频路由自动重试后候选审计 30/30。未重验触控、挂睡或救援项启动。见[接续卡](docs/handoff-r206.md)。
+活动槽 b，刷前核对原 Mu 与 ESP。刷后按镜像长度读回匹配，recovery_a 全分区仍匹配 v151，原 UFS 根和主项正常。NuraBootDiag 主项返回 `gh:dt=0`，仅确认 Mu 取得当次 RM 描述。系统 running，Plasma 活跃，音频路由自动重试后候选审计 30/30。未重验触控、挂睡或救援项启动。见[接续卡](docs/archive/handoff-r206.md)。
 
 ## r206 · Mu 跳过 SD 初始化（2026-12-28）
 
@@ -37,7 +41,7 @@ Plasma Mobile #207，device r124、固件 r5、工具箱 r60。内核 `30810e1ef
 | linux-meizu-meizu20-7.4-r206.apk | `f245d5706c063e96bdddf1c4385802adbc3637cf16ac82e7c0e6986b4bee3e28` |
 | esp-recovery-v151.img（解压后） | `3746be60f5332d1197328949015919277ff62a61cb9bc74f2acc0e71ae1a0ac8` |
 
-RTC 挂睡约 35 秒，前后 PMIC 均为 L9B 开、L14B 关，用户确认解锁、滑动、双指操作正常。Wi-Fi 回连，候选审计 30/30。见[接续卡](docs/handoff-r206.md)和[板级对照](docs/DTB-M2381-AUDIT.md)。
+RTC 挂睡约 35 秒，前后 PMIC 均为 L9B 开、L14B 关，用户确认解锁、滑动、双指操作正常。Wi-Fi 回连，候选审计 30/30。见[接续卡](docs/archive/handoff-r206.md)和[板级对照](docs/DTB-M2381-AUDIT.md)。
 
 ## r205 · 原根升级（2026-12-28）
 
@@ -77,7 +81,7 @@ Plasma Mobile #204、device r124、固件 r5、ESP v144，原根单升工具箱�
 
 Plasma Mobile，Linux 7.4-r203 #204，device r124，固件 r5，ESP v144。三件套校验通过，保留同版 Mu，写入 recovery_a 与 userdata。Mu 按镜像长度和 ESP 按裸镜像长度读回均匹配。主项 nura.entry=0 加载外置 DTB，启动参数和已挂载根 UUID 均与新镜像一致，根分区已扩容。
 
-首启审计 30/30，失败单元 0。KWin、Plasma、81voltd 在役，IMS 与蜂窝数据已连接。向导和锁屏哈希符合预期，Iris 与 NearDevil 插件归属正确，挂睡服务使用正式配置。交互项目见[复验清单](docs/handoff-r206.md)，下方历史结果单独保留。
+首启审计 30/30，失败单元 0。KWin、Plasma、81voltd 在役，IMS 与蜂窝数据已连接。向导和锁屏哈希符合预期，Iris 与 NearDevil 插件归属正确，挂睡服务使用正式配置。交互项目见[复验清单](docs/archive/handoff-r206.md)，下方历史结果单独保留。
 
 ## r203 原地升级（2026-12-28）
 

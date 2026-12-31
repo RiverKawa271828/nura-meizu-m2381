@@ -81,11 +81,11 @@ fi
 # Explicit target arch avoids the native queue for arch=all recipes.
 # Match the complete version so a stale local APK cannot skip the new build.
 targets=(
-	modemmanager-1.25.95_git20261130-r6
-	libcamera-999990.8.0_git20261118-r26
+	modemmanager-1.25.95_git20261130-r8
+	libcamera-999990.8.0_git20261118-r27
 	libfprint-1.94.9-r111
 	81voltd-1.2.0-r2
-	meizu20-tools-0.2.0-r60
+	meizu20-tools-0.2.0-r61
 	callaudiod-0.1.99-r2
 	neardevil-0_git20261227-r0
 	gst-iris-meizu20-1.28.10-r0

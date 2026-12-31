@@ -1,5 +1,7 @@
 # 构建与验收
 
+> [r207 候选](MARATHON-BACKPORT.md) 已在包源升版。先跑 `script/test-backport.sh`，安装提供 fdtget 的 device-tree-compiler。首次构建直接运行 `script/build-kernel.sh`，不要重复 --bump。全新根配套 ESP v153。云端需先能取得本地固定提交。下文的 v152 对应 r206。
+
 Linux 7.4 起，先生成根镜像，再制作与它配套的 ESP。r206 云构建按 r184 的交付方式提供一个 ESP 和两个可选桌面。每次构建生成一个新 UUID，临时 pmbootstrap 补丁只在格式化 pmOS_root 镜像时传入该 UUID。Plasma Mobile 和 Phosh 在两次 zap 后分别构建，核对各自的 fstab 和桌面包。由 Plasma 根制作 v152，Phosh 根也必须通过同一 ESP 的完整校验。两份镜像只能择一安装。本地独立构建仍须单独配对。
 
 ## 依赖与输入

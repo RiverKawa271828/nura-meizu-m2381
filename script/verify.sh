@@ -36,6 +36,11 @@ if [ -e "$APK" ]; then
 	A=$(sha256sum "$WORK/boot/dtbs/qcom/sm8550-meizu-20.dtb" | cut -d' ' -f1)
 	if [ "$PKGVER" = 7.4 ]; then
 		tar -xzf "$APK" -C "$WORK" boot/config 2>/dev/null
+		if (( PKGREL >= 207 )); then
+			grep -Fx CONFIG_I2C_QCOM_GENI=y "$WORK/boot/config" >/dev/null || nura_die "GENI must be built in"
+			grep -Fx CONFIG_BTRFS_FS=m "$WORK/boot/config" >/dev/null || nura_die "Btrfs must remain modular"
+			"$NURA_ROOT/script/check-meizu20-dtb.sh" "$WORK/boot/dtbs/qcom/sm8550-meizu-20.dtb"
+		fi
 		for option in EFI_ARMSTUB_DTB_LOADER ANDROID_BINDER_IPC_RUST BLK_DEV_INITRD; do
 			grep -Fx "CONFIG_$option=y" "$WORK/boot/config" >/dev/null || nura_die "缺 CONFIG_$option"
 		done

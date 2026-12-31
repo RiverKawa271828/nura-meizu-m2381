@@ -1,5 +1,7 @@
 # 魅族 20 刷机与恢复
 
+> **r206 安全提示**　默认启用的 devshell.service 提供无需认证的 TCP 23 root 入口，服务端未限定 USB 接口。旧版用户可在本机管理员终端执行 `sudo systemctl disable --now devshell.service`，关闭后原 devsh 通道失效。r125 设备包已移除该服务，不会自动配置 SSH。
+
 仅适用于 m2381。**解锁和重装可能造成永久数据丢失，写错分区可能导致设备无法启动。** 先备份并保留同一发布的完整文件。需要保留数据时先读[升级限制](UPGRADE.md)。
 
 ## 0. 选择镜像
@@ -101,7 +103,7 @@ GUI 路径为主，逐项过；有异常先记 journal 再说，勿当场恋战�
 
 | 通道 | 用法 |
 |---|---|
-| root devshell | `tools/devsh.py`（NCM + nc :23，root，必须绑接口） |
+| 旧版 root devshell（有风险） | `tools/devsh.py`（NCM + nc :23，root，必须绑接口） |
 | ssh | `sshpass -p 1234 ssh user@172.16.42.1`；root 命令走 `sudo`（密码 1234；**本机无 doas**） |
 | 推/拉文件 | `tools/devpush.py` / `devpull.py`（devsh 嵌 heredoc 会产空文件，别用） |
 | 插墙充时 | USB 网络断，走 WiFi（IP 会变，路由器后台看） |
