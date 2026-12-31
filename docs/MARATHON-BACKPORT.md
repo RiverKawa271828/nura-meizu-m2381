@@ -15,7 +15,15 @@
 | 设备事件和用户会话 | 按 wiphy 注册启用 magic-packet，不再解开用户的睡眠屏蔽。主项用 nura.entry=0 限定 USB、IPA、UFS 策略。会话与后台 slice 出现时写入 15/50，保留 A510 限制。 | KWin 首次只认领一次 SensorProxy，Plasma 由自身依赖拉起最长约 30 秒的就绪等待。Phosh 不等该门槛。SSC 保留异步重试。 |
 | 音频与 GNSS | UCM 先写 SPK 9599、RCV 8626 标定及校验值，再接双路 DSP_TX1。声卡事件触发静音读回。QRTR DMS/LOC 订阅有界等待，XTRA 完成确认后才替换缓存。 | 保留 Nura PulseAudio、callaudiod、通话前保护检查和 81voltd。没有直通回退。右主扬声器损伤，不作音质结论。 |
 | ModemManager r8 和 device r125 | 保留原 GNSS 补丁，按主 GW 识别卡槽，限制 IPA QMAP 承载 MTU。rmtfs -s 启动基带，不叠加旧的 30 秒启动或中间版 IPA 等待。启动缺会话才补，插拔由 UIM 通知触发。WWAN 开、USIM 就绪且仍报 sim-missing 才联动重探 MM 与 81voltd。 | 单卡优先，双卡切换暂缓。数据交给 NM 按可用连接和 SIM 运营商选取，46002 用 cmnet，46015 用 cbnet，自动配置低优先级。原有手动配置另核。仅有效 Wi-Fi 上暂停数据承载检查并调整 DNS，门户或失联时恢复。重扫默认关闭。 |
-| 工具箱 `15b77bb`，包 r61 | 自检读取机内 PHY 实际 WoWLAN 设置，保持单入口与版本无关。宿主同步改为读回。 | r73 的跨槽更新依赖 Marathon 的 sysa/sysb 与共享目录。Nura 只有单份 userdata，不能照搬备用槽证明、共享目录迁移和试切换。未加入 Hub、Pilot 或 Shell 专用逻辑。 |
+| 工具箱 `15b77bb`，包 r61 | 自检读取机内 PHY 实际 WoWLAN 设置，保持单入口与版本无关。宿主同步改为读回。 | r73 更新器的目录槽方案可移植，r61 尚未集成。未加入 Hub、Pilot 或 Shell 专用逻辑。 |
+
+## 保数据更新器适配判断
+
+复核 Marathon cab1bf932 的 `packaging/packages/meizu20-tools/{planner,boottrial,bootmenu}.py` 和 `scripts/meizu20-update/README.md`。sysa、sysb、trial 是同一根分区内的目录。initramfs 按启动项绑定系统目录，共享 /home、/etc、/var。单份 userdata 不妨碍使用。启动文件不变时原系统还可走离线差异替换。r206 → r207 更换内核，需验证目录槽路线。
+
+1. 复用预检缓存、中断清理、备份、菜单轮换和回退校验。先适配 Nura 镜像格式、发行标识、两种桌面及设备包名，拒绝混配 Marathon 镜像。
+2. 在离线副本核对 Mu、100 MiB recovery_a 空间、nura/boot.conf、nura.boot 与 nura.entry、根 UUID 和 initramfs 挂载点。保留救援项，检查新系统启动参数与功耗服务条件一致。
+3. 独立验证 r124 → r125 的维护脚本、共享 /etc 和服务链接迁移，尤其不能遗留 devshell。Marathon r48 → r64 允许清单不适用。验证中断、连续升级、回退及个人数据边界后再安排实机。当前不支持直接使用原版更新器。
 
 ## 离线证据
 
